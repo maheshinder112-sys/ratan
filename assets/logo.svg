@@ -1,25 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120" role="img" aria-label="Hunt logo: neon line-art fox with glowing cyan eyes">
-  <defs>
-    <radialGradient id="fxbg" cx="0.5" cy="0.42" r="0.75"><stop offset="0" stop-color="#1A1426"></stop><stop offset="0.6" stop-color="#0A0910"></stop><stop offset="1" stop-color="#050507"></stop></radialGradient>
-    <linearGradient id="fxln" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB25B"></stop><stop offset="0.55" stop-color="#FF6A2B"></stop><stop offset="1" stop-color="#FF3D81"></stop></linearGradient>
-  </defs>
-  <rect width="120" height="120" fill="url(#fxbg)"></rect>
-  <circle cx="60" cy="60" r="52" fill="none" stroke="#FF6A2B" stroke-width="0.8" opacity="0.18"></circle>
-  <g fill="none" stroke="url(#fxln)" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M60 100L81 82Q92 73 99 58L91 54Q94 37 89 17Q77 25 70 37Q60 34 50 37Q43 25 31 17Q26 37 29 54L21 58Q28 73 39 82Z" stroke-width="13" opacity="0.09"></path>
-    <path d="M60 100L81 82Q92 73 99 58L91 54Q94 37 89 17Q77 25 70 37Q60 34 50 37Q43 25 31 17Q26 37 29 54L21 58Q28 73 39 82Z" stroke-width="7" opacity="0.22"></path>
-    <path d="M60 100L81 82Q92 73 99 58L91 54Q94 37 89 17Q77 25 70 37Q60 34 50 37Q43 25 31 17Q26 37 29 54L21 58Q28 73 39 82Z" stroke-width="3.6"></path>
-    <path d="M36 28Q38 37 45 42M84 28Q82 37 75 42" stroke-width="2.4" opacity="0.75"></path>
-    <path d="M46 70Q55 74 60 86Q65 74 74 70" stroke-width="2.4" opacity="0.6"></path>
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 120 120" role="img" aria-label="Neon line-art fox head">
+  <rect width="120" height="120" fill="#050608"></rect>
+  <g fill="none" stroke="#FF7A1A" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 22L48 42H72L90 22L94 58L76 86L60 100L44 86L26 58Z" stroke-width="15" opacity="0.1"></path>
+    <path d="M30 22L48 42H72L90 22L94 58L76 86L60 100L44 86L26 58Z" stroke-width="8" opacity="0.22"></path>
+    <path d="M30 22L48 42H72L90 22L94 58L76 86L60 100L44 86L26 58Z" stroke-width="4"></path>
+    <path d="M30 22L48 42H72L90 22L94 58L76 86L60 100L44 86L26 58Z" stroke="#FFD2AE" stroke-width="1.4"></path>
+    <path d="M44 62L60 70L76 62L60 96Z" stroke-width="3" opacity="0.8"></path>
   </g>
-  <path d="M60 100L81 82Q92 73 99 58L91 54Q94 37 89 17Q77 25 70 37Q60 34 50 37Q43 25 31 17Q26 37 29 54L21 58Q28 73 39 82Z" fill="none" stroke="#FFF1E4" stroke-width="1" stroke-linejoin="round" opacity="0.85"></path>
-  <g fill="#3ED0FF">
-    <path d="M37 57Q45 51 53 59Q45 64 37 57Z" opacity="0.25" transform="translate(45 59) scale(1.5) translate(-45 -59)"></path>
-    <path d="M83 57Q75 51 67 59Q75 64 83 57Z" opacity="0.25" transform="translate(75 59) scale(1.5) translate(-75 -59)"></path>
-    <path d="M37 57Q45 51 53 59Q45 64 37 57Z"></path>
-    <path d="M83 57Q75 51 67 59Q75 64 83 57Z"></path>
+  <g fill="#3AB7FF">
+    <path d="M36 56L51 61L39 65Z" opacity="0.35" transform="translate(-1 -1) scale(1.02)"></path>
+    <path d="M36 56L51 61L39 65Z"></path>
+    <path d="M84 56L69 61L81 65Z"></path>
   </g>
-  <circle cx="47" cy="57" r="1.3" fill="#FFFFFF"></circle>
-  <circle cx="73" cy="57" r="1.3" fill="#FFFFFF"></circle>
-  <path d="M56 88H64L60 93Z" fill="#FF6A9C"></path>
 </svg>
