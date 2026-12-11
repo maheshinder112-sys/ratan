@@ -1,0 +1,638 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../services/game_service.dart';
+import '../services/location_service.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'result_screen.dart';
+
+class GameScreen extends StatefulWidget {
+  final String code;
+  const GameScreen({super.key, required this.code});
+  @override
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen> {
+  final loc = LocationService.instance;
+  StreamSubscription? _gSub, _pSub;
+  Timer? _tick;
+  Game? game;
+  List<Player> players = [];
+  int lastSlotSent = -1;
+  int lastRadarHandled = 0;
+  bool sending = false;
+  bool finished = false;
+
+  Player? get me {
+    for (final p in players) {
+      if (p.uid == myUid) return p;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loc.ensurePermission().then((err) {
+      if (err != null && mounted) toast(context, err);
+      loc.start();
+    });
+    _gSub = gameRef(widget.code).snapshots().listen((s) {
+      final d = s.data();
+      if (d == null) return;
+      setState(() => game = Game(widget.code, d));
+      if (lastRadarHandled == 0) lastRadarHandled = game!.radarAt;
+    });
+    _pSub = playersRef(widget.code).snapshots().listen((s) {
+      setState(() => players = s.docs.map((d) => Player(d.data())).toList());
+    });
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => onTick());
+  }
+
+  Future<void> onTick() async {
+    final g = game, m = me;
+    if (!mounted || g == null) return;
+    setState(() {});
+    if (g.status == 'finished') return finish();
+    if (m == null) return;
+    final t = nowMs();
+
+    // Host ends the game when time is up or every hider is caught.
+    if (g.isHost) {
+      final hidersLeft = players.where((p) => p.role == 'hider' && !p.caught).length;
+      if (t >= g.endsAt || (players.isNotEmpty && hidersLeft == 0)) {
+        await GameService.endGame(widget.code);
+        return;
+      }
+    }
+
+    final pos = loc.last;
+    if (pos == null || sending) return;
+    final active = !m.caught || m.isHunter;
+    if (!active) return;
+
+    final slot = g.slotAt(t);
+    final radarNow = !m.isHunter && g.radarAt > lastRadarHandled && t >= g.firstPingAt;
+    if ((slot >= 0 && slot > lastSlotSent) || radarNow) {
+      sending = true;
+      try {
+        await GameService.sendPing(widget.code, m, pos.latitude, pos.longitude);
+        lastSlotSent = slot;
+        lastRadarHandled = g.radarAt;
+      } catch (_) {}
+      sending = false;
+    }
+  }
+
+  Future<void> finish() async {
+    if (finished) return;
+    finished = true;
+    await loc.stop();
+    if (!mounted) return;
+    Navigator.pushReplacement(
+        context, MaterialPageRoute(builder: (_) => ResultScreen(code: widget.code)));
+  }
+
+  Future<void> exitGame() async {
+    final ok = await confirm(context, 'Game se bahar niklein?',
+        'Aapki location share hona band ho jayegi. Emergency ho to turant 112 call karo.');
+    if (!ok) return;
+    await playersRef(widget.code).doc(myUid).update({'caught': true, 'left': true});
+    await userRef().set({'currentGame': FieldValue.delete()}, SetOptions(merge: true));
+    await loc.stop();
+    finished = true;
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  void dispose() {
+    _gSub?.cancel();
+    _pSub?.cancel();
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = game, m = me;
+    if (g == null || m == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final view = (m.isHunter || m.caught)
+        ? HunterView(game: g, players: players, me: m, onExit: exitGame, spectator: !m.isHunter)
+        : HiderView(game: g, players: players, me: m, onExit: exitGame);
+    return PopScope(canPop: false, child: view);
+  }
+}
+
+String agoText(int pingAt) {
+  if (pingAt == 0) return 'abhi tak nahi';
+  final s = (nowMs() - pingAt) ~/ 1000;
+  if (s < 60) return '${s}s pehle';
+  return '${s ~/ 60}m pehle';
+}
+
+class _TopBar extends StatelessWidget {
+  final Game game;
+  final Color color;
+  final VoidCallback onExit;
+  const _TopBar({required this.game, required this.color, required this.onExit});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = nowMs();
+    final headStart = t < game.firstPingAt;
+    return Row(children: [
+      Material(
+        color: HuntColors.bg.withOpacity(0.92),
+        borderRadius: BorderRadius.circular(14),
+        child: IconButton(
+          tooltip: 'Exit / SOS',
+          onPressed: onExit,
+          icon: const Icon(Icons.logout, color: HuntColors.danger),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: HuntColors.bg.withOpacity(0.92),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: HuntColors.line),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(headStart ? 'Head start khatam' : 'Agla location ping',
+                      style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
+                  Text(mmss(game.nextPingAt(t) - t),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
+                ],
+              ),
+            ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text('Game khatam', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
+                Text(mmss(game.endsAt - t),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------- HUNTER
+
+class HunterView extends StatefulWidget {
+  final Game game;
+  final List<Player> players;
+  final Player me;
+  final VoidCallback onExit;
+  final bool spectator;
+  const HunterView({
+    super.key,
+    required this.game,
+    required this.players,
+    required this.me,
+    required this.onExit,
+    this.spectator = false,
+  });
+  @override
+  State<HunterView> createState() => _HunterViewState();
+}
+
+class _HunterViewState extends State<HunterView> {
+  final map = MapController();
+
+  LatLng get startCenter {
+    final g = widget.game;
+    if (g.centerLat != null) return LatLng(g.centerLat!, g.centerLng!);
+    final p = LocationService.instance.last;
+    if (p != null) return LatLng(p.latitude, p.longitude);
+    return const LatLng(28.6139, 77.2090);
+  }
+
+  Future<void> catchFlow(List<Player> hiders) async {
+    if (hiders.isEmpty) return;
+    final h = await showModalBottomSheet<Player>(
+      context: context,
+      backgroundColor: HuntColors.bg,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
+          const Text('Kisko pakda?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          for (final p in hiders)
+            ListTile(
+              leading: Avatar(p.initials, color: HuntColors.hider, bg: HuntColors.hiderSoft),
+              title: Text(p.name),
+              onTap: () => Navigator.pop(ctx, p),
+            ),
+        ]),
+      ),
+    );
+    if (h == null || !mounted) return;
+    final code = await askText(context, '${h.name} ka catch code',
+        '${h.name} ki screen pe 4 digit code hai', keyboard: TextInputType.number);
+    if (code == null || !mounted) return;
+    final err = await GameService.catchHider(widget.game.code, widget.game, h, code);
+    if (!mounted) return;
+    toast(context, err ?? '${h.name} pakda gaya! +120 XP');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.game;
+    final t = nowMs();
+    final hiders = widget.players.where((p) => p.role == 'hider' && !p.caught).toList();
+    final hunters = widget.players.where((p) => p.isHunter).toList();
+    final frozen = !widget.spectator && g.freezeUntil > t;
+    final myPos = LocationService.instance.last;
+    final caughtCount = widget.players.where((p) => p.caught && !(p.d['left'] == true)).length;
+
+    return Scaffold(
+      body: Stack(children: [
+        FlutterMap(
+          mapController: map,
+          options: MapOptions(initialCenter: startCenter, initialZoom: 15),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.learnandearn.hunt',
+            ),
+            CircleLayer(circles: [
+              if (g.centerLat != null)
+                CircleMarker(
+                  point: LatLng(g.centerLat!, g.centerLng!),
+                  radius: g.zoneRadiusM(t),
+                  useRadiusInMeter: true,
+                  color: HuntColors.hunter.withOpacity(0.04),
+                  borderColor: HuntColors.hunter.withOpacity(0.7),
+                  borderStrokeWidth: 2,
+                ),
+              if (!frozen)
+                for (final h in hiders)
+                  if (h.lat != null)
+                    CircleMarker(
+                      point: LatLng(h.lat!, h.lng!),
+                      radius: 60,
+                      useRadiusInMeter: true,
+                      color: HuntColors.hider.withOpacity(0.15),
+                      borderColor: HuntColors.hider.withOpacity(0.6),
+                      borderStrokeWidth: 1,
+                    ),
+            ]),
+            MarkerLayer(markers: [
+              if (!frozen)
+                for (final h in hiders)
+                  if (h.lat != null)
+                    Marker(
+                      point: LatLng(h.lat!, h.lng!),
+                      width: 140,
+                      height: 60,
+                      child: _Pin(
+                          label: '${h.name} · ${agoText(h.pingAt)}', color: HuntColors.hider),
+                    ),
+              for (final p in hunters)
+                if (p.lat != null && p.uid != myUid)
+                  Marker(
+                    point: LatLng(p.lat!, p.lng!),
+                    width: 120,
+                    height: 60,
+                    child: _Pin(label: p.name, color: HuntColors.hunter),
+                  ),
+              if (myPos != null)
+                Marker(
+                  point: LatLng(myPos.latitude, myPos.longitude),
+                  width: 30,
+                  height: 30,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: HuntColors.hunter, width: 5),
+                    ),
+                  ),
+                ),
+            ]),
+            RichAttributionWidget(
+              attributions: [TextSourceAttribution('OpenStreetMap contributors')],
+            ),
+          ],
+        ),
+        if (frozen)
+          Positioned.fill(
+            child: Container(
+              color: HuntColors.bg.withOpacity(0.75),
+              alignment: Alignment.center,
+              child: Text('Map FREEZE hai!\nHider ne Freeze use kiya · ${mmss(g.freezeUntil - t)}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w800, color: HuntColors.hider)),
+            ),
+          ),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _TopBar(game: g, color: HuntColors.hider, onExit: widget.onExit),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: widget.spectator ? HuntColors.raised : HuntColors.hunter,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(widget.spectator ? 'AAP PAKDE GAYE · SPECTATOR' : 'AAP HUNTER HO',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: widget.spectator ? HuntColors.text : const Color(0xFF1A0E04))),
+              ),
+            ]),
+          ),
+        ),
+        Positioned(
+          right: 16,
+          bottom: widget.spectator ? 120 : 250,
+          child: FloatingActionButton.small(
+            backgroundColor: HuntColors.surface,
+            onPressed: () {
+              final p = LocationService.instance.last;
+              if (p != null) map.move(LatLng(p.latitude, p.longitude), 16);
+            },
+            child: const Icon(Icons.my_location, color: HuntColors.text),
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            decoration: const BoxDecoration(
+              color: HuntColors.bg,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+              border: Border(top: BorderSide(color: HuntColors.line)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Row(children: [
+                  Expanded(
+                    child: Text('Hiders bache: ${hiders.length}',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ),
+                  Text('$caughtCount pakde gaye',
+                      style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                ]),
+                if (!widget.spectator) ...[
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(
+                      child: PowerButton(
+                        icon: Icons.radar,
+                        label: 'Radar',
+                        sub: 'sabki location abhi',
+                        count: widget.me.power('radar'),
+                        color: HuntColors.hunter,
+                        onTap: () async {
+                          final ok =
+                              await GameService.usePower(g.code, widget.me, 'radar');
+                          if (context.mounted) {
+                            toast(context, ok ? 'Radar chala! Hiders ki location aa rahi hai' : 'Radar khatam');
+                          }
+                        },
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: hiders.isEmpty ? null : () => catchFlow(hiders),
+                    child: const Text('Maine kisi ko pakda!'),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Pin extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _Pin({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: HuntColors.bg, width: 3),
+        ),
+      ),
+      const SizedBox(height: 3),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(color: HuntColors.bg, borderRadius: BorderRadius.circular(6)),
+        child: Text(label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+      ),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------- HIDER
+
+class HiderView extends StatelessWidget {
+  final Game game;
+  final List<Player> players;
+  final Player me;
+  final VoidCallback onExit;
+  const HiderView({
+    super.key,
+    required this.game,
+    required this.players,
+    required this.me,
+    required this.onExit,
+  });
+
+  /// Distance in metres to the closest hunter's last ping, or null.
+  double? nearestHunter() {
+    final p = LocationService.instance.last;
+    if (p == null) return null;
+    double? best;
+    for (final h in players.where((x) => x.isHunter && x.lat != null)) {
+      final d = Geolocator.distanceBetween(p.latitude, p.longitude, h.lat!, h.lng!);
+      if (best == null || d < best) best = d;
+    }
+    return best;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = nowMs();
+    final headStart = t < game.firstPingAt;
+    final left = game.nextPingAt(t) - t;
+    final progress = 1 - (left / (headStart ? game.headStartMin * 60000 : game.pingMs)).clamp(0.0, 1.0).toDouble();
+    final near = nearestHunter();
+    final alertM = me.title.contains('Rookie') || me.title.contains('Shadow') ? 300 : 400;
+    final team = players.where((p) => p.team == me.team && p.uid != myUid).toList();
+
+    Future<void> use(String key, String msg) async {
+      final ok = await GameService.usePower(game.code, me, key);
+      if (context.mounted) toast(context, ok ? msg : 'Ye power-up khatam ho gaya');
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B141B),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          _TopBar(game: game, color: HuntColors.hider, onExit: onExit),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                  color: HuntColors.hider, borderRadius: BorderRadius.circular(8)),
+              child: const Text('AAP HIDER HO',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF04121B))),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: SizedBox(
+              width: 200,
+              height: 200,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox(
+                  width: 180,
+                  height: 180,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 10,
+                    color: HuntColors.hider,
+                    backgroundColor: const Color(0xFF16303F),
+                  ),
+                ),
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(mmss(left),
+                      style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
+                  Text(headStart ? 'head start bacha' : 'hunters dekh lenge',
+                      style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                ]),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              me.ghostNext
+                  ? 'Ghost ON: agla ping skip hoga'
+                  : (me.decoyNext ? 'Decoy ON: agla ping nakli jagah jayega' : 'Chalte raho, chhupe raho'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (near != null && near < alertM)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: card(color: const Color(0xFF2A1A0E), border: const Color(0xFF6A3A14)),
+              child: Row(children: [
+                const Icon(Icons.warning_amber_rounded, color: HuntColors.hunter),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Ek hunter ${near.round()} m ke andar hai. Jagah badlo!',
+                      style: const TextStyle(fontSize: 14)),
+                ),
+              ]),
+            ),
+          const SizedBox(height: 16),
+          const Text('POWER-UPS',
+              style: TextStyle(
+                  color: HuntColors.muted, fontWeight: FontWeight.w600, letterSpacing: 1)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: PowerButton(
+                icon: Icons.blur_on,
+                label: 'Ghost',
+                sub: '1 ping skip',
+                count: me.power('ghost'),
+                color: HuntColors.hider,
+                onTap: me.ghostNext ? null : () => use('ghost', 'Ghost ON — agla ping nahi jayega'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: PowerButton(
+                icon: Icons.scatter_plot,
+                label: 'Decoy',
+                sub: 'nakli location',
+                count: me.power('decoy'),
+                color: HuntColors.hider,
+                onTap: me.decoyNext ? null : () => use('decoy', 'Decoy ON — hunters galat jagah jayenge'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: PowerButton(
+                icon: Icons.ac_unit,
+                label: 'Freeze',
+                sub: '1 min map freeze',
+                count: me.power('freeze'),
+                color: HuntColors.hider,
+                onTap: () => use('freeze', 'Hunters ka map 1 min ke liye freeze!'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: card(),
+            child: Row(children: [
+              const Expanded(
+                child: Text('Pakde jao to hunter ko ye code batao:',
+                    style: TextStyle(color: HuntColors.muted)),
+              ),
+              Text(me.catchCode,
+                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 4)),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            team.isEmpty
+                ? 'Aapki team mein aur koi nahi'
+                : 'Team: ${team.map((p) => p.caught ? '${p.name} (pakda gaya)' : p.name).join(', ')}',
+            style: const TextStyle(color: HuntColors.muted, fontSize: 13),
+          ),
+        ]),
+      ),
+    );
+  }
+}

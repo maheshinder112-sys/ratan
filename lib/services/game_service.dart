@@ -1,0 +1,312 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../levels.dart';
+
+final _db = FirebaseFirestore.instance;
+
+String get myUid => FirebaseAuth.instance.currentUser!.uid;
+
+DocumentReference<Map<String, dynamic>> userRef([String? uid]) =>
+    _db.collection('users').doc(uid ?? myUid);
+DocumentReference<Map<String, dynamic>> gameRef(String code) =>
+    _db.collection('games').doc(code);
+CollectionReference<Map<String, dynamic>> playersRef(String code) =>
+    gameRef(code).collection('players');
+
+int nowMs() => DateTime.now().millisecondsSinceEpoch;
+
+class GameMode {
+  final String id;
+  final String name;
+  final String info;
+  final int pingSec;
+  const GameMode(this.id, this.name, this.info, this.pingSec);
+}
+
+const gameModes = [
+  GameMode('classic', 'Classic', 'Har 3 min location ping. Normal game.', 180),
+  GameMode('zone', 'Shrinking Zone', 'Khel ka area time ke saath chhota hota hai.', 180),
+  GameMode('night', 'Night Hunt', 'Ping har 5 min. Raat ke liye.', 300),
+  GameMode('infection', 'Infection', 'Pakda gaya hider hunter ban jaata hai.', 180),
+];
+
+GameMode modeById(String? id) =>
+    gameModes.firstWhere((m) => m.id == id, orElse: () => gameModes.first);
+
+class Game {
+  final String code;
+  final Map<String, dynamic> d;
+  Game(this.code, this.d);
+
+  String get hostId => d['hostId'] ?? '';
+  String get status => d['status'] ?? 'lobby';
+  String get modeId => d['mode'] ?? 'classic';
+  GameMode get mode => modeById(modeId);
+  int get pingMs => ((d['pingSec'] ?? 180) as num).toInt() * 1000;
+  int get durationMin => ((d['durationMin'] ?? 60) as num).toInt();
+  int get headStartMin => ((d['headStartMin'] ?? 5) as num).toInt();
+  double get zoneKm => ((d['zoneKm'] ?? 1.5) as num).toDouble();
+  int get startedAt => ((d['startedAt'] ?? 0) as num).toInt();
+  int get endsAt => ((d['endsAt'] ?? 0) as num).toInt();
+  int get radarAt => ((d['radarAt'] ?? 0) as num).toInt();
+  int get freezeUntil => ((d['freezeUntil'] ?? 0) as num).toInt();
+  double? get centerLat => (d['centerLat'] as num?)?.toDouble();
+  double? get centerLng => (d['centerLng'] as num?)?.toDouble();
+  List<Map<String, dynamic>> get teams =>
+      List<Map<String, dynamic>>.from((d['teams'] ?? []) as List);
+  bool get isHost => hostId == myUid;
+
+  /// First location ping happens after the head start.
+  int get firstPingAt => startedAt + headStartMin * 60000;
+
+  /// Index of the latest ping slot that has started, or -1 during head start.
+  int slotAt(int t) => t < firstPingAt ? -1 : (t - firstPingAt) ~/ pingMs;
+
+  int nextPingAt(int t) => firstPingAt + (slotAt(t) + 1) * pingMs;
+
+  /// Current zone radius in metres (shrinks to half in Shrinking Zone mode).
+  double zoneRadiusM(int t) {
+    final full = zoneKm * 1000;
+    if (modeId != 'zone' || startedAt == 0) return full;
+    final p = ((t - startedAt) / (endsAt - startedAt)).clamp(0.0, 1.0).toDouble();
+    return full * (1 - 0.5 * p);
+  }
+}
+
+class Player {
+  final Map<String, dynamic> d;
+  Player(this.d);
+  String get uid => d['uid'] ?? '';
+  String get name => d['name'] ?? 'Player';
+  int get team => ((d['team'] ?? 0) as num).toInt();
+  String get role => d['role'] ?? 'hider';
+  bool get isHunter => role == 'hunter';
+  bool get caught => d['caught'] == true;
+  double? get lat => (d['lat'] as num?)?.toDouble();
+  double? get lng => (d['lng'] as num?)?.toDouble();
+  int get pingAt => ((d['pingAt'] ?? 0) as num).toInt();
+  String get title => d['title'] ?? '';
+  String get catchCode => d['catchCode'] ?? '';
+  bool get ghostNext => d['ghostNext'] == true;
+  bool get decoyNext => d['decoyNext'] == true;
+  int power(String k) => ((d['p_$k'] ?? 0) as num).toInt();
+  String get initials {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return '?';
+    if (parts.length == 1) {
+      return parts.first.substring(0, min(2, parts.first.length)).toUpperCase();
+    }
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+}
+
+class GameService {
+  static final _rnd = Random();
+
+  static Future<void> ensureUser(String name) async {
+    final ref = userRef();
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (!snap.exists) {
+        tx.set(ref, {
+          'name': name,
+          'hunterXp': 0,
+          'hiderXp': 0,
+          'games': 0,
+          'catches': 0,
+          'survived': 0,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+    });
+  }
+
+  static Future<void> setName(String name) =>
+      userRef().set({'name': name}, SetOptions(merge: true));
+
+  static String _newCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    return List.generate(5, (_) => chars[_rnd.nextInt(chars.length)]).join();
+  }
+
+  static Future<String> createGame({
+    required String modeId,
+    required int durationMin,
+    required int headStartMin,
+    required double zoneKm,
+  }) async {
+    final mode = modeById(modeId);
+    String code = _newCode();
+    for (var i = 0; i < 5; i++) {
+      if (!(await gameRef(code).get()).exists) break;
+      code = _newCode();
+    }
+    await gameRef(code).set({
+      'code': code,
+      'hostId': myUid,
+      'status': 'lobby',
+      'mode': mode.id,
+      'pingSec': mode.pingSec,
+      'durationMin': durationMin,
+      'headStartMin': headStartMin,
+      'zoneKm': zoneKm,
+      'teams': [
+        {'name': 'Hunters', 'role': 'hunter'},
+        {'name': 'Hiders', 'role': 'hider'},
+      ],
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    await joinGame(code, team: 0);
+    return code;
+  }
+
+  /// Returns null on success, or an error message.
+  static Future<String?> joinGame(String code, {int? team}) async {
+    code = code.trim().toUpperCase();
+    final g = await gameRef(code).get();
+    if (!g.exists) return 'Is code ka koi game nahi mila';
+    final game = Game(code, g.data()!);
+    if (game.status == 'finished') return 'Ye game khatam ho chuka hai';
+    final existing = await playersRef(code).doc(myUid).get();
+    if (existing.exists) return null;
+    if (game.status == 'running') return 'Game shuru ho chuka hai';
+
+    final u = (await userRef().get()).data() ?? {};
+    final t = team ?? 1;
+    await _writePlayer(code, game, u, t);
+    return null;
+  }
+
+  static Future<void> _writePlayer(
+      String code, Game game, Map<String, dynamic> u, int team) async {
+    final role = game.teams[team]['role'] as String;
+    final hunterXp = ((u['hunterXp'] ?? 0) as num).toInt();
+    final hiderXp = ((u['hiderXp'] ?? 0) as num).toInt();
+    final powers = role == 'hunter' ? hunterPowerUps(hunterXp) : hiderPowerUps(hiderXp);
+    await playersRef(code).doc(myUid).set({
+      'uid': myUid,
+      'name': u['name'] ?? 'Player',
+      'team': team,
+      'role': role,
+      'title': role == 'hunter'
+          ? 'L${levelForXp(hunterXp)} ${hunterTitle(hunterXp)}'
+          : 'L${levelForXp(hiderXp)} ${hiderTitle(hiderXp)}',
+      'caught': false,
+      'catchCode': (1000 + _rnd.nextInt(9000)).toString(),
+      'ghostNext': false,
+      'decoyNext': false,
+      for (final e in powers.entries) 'p_${e.key}': e.value,
+      'joinedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  static Future<void> switchTeam(String code, Game game, int team) async {
+    final u = (await userRef().get()).data() ?? {};
+    await _writePlayer(code, game, u, team);
+  }
+
+  static Future<void> addTeam(String code, Game game, String role) async {
+    if (game.teams.length >= 6) return;
+    final n = game.teams.where((t) => t['role'] == role).length + 1;
+    final teams = [...game.teams, {'name': role == 'hunter' ? 'Hunters $n' : 'Hiders $n', 'role': role}];
+    await gameRef(code).update({'teams': teams});
+  }
+
+  static Future<void> startGame(String code, Game game, {double? lat, double? lng}) async {
+    final t = nowMs();
+    await gameRef(code).update({
+      'status': 'running',
+      'startedAt': t,
+      'endsAt': t + game.durationMin * 60000,
+      if (lat != null) 'centerLat': lat,
+      if (lng != null) 'centerLng': lng,
+    });
+  }
+
+  static Future<void> leaveGame(String code) async {
+    await playersRef(code).doc(myUid).delete();
+  }
+
+  static Future<void> endGame(String code) async {
+    await gameRef(code).update({'status': 'finished', 'endedAt': nowMs()});
+  }
+
+  /// Sends my location for this ping. Applies Ghost / Decoy if armed.
+  static Future<void> sendPing(String code, Player me, double lat, double lng) async {
+    if (me.ghostNext) {
+      await playersRef(code).doc(myUid).update({'ghostNext': false});
+      return;
+    }
+    var la = lat, ln = lng;
+    final upd = <String, dynamic>{};
+    if (me.decoyNext) {
+      // Fake point 250-450 m away in a random direction.
+      final dist = 250 + _rnd.nextInt(200);
+      final ang = _rnd.nextDouble() * 2 * pi;
+      la = lat + (dist * cos(ang)) / 111320;
+      ln = lng + (dist * sin(ang)) / (111320 * cos(lat * pi / 180));
+      upd['decoyNext'] = false;
+    }
+    upd['lat'] = la;
+    upd['lng'] = ln;
+    upd['pingAt'] = nowMs();
+    await playersRef(code).doc(myUid).update(upd);
+  }
+
+  static Future<bool> usePower(String code, Player me, String key) async {
+    if (me.power(key) <= 0) return false;
+    final upd = <String, dynamic>{'p_$key': FieldValue.increment(-1)};
+    if (key == 'ghost') upd['ghostNext'] = true;
+    if (key == 'decoy') upd['decoyNext'] = true;
+    await playersRef(code).doc(myUid).update(upd);
+    if (key == 'radar') await gameRef(code).update({'radarAt': nowMs()});
+    if (key == 'freeze') await gameRef(code).update({'freezeUntil': nowMs() + 60000});
+    return true;
+  }
+
+  /// Hunter enters the hider's 4-digit catch code. Returns null on success.
+  static Future<String?> catchHider(String code, Game game, Player hider, String entered) async {
+    if (entered.trim() != hider.catchCode) return 'Code galat hai';
+    final upd = <String, dynamic>{'caught': true, 'caughtBy': myUid, 'caughtAt': nowMs()};
+    if (game.modeId == 'infection') {
+      final hunterTeam = game.teams.indexWhere((t) => t['role'] == 'hunter');
+      upd['role'] = 'hunter';
+      upd['team'] = hunterTeam < 0 ? 0 : hunterTeam;
+      upd['p_radar'] = 1;
+    }
+    await playersRef(code).doc(hider.uid).update(upd);
+    await userRef().update({
+      'hunterXp': FieldValue.increment(xpCatch),
+      'catches': FieldValue.increment(1),
+    });
+    return null;
+  }
+
+  /// Gives end-of-game XP once per player per game.
+  static Future<int> awardEndXp(String code, Player me) async {
+    final ref = playersRef(code).doc(myUid);
+    final snap = await ref.get();
+    if ((snap.data() ?? {})['awarded'] == true) return 0;
+    await ref.update({'awarded': true});
+    final caughtNow = snap.data()?['caught'] == true;
+    final wasHider = me.role == 'hider' || snap.data()?['caughtBy'] != null;
+    int xp;
+    final upd = <String, dynamic>{'games': FieldValue.increment(1)};
+    if (wasHider && !caughtNow) {
+      xp = xpHiderSurvive;
+      upd['hiderXp'] = FieldValue.increment(xp);
+      upd['survived'] = FieldValue.increment(1);
+    } else if (wasHider) {
+      xp = xpHiderCaught;
+      upd['hiderXp'] = FieldValue.increment(xp);
+    } else {
+      xp = xpHunterGame;
+      upd['hunterXp'] = FieldValue.increment(xp);
+    }
+    await userRef().update(upd);
+    return xp;
+  }
+}
