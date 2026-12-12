@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
 class HuntColors {
-  static const bg = Color(0xFF090B12);
-  static const surface = Color(0xFF141720);
-  static const raised = Color(0xFF252A35);
-  static const line = Color(0xFF2A303C);
-  static const text = Color(0xFFF5F5F5);
-  static const muted = Color(0xFFA3A9B8);
-  static const hunter = Color(0xFFE50920);
-  static const hunterSoft = Color(0xFF3A0A12);
-  static const hider = Color(0xFFF5F5F5);
-  static const hiderSoft = Color(0xFF252A35);
+  static const bg = Color(0xFF0A1020);
+  static const surface = Color(0xFF16203A);
+  static const raised = Color(0xFF1E2A48);
+  static const line = Color(0xFF26324F);
+  static const text = Color(0xFFEAF6FF);
+  static const muted = Color(0xFF8FA3C8);
+  static const hunter = Color(0xFF5CC8FF);
+  static const hunterSoft = Color(0xFF0E2A44);
+  static const hider = Color(0xFFEAF6FF);
+  static const hiderSoft = Color(0xFF1E2A48);
   static const danger = Color(0xFFFF5A66);
-  static const gold = Color(0xFFE50920);
+  static const gold = Color(0xFF5CC8FF);
 }
 
 ThemeData huntTheme() {
@@ -23,7 +23,7 @@ ThemeData huntTheme() {
       primary: HuntColors.hunter,
       secondary: HuntColors.hider,
       surface: HuntColors.surface,
-      onPrimary: Colors.white,
+      onPrimary: HuntColors.bg,
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: HuntColors.bg,
@@ -34,7 +34,7 @@ ThemeData huntTheme() {
       filled: true,
       fillColor: HuntColors.surface,
       labelStyle: const TextStyle(color: HuntColors.muted),
-      hintStyle: const TextStyle(color: Color(0xFF7E8597)),
+      hintStyle: const TextStyle(color: Color(0xFF6B7FA3)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: HuntColors.line),
@@ -47,7 +47,7 @@ ThemeData huntTheme() {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: HuntColors.hunter,
-        foregroundColor: Colors.white,
+        foregroundColor: HuntColors.bg,
         minimumSize: const Size.fromHeight(52),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

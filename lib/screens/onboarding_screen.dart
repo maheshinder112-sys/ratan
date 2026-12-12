@@ -37,19 +37,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
   static final slides = [
     _Slide('REAL-WORLD\nHIDE & SEEK',
         'HUNT turns your streets, parks and campus into a live game. Hide, chase and outsmart your friends outdoors.',
-        const Color(0xFFE50920), (t, c) => _RadarPainter(t, c)),
+        const Color(0xFF5CC8FF), (t, c) => _RadarPainter(t, c)),
     _Slide('HUNTERS\nVS HIDERS',
         'Hiders get a head start. Every few minutes their location pings on the hunters\' map. Catch them before time runs out.',
-        const Color(0xFFE50920), (t, c) => _ChasePainter(t, c)),
+        const Color(0xFF5CC8FF), (t, c) => _ChasePainter(t, c)),
     _Slide('ONE PLAYER\nHOSTS',
         'The host creates a game, picks the mode and play area, and shares a 5-letter code. Friends join with the code.',
-        const Color(0xFFE50920), (t, c) => _ZonePainter(t, c)),
+        const Color(0xFF5CC8FF), (t, c) => _ZonePainter(t, c)),
     _Slide('LEVEL UP',
         'Earn XP for every catch and every escape. Climb from Rookie to Super Hunter and Super Hider. Power-ups are the same for everyone.',
-        const Color(0xFFF5F5F5), (t, c) => _LevelPainter(t, c)),
+        const Color(0xFFEAF6FF), (t, c) => _LevelPainter(t, c)),
     _Slide('LOCATION\nACCESS',
         'HUNT uses your location only during a game you join, so other players in that game can see your pings. It keeps working while your screen is locked, with a notification showing. It stops the moment the game ends.',
-        Color(0xFFE50920), (t, c) => _PinPainter(t, c)),
+        Color(0xFF5CC8FF), (t, c) => _PinPainter(t, c)),
   ];
 
   @override
@@ -79,7 +79,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
     final s = slides[index];
     final last = index == slides.length - 1;
     return Scaffold(
-      backgroundColor: const Color(0xFF090B12),
+      backgroundColor: const Color(0xFF0A1020),
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -140,7 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                 width: i == index ? 30 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: i == index ? s.color : const Color(0xFF252A35),
+                  color: i == index ? s.color : const Color(0xFF1E2A48),
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: i == index ? [BoxShadow(color: s.color.withOpacity(0.6), blurRadius: 10)] : null,
                 ),
@@ -165,7 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                   child: Center(
                     child: Text(last ? 'ALLOW & LET\'S GO' : 'NEXT',
                         style: TextStyle(
-                            color: s.color.computeLuminance() > 0.5 ? const Color(0xFF090B12) : Colors.white,
+                            color: s.color.computeLuminance() > 0.5 ? const Color(0xFF0A1020) : Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 4)),
@@ -215,7 +215,7 @@ class _RadarPainter extends CustomPainter {
       final glow = (1 - diff / (2 * pi)).clamp(0.2, 1.0);
       canvas.drawCircle(o + Offset(cos(ang) * d, sin(ang) * d), 6, _fill(c, glow));
     }
-    canvas.drawCircle(o, r * 0.2, _fill(const Color(0xFF090B12)));
+    canvas.drawCircle(o, r * 0.2, _fill(const Color(0xFF0A1020)));
     canvas.drawCircle(o, r * 0.2, _stroke(c, 3));
     canvas.drawCircle(o, r * 0.06, _fill(c));
   }
@@ -237,8 +237,8 @@ class _ChasePainter extends CustomPainter {
     final a = t * 2 * pi;
     // hider (blue) runs ahead, hunter (green) chases
     final hider = o + Offset(cos(a) * r, sin(a) * r);
-    canvas.drawCircle(hider, 26, _fill(const Color(0xFFF5F5F5), 0.18));
-    canvas.drawCircle(hider, 11, _fill(const Color(0xFFF5F5F5)));
+    canvas.drawCircle(hider, 26, _fill(const Color(0xFFEAF6FF), 0.18));
+    canvas.drawCircle(hider, 11, _fill(const Color(0xFFEAF6FF)));
     for (var k = 1; k <= 4; k++) {
       final b = a - 0.18 * k - 0.55;
       canvas.drawCircle(o + Offset(cos(b) * r, sin(b) * r), 9.0 - k, _fill(c, 0.25 * (5 - k) / 4));

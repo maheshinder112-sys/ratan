@@ -102,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(12)),
               child: Text(claiming ? '...' : 'CLAIM',
-                  style: const TextStyle(color: Color(0xFFFFFFFF), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                  style: const TextStyle(color: Color(0xFF0A1020), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
             ),
           )
         else
