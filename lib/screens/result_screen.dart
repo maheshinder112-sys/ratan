@@ -59,7 +59,7 @@ class _ResultScreenState extends State<ResultScreen> {
               padding: const EdgeInsets.all(12),
               decoration: card(),
               child: Row(children: [
-                Avatar(p.initials,
+                Avatar(p.initials, photo: p.photo,
                     color: p.isHunter ? HuntColors.hunter : HuntColors.hider,
                     bg: p.isHunter ? HuntColors.hunterSoft : HuntColors.hiderSoft),
                 const SizedBox(width: 12),

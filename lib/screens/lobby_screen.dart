@@ -2,12 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../plans.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'game_screen.dart';
 import 'result_screen.dart';
+import 'subscription_screen.dart';
 
 class LobbyScreen extends StatefulWidget {
   final String code;
@@ -81,6 +83,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
           stream: playersRef(widget.code).snapshots(),
           builder: (context, ps) {
             final players = (ps.data?.docs ?? []).map((d) => Player(d.data())).toList();
+            final hostPlan = planFromString(
+                players.where((p) => p.uid == g.hostId).map((p) => p.plan).firstOrNull);
+            final canAddTeam = g.teams.length < maxTeams(hostPlan);
             return Scaffold(
               appBar: AppBar(
                 title: Text(g.mode.name),
@@ -125,7 +130,13 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       mine: players.any((p) => p.uid == myUid && p.team == i),
                       onJoin: () => GameService.switchTeam(widget.code, g, i),
                     ),
-                  if (g.isHost && g.teams.length < 6)
+                  if (g.isHost && !canAddTeam && g.teams.length < 6)
+                    OutlinedButton(
+                      onPressed: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+                      child: const Text('More teams — PRO'),
+                    ),
+                  if (g.isHost && canAddTeam)
                     Row(children: [
                       Expanded(
                         child: OutlinedButton(
@@ -207,11 +218,19 @@ class _TeamCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
-              Avatar(p.initials, color: c, bg: soft),
+              Avatar(p.initials, color: c, bg: soft, photo: p.photo),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(p.uid == myUid ? '${p.name} (you)' : p.name,
-                    style: const TextStyle(fontWeight: FontWeight.w500)),
+                child: Row(children: [
+                  Flexible(
+                    child: Text(p.uid == myUid ? '${p.name} (you)' : p.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            color: p.plan == 'vip' ? HuntColors.gold : HuntColors.text)),
+                  ),
+                  PlanBadge(p.plan),
+                ]),
               ),
               Text(p.title, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
             ]),

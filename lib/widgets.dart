@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
@@ -56,17 +59,74 @@ class Avatar extends StatelessWidget {
   final Color color;
   final Color bg;
   final double size;
-  const Avatar(this.text, {super.key, required this.color, required this.bg, this.size = 34});
+
+  /// 'asset:<name>' for a suggested avatar, 'b64:<data>' for an uploaded photo.
+  final String? photo;
+  const Avatar(this.text,
+      {super.key, required this.color, required this.bg, this.size = 34, this.photo});
+
+  static final _cache = <String, MemoryImage>{};
+
+  ImageProvider? get _image {
+    final p = photo;
+    if (p == null || p.isEmpty) return null;
+    if (p.startsWith('asset:')) return AssetImage('assets/avatars/${p.substring(6)}.png');
+    if (p.startsWith('b64:')) {
+      return _cache.putIfAbsent(p, () {
+        try {
+          return MemoryImage(base64Decode(p.substring(4)));
+        } catch (_) {
+          return MemoryImage(Uint8List(0));
+        }
+      });
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final img = _image;
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-      child: Text(text,
-          style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: size * 0.38)),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: bg,
+        shape: BoxShape.circle,
+        image: img == null ? null : DecorationImage(image: img, fit: BoxFit.cover),
+      ),
+      child: img != null
+          ? null
+          : Text(text,
+              style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: size * 0.38)),
+    );
+  }
+}
+
+/// Small PRO / VIP tag shown next to names.
+class PlanBadge extends StatelessWidget {
+  final String? plan;
+  const PlanBadge(this.plan, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (plan != 'pro' && plan != 'vip') return const SizedBox.shrink();
+    final vip = plan == 'vip';
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: vip ? const Color(0xFF3A2E0E) : HuntColors.raised,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: vip ? HuntColors.gold : HuntColors.line),
+      ),
+      child: Text(vip ? 'VIP' : 'PRO',
+          style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+              color: vip ? HuntColors.gold : HuntColors.text)),
     );
   }
 }

@@ -3,11 +3,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../levels.dart';
+import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'lobby_screen.dart';
 import 'profile_screen.dart';
+import 'subscription_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,6 +18,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  Plan myPlan = Plan.free;
   final codeCtrl = TextEditingController();
   bool busy = false;
 
@@ -55,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: HuntColors.bg,
-      builder: (_) => const _NewGameSheet(),
+      builder: (_) => _NewGameSheet(plan: myPlan),
     );
     if (settings == null) return;
     setState(() => busy = true);
@@ -84,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final name = (u['name'] ?? 'Player') as String;
             final hx = ((u['hunterXp'] ?? 0) as num).toInt();
             final current = u['currentGame'] as String?;
+            myPlan = activePlan(u);
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               children: [
@@ -106,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         border: Border.all(color: HuntColors.line),
                       ),
                       child: Row(children: [
-                        Avatar('L${levelForXp(hx)}',
+                        Avatar('L${levelForXp(hx)}', photo: u['photo'] as String?,
                             color: HuntColors.hunter, bg: HuntColors.hunterSoft, size: 32),
                         const SizedBox(width: 8),
                         Text(hunterTitle(hx), style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -225,7 +229,8 @@ class _NewGame {
 }
 
 class _NewGameSheet extends StatefulWidget {
-  const _NewGameSheet();
+  final Plan plan;
+  const _NewGameSheet({required this.plan});
   @override
   State<_NewGameSheet> createState() => _NewGameSheetState();
 }
@@ -267,19 +272,31 @@ class _NewGameSheetState extends State<_NewGameSheet> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
-                  onTap: () => setState(() => mode = m.id),
+                  onTap: () {
+                    if (proModes.contains(m.id) && !atLeast(widget.plan, Plan.pro)) {
+                      Navigator.pop(context);
+                      Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+                      return;
+                    }
+                    setState(() => mode = m.id);
+                  },
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: card(border: mode == m.id ? HuntColors.hunter : null),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Row(children: [
+                        Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if (proModes.contains(m.id) && !atLeast(widget.plan, Plan.pro))
+                          const PlanBadge('pro'),
+                      ]),
                       Text(m.info, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
                     ]),
                   ),
                 ),
               ),
             const SizedBox(height: 8),
-            chips<int>('Game length', [30, 45, 60, 90], duration, (v) => '$v min',
+            chips<int>('Game length', [30, 45, 60, if (atLeast(widget.plan, Plan.pro)) 90], duration, (v) => '$v min',
                 (v) => setState(() => duration = v)),
             chips<int>('Hider head start', [2, 5, 10], headStart, (v) => '$v min',
                 (v) => setState(() => headStart = v)),

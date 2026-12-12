@@ -12,6 +12,7 @@ class HuntColors {
   static const hider = Color(0xFF7FA6FF);
   static const hiderSoft = Color(0xFF16213F);
   static const danger = Color(0xFFFF9A9A);
+  static const gold = Color(0xFFF2C45A);
 }
 
 ThemeData huntTheme() {

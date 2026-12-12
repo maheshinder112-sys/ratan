@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../levels.dart';
+import '../plans.dart';
 
 final _db = FirebaseFirestore.instance;
 
@@ -90,6 +91,8 @@ class Player {
   int get pingAt => ((d['pingAt'] ?? 0) as num).toInt();
   String get title => d['title'] ?? '';
   String get catchCode => d['catchCode'] ?? '';
+  String get photo => d['photo'] ?? '';
+  String get plan => d['plan'] ?? 'free';
   bool get ghostNext => d['ghostNext'] == true;
   bool get decoyNext => d['decoyNext'] == true;
   int power(String k) => ((d['p_$k'] ?? 0) as num).toInt();
@@ -191,6 +194,8 @@ class GameService {
       'name': u['name'] ?? 'Player',
       'team': team,
       'role': role,
+      'photo': u['photo'] ?? '',
+      'plan': activePlan(u).name,
       'title': role == 'hunter'
           ? 'L${levelForXp(hunterXp)} ${hunterTitle(hunterXp)}'
           : 'L${levelForXp(hiderXp)} ${hiderTitle(hiderXp)}',

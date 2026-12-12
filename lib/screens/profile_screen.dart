@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../levels.dart';
+import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'admin_screen.dart';
+import 'subscription_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -14,6 +20,82 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   int path = 0; // 0 hunter, 1 hider
+
+  Future<void> pickPhoto(Plan plan) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: HuntColors.bg,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('Profile picture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(ctx, 'gallery'),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const Text('Upload from gallery'),
+            ),
+            const SizedBox(height: 16),
+            const Text('Suggested', style: TextStyle(color: HuntColors.muted)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 12, runSpacing: 12, children: [
+              for (final a in [...freeAvatars, ...vipAvatars])
+                InkWell(
+                  borderRadius: BorderRadius.circular(32),
+                  onTap: () => Navigator.pop(ctx, 'asset:$a'),
+                  child: Stack(children: [
+                    Avatar('', color: HuntColors.text, bg: HuntColors.raised, size: 64, photo: 'asset:$a'),
+                    if (vipAvatars.contains(a))
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(4)),
+                          child: const Text('VIP',
+                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF1A1406))),
+                        ),
+                      ),
+                  ]),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            TextButton(onPressed: () => Navigator.pop(ctx, 'remove'), child: const Text('Remove picture')),
+          ]),
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'remove') {
+      await userRef().set({'photo': ''}, SetOptions(merge: true));
+      return;
+    }
+    if (choice.startsWith('asset:')) {
+      if (vipAvatars.contains(choice.substring(6)) && plan != Plan.vip) {
+        toast(context, 'This avatar is for VIP members');
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+        return;
+      }
+      await userRef().set({'photo': choice}, SetOptions(merge: true));
+      return;
+    }
+    try {
+      final f = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 256, maxHeight: 256, imageQuality: 70);
+      if (f == null) return;
+      final bytes = await f.readAsBytes();
+      if (bytes.length > 300000) {
+        if (mounted) toast(context, 'That picture is too big, try another one');
+        return;
+      }
+      await userRef().set({'photo': 'b64:${base64Encode(bytes)}'}, SetOptions(merge: true));
+      if (mounted) toast(context, 'Profile picture updated');
+    } catch (e) {
+      if (mounted) toast(context, 'Could not load the picture');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +116,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final frac = ((xp - prev) / (next - prev)).clamp(0.0, 1.0).toDouble();
           final accent = hunting ? HuntColors.hunter : HuntColors.hider;
           final initials = Player({'name': name}).initials;
+          final plan = activePlan(u);
+          final games = ((u['games'] ?? 0) as num).toInt();
+          final catches = ((u['catches'] ?? 0) as num).toInt();
+          final survived = ((u['survived'] ?? 0) as num).toInt();
 
           Widget stat(String v, String l) => Expanded(
                 child: Container(
@@ -48,11 +134,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
             Row(children: [
-              Avatar(initials, color: accent, bg: hunting ? HuntColors.hunterSoft : HuntColors.hiderSoft, size: 64),
+              InkWell(
+                borderRadius: BorderRadius.circular(40),
+                onTap: () => pickPhoto(plan),
+                child: Stack(children: [
+                  Avatar(initials,
+                      color: accent,
+                      bg: hunting ? HuntColors.hunterSoft : HuntColors.hiderSoft,
+                      size: 72,
+                      photo: u['photo'] as String?),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(color: HuntColors.text, shape: BoxShape.circle),
+                      child: const Icon(Icons.edit, size: 14, color: HuntColors.bg),
+                    ),
+                  ),
+                ]),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  Row(children: [
+                    Flexible(
+                      child: Text(name,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: plan == Plan.vip ? HuntColors.gold : HuntColors.text)),
+                    ),
+                    PlanBadge(plan.name),
+                  ]),
                   Text('Level $level · ${current.name}',
                       style: const TextStyle(color: HuntColors.muted)),
                 ]),
@@ -84,6 +199,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(width: 10),
               stat('${u['survived'] ?? 0}', 'Survived'),
             ]),
+            if (atLeast(plan, Plan.pro)) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                stat(games == 0 ? '-' : (catches / games).toStringAsFixed(1), 'Catches / game'),
+                const SizedBox(width: 10),
+                stat(games == 0 ? '-' : '${(survived * 100 / games).round()}%', 'Survival rate'),
+              ]),
+            ],
+            const SizedBox(height: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: card(border: plan == Plan.vip ? HuntColors.gold : null),
+                child: Row(children: [
+                  Icon(Icons.workspace_premium,
+                      color: plan == Plan.vip ? HuntColors.gold : HuntColors.text),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(plan == Plan.free ? 'Upgrade to PRO or VIP' : 'Your plan: ${planLabel(plan)}',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ]),
+              ),
+            ),
+            if (isAdmin) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+                icon: const Icon(Icons.admin_panel_settings),
+                label: const Text('Admin panel'),
+              ),
+            ],
             const SizedBox(height: 16),
             Segmented(
               labels: const ['Hunter path', 'Hider path'],

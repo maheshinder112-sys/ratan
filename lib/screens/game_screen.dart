@@ -240,7 +240,7 @@ class _HunterViewState extends State<HunterView> {
           const SizedBox(height: 8),
           for (final p in hiders)
             ListTile(
-              leading: Avatar(p.initials, color: HuntColors.hider, bg: HuntColors.hiderSoft),
+              leading: Avatar(p.initials, color: HuntColors.hider, bg: HuntColors.hiderSoft, photo: p.photo),
               title: Text(p.name),
               onTap: () => Navigator.pop(ctx, p),
             ),
