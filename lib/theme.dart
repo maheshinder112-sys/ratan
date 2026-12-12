@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
 class HuntColors {
-  static const bg = Color(0xFF0A1020);
-  static const surface = Color(0xFF16203A);
-  static const raised = Color(0xFF1E2A48);
-  static const line = Color(0xFF26324F);
-  static const text = Color(0xFFEAF6FF);
-  static const muted = Color(0xFF8FA3C8);
+  static const bg = Color(0xFF0E0E10);
+  static const surface = Color(0xFF18181B);
+  static const raised = Color(0xFF222226);
+  static const line = Color(0xFF26262A);
+  static const text = Color(0xFFF2F2F2);
+  static const muted = Color(0xFF8A8D96);
   static const hunter = Color(0xFF5CC8FF);
-  static const hunterSoft = Color(0xFF0E2A44);
-  static const hider = Color(0xFFEAF6FF);
-  static const hiderSoft = Color(0xFF1E2A48);
+  static const hunterSoft = Color(0xFF222226);
+  static const hider = Color(0xFFF2F2F2);
+  static const hiderSoft = Color(0xFF222226);
   static const danger = Color(0xFFFF5A66);
-  static const gold = Color(0xFF5CC8FF);
+  static const gold = Color(0xFFF2F2F2);
 }
 
 ThemeData huntTheme() {
@@ -20,7 +20,7 @@ ThemeData huntTheme() {
   return base.copyWith(
     scaffoldBackgroundColor: HuntColors.bg,
     colorScheme: const ColorScheme.dark(
-      primary: HuntColors.hunter,
+      primary: HuntColors.text,
       secondary: HuntColors.hider,
       surface: HuntColors.surface,
       onPrimary: HuntColors.bg,
@@ -34,7 +34,7 @@ ThemeData huntTheme() {
       filled: true,
       fillColor: HuntColors.surface,
       labelStyle: const TextStyle(color: HuntColors.muted),
-      hintStyle: const TextStyle(color: Color(0xFF6B7FA3)),
+      hintStyle: const TextStyle(color: Color(0xFF6E7078)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: HuntColors.line),
@@ -46,7 +46,7 @@ ThemeData huntTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: HuntColors.hunter,
+        backgroundColor: HuntColors.text,
         foregroundColor: HuntColors.bg,
         minimumSize: const Size.fromHeight(52),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),

@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(colors: [Color(0xFF12060A), Color(0xFF2A0A10)]),
+        gradient: const LinearGradient(colors: [Color(0xFF18181B), Color(0xFF18181B)]),
         border: Border.all(color: HuntColors.gold.withOpacity(0.6)),
       ),
       child: Row(children: [
@@ -102,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(12)),
               child: Text(claiming ? '...' : 'CLAIM',
-                  style: const TextStyle(color: Color(0xFF0A1020), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                  style: const TextStyle(color: Color(0xFF0E0E10), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
             ),
           )
         else
@@ -182,22 +182,6 @@ class _HomeScreenState extends State<HomeScreen> {
     await join();
   }
 
-  Widget levelBox(String label, int xp) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: HuntColors.line),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(color: HuntColors.muted, fontSize: 14)),
-            const SizedBox(height: 4),
-            Text('Lv ${levelForXp(xp)}',
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500)),
-          ]),
-        ),
-      );
-
   Widget _body(BuildContext context) {
     return Scaffold(
       body: SafeArea(
@@ -216,62 +200,57 @@ class _HomeScreenState extends State<HomeScreen> {
             final streak = last >= today - 1 ? ((u['streak'] ?? 0) as num).toInt() : 0;
             final canClaim = snap.hasData && last != today;
             return Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
+                  Avatar(name.isEmpty ? 'P' : name[0].toUpperCase(),
+                      photo: u['photo'] as String?, color: HuntColors.text, bg: HuntColors.raised, size: 40),
+                  const Spacer(),
                   const Text('HUNT',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: 6)),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: 6)),
                   const Spacer(),
                   GestureDetector(
                     onTap: canClaim && !claiming ? () => claimBonus(u) : null,
-                    child: Row(children: [
-                      if (canClaim)
-                        Container(
-                          margin: const EdgeInsets.only(right: 6),
-                          width: 7,
-                          height: 7,
-                          decoration: const BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle),
-                        ),
-                      Text('$streak',
-                          style: const TextStyle(
-                              color: HuntColors.hunter, fontSize: 20, fontWeight: FontWeight.w500)),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.local_fire_department_outlined, color: HuntColors.hunter, size: 22),
-                    ]),
-                  ),
-                ]),
-                const SizedBox(height: 40),
-                Text('Hey ${name.split(' ').first}',
-                    style: const TextStyle(color: HuntColors.muted, fontSize: 16)),
-                const SizedBox(height: 4),
-                const Text('Ready to hunt?',
-                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600, height: 1.2)),
-                const SizedBox(height: 28),
-                Row(children: [
-                  levelBox('Hunter', hx),
-                  const SizedBox(width: 12),
-                  levelBox('Hider', hdx),
-                ]),
-                if (canClaim) ...[
-                  const SizedBox(height: 16),
-                  Center(
-                    child: TextButton(
-                      onPressed: claiming ? null : () => claimBonus(u),
-                      child: Text('Claim daily bonus  +${dailyReward(last == today - 1 ? ((u['streak'] ?? 0) as num).toInt() + 1 : 1)} XP',
-                          style: const TextStyle(color: HuntColors.muted)),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(30)),
+                      child: Row(children: [
+                        if (canClaim)
+                          Container(
+                            margin: const EdgeInsets.only(right: 7),
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle),
+                          ),
+                        Text('$streak', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.local_fire_department_outlined, size: 18),
+                      ]),
                     ),
                   ),
-                ],
-                const Spacer(),
+                ]),
+                const SizedBox(height: 36),
+                const Text('Find them.',
+                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.1)),
+                const Text('Or stay hidden.',
+                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.1, color: Color(0xFF6E7078))),
+                const Spacer(flex: 2),
+                const Center(child: _Radar()),
+                const SizedBox(height: 26),
+                Center(
+                  child: Text('Hunter ${levelForXp(hx)}  ·  Hider ${levelForXp(hdx)}',
+                      style: const TextStyle(color: HuntColors.muted, fontSize: 14)),
+                ),
+                const Spacer(flex: 3),
                 if (current != null) ...[
                   _CurrentGame(code: current, onOpen: () => openLobby(current)),
                   const SizedBox(height: 12),
                 ],
                 SizedBox(
-                  height: 58,
+                  height: 56,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      shape: const StadiumBorder(),
                       textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
                     ),
                     onPressed: busy ? null : create,
@@ -279,15 +258,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 58,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400),
+                Material(
+                  color: HuntColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: busy ? null : joinDialog,
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 16, 18, 16),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Join game', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                            SizedBox(height: 2),
+                            Text('Enter a code', style: TextStyle(color: Color(0xFF6E7078), fontSize: 13)),
+                          ]),
+                        ),
+                        Icon(Icons.arrow_forward, color: HuntColors.hunter, size: 22),
+                      ]),
                     ),
-                    onPressed: busy ? null : joinDialog,
-                    child: const Text('Join with code'),
                   ),
                 ),
               ]),
@@ -297,6 +286,62 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class _Radar extends StatefulWidget {
+  const _Radar();
+  @override
+  State<_Radar> createState() => _RadarState();
+}
+
+class _RadarState extends State<_Radar> with SingleTickerProviderStateMixin {
+  late final AnimationController c =
+      AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 170,
+      height: 170,
+      child: AnimatedBuilder(
+        animation: c,
+        builder: (_, __) => CustomPaint(painter: _RadarPainter(c.value)),
+      ),
+    );
+  }
+}
+
+class _RadarPainter extends CustomPainter {
+  final double t;
+  _RadarPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero);
+    final r = size.width / 2;
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF2A2C33);
+    canvas.drawCircle(o, r - 1, ring);
+    canvas.drawCircle(o, r * 0.64, ring);
+    canvas.drawCircle(o, r * 0.3, ring);
+    final pulse = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = HuntColors.hunter.withOpacity((1 - t) * 0.5);
+    canvas.drawCircle(o, r * 0.08 + (r - r * 0.08) * t, pulse);
+    canvas.drawCircle(o, 6, Paint()..color = HuntColors.hunter);
+  }
+
+  @override
+  bool shouldRepaint(_RadarPainter old) => old.t != t;
 }
 
 class _CurrentGame extends StatelessWidget {

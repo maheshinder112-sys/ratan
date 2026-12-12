@@ -81,12 +81,12 @@ List<double> areaChoices(Plan p) => p == Plan.free ? [0.5, 1.0, 1.5, 3.0] : [0.5
 
 /// VIP map marker colours.
 const markerColors = <String, int>{
-  'Silver': 0xFF5CC8FF,
-  'Gold': 0xFF5CC8FF,
-  'Crimson': 0xFF5CC8FF,
-  'Emerald': 0xFF5CC8FF,
-  'Violet': 0xFFEAF6FF,
-  'Cyan': 0xFF5CC8FF,
+  'Silver': 0xFFF2F2F2,
+  'Gold': 0xFFF2F2F2,
+  'Crimson': 0xFFF2F2F2,
+  'Emerald': 0xFFF2F2F2,
+  'Violet': 0xFFF2F2F2,
+  'Cyan': 0xFFF2F2F2,
 };
 
 /// Suggested avatars. VIP-only ones are last.

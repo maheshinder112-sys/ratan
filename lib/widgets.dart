@@ -66,7 +66,7 @@ class _ToastCardState extends State<_ToastCard> with SingleTickerProviderStateMi
   @override
   Widget build(BuildContext context) {
     final bad = _looksBad(widget.msg);
-    final col = bad ? HuntColors.danger : const Color(0xFF5CC8FF);
+    final col = bad ? HuntColors.danger : const Color(0xFFF2F2F2);
     return AnimatedBuilder(
       animation: c,
       builder: (_, child) => Stack(children: [

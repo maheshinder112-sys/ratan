@@ -19,10 +19,10 @@ class _MainShellState extends State<MainShell> {
   int index = 0;
 
   static const _items = [
-    (Icons.sports_esports_outlined, Icons.sports_esports, 'Play', Color(0xFF5CC8FF)),
-    (Icons.emoji_events_outlined, Icons.emoji_events, 'Ranks', Color(0xFF5CC8FF)),
-    (Icons.diamond_outlined, Icons.diamond, 'Premium', Color(0xFF5CC8FF)),
-    (Icons.person_outline, Icons.person, 'Profile', Color(0xFF5CC8FF)),
+    (Icons.sports_esports_outlined, Icons.sports_esports, 'Play', Color(0xFFF2F2F2)),
+    (Icons.emoji_events_outlined, Icons.emoji_events, 'Ranks', Color(0xFFF2F2F2)),
+    (Icons.diamond_outlined, Icons.diamond, 'Premium', Color(0xFFF2F2F2)),
+    (Icons.person_outline, Icons.person, 'Profile', Color(0xFFF2F2F2)),
   ];
 
   final _pages = const [HomeScreen(), LeaderboardScreen(), SubscriptionScreen(), ProfileScreen()];
@@ -66,7 +66,7 @@ class _MainShellState extends State<MainShell> {
                         height: 52,
                         child: Center(
                           child: Icon(_items[i].$1,
-                              color: i == index ? _items[i].$4 : const Color(0xFF6B7FA3), size: 27),
+                              color: i == index ? _items[i].$4 : const Color(0xFF6E7078), size: 27),
                         ),
                       ),
                     ),

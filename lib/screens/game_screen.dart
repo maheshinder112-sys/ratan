@@ -258,7 +258,7 @@ class _GameScreenState extends State<GameScreen> {
                           fontSize: cdLeft > 1000 ? 160 : 90,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 4,
-                          color: m.isHunter ? const Color(0xFF5CC8FF) : const Color(0xFFEAF6FF),
+                          color: m.isHunter ? const Color(0xFFF2F2F2) : const Color(0xFFF2F2F2),
                           shadows: const [Shadow(color: Colors.white38, blurRadius: 30)],
                         )),
                   ),
@@ -474,8 +474,8 @@ class _HunterViewState extends State<HunterView> {
                   point: LatLng(g.centerLat!, g.centerLng!),
                   radius: g.zoneRadiusM(t),
                   useRadiusInMeter: true,
-                  color: const Color(0xFF5CC8FF).withOpacity(0.06),
-                  borderColor: const Color(0xFF5CC8FF).withOpacity(0.8),
+                  color: const Color(0xFFF2F2F2).withOpacity(0.06),
+                  borderColor: const Color(0xFFF2F2F2).withOpacity(0.8),
                   borderStrokeWidth: 2,
                 ),
               if (!frozen)
@@ -485,8 +485,8 @@ class _HunterViewState extends State<HunterView> {
                       point: LatLng(h.lat!, h.lng!),
                       radius: 60,
                       useRadiusInMeter: true,
-                      color: const Color(0xFF5CC8FF).withOpacity(0.18),
-                      borderColor: const Color(0xFF5CC8FF).withOpacity(0.8),
+                      color: const Color(0xFFF2F2F2).withOpacity(0.18),
+                      borderColor: const Color(0xFFF2F2F2).withOpacity(0.8),
                       borderStrokeWidth: 1,
                     ),
             ]),
@@ -500,7 +500,7 @@ class _HunterViewState extends State<HunterView> {
                       height: 60,
                       child: _Pin(
                           label: '${h.name} · ${agoText(h.pingAt)}',
-                          color: h.color != 0 ? Color(h.color) : const Color(0xFF5CC8FF)),
+                          color: h.color != 0 ? Color(h.color) : const Color(0xFFF2F2F2)),
                     ),
               for (final p in hunters)
                 if (p.lat != null && p.uid != myUid)
@@ -508,7 +508,7 @@ class _HunterViewState extends State<HunterView> {
                     point: LatLng(p.lat!, p.lng!),
                     width: 120,
                     height: 60,
-                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : const Color(0xFF5CC8FF)),
+                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : const Color(0xFFF2F2F2)),
                   ),
               if (myPos != null)
                 Marker(
@@ -520,10 +520,10 @@ class _HunterViewState extends State<HunterView> {
                       width: 26,
                       height: 26,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF5CC8FF),
+                        color: const Color(0xFFF2F2F2),
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 4),
-                        boxShadow: [BoxShadow(color: const Color(0xFF5CC8FF).withOpacity(0.7), blurRadius: 18, spreadRadius: 6)],
+                        boxShadow: [BoxShadow(color: const Color(0xFFF2F2F2).withOpacity(0.7), blurRadius: 18, spreadRadius: 6)],
                       ),
                     ),
                   ),
@@ -561,7 +561,7 @@ class _HunterViewState extends State<HunterView> {
                     style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
-                        color: widget.spectator ? HuntColors.text : const Color(0xFF0A1020))),
+                        color: widget.spectator ? HuntColors.text : const Color(0xFF0E0E10))),
               ),
             ]),
           ),
@@ -622,9 +622,9 @@ class _HunterViewState extends State<HunterView> {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF5CC8FF).withOpacity(h.lat == null ? 0.06 : 0.16),
+                            color: const Color(0xFFF2F2F2).withOpacity(h.lat == null ? 0.06 : 0.16),
                             borderRadius: BorderRadius.circular(17),
-                            border: Border.all(color: const Color(0xFF5CC8FF).withOpacity(h.lat == null ? 0.3 : 0.8)),
+                            border: Border.all(color: const Color(0xFFF2F2F2).withOpacity(h.lat == null ? 0.3 : 0.8)),
                           ),
                           child: Text(h.lat == null ? '${h.name} · waiting for GPS' : '${h.name} · ${agoText(h.pingAt)}',
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
@@ -763,7 +763,7 @@ class HiderView extends StatelessWidget {
                   color: HuntColors.hider, borderRadius: BorderRadius.circular(8)),
               child: const Text('YOU ARE A HIDER',
                   style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF0A1020))),
+                      fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF0E0E10))),
             ),
           ),
           const SizedBox(height: 20),
@@ -779,7 +779,7 @@ class HiderView extends StatelessWidget {
                     value: progress,
                     strokeWidth: 10,
                     color: HuntColors.hider,
-                    backgroundColor: const Color(0xFF1E2A48),
+                    backgroundColor: const Color(0xFF222226),
                   ),
                 ),
                 Column(mainAxisSize: MainAxisSize.min, children: [
@@ -804,7 +804,7 @@ class HiderView extends StatelessWidget {
           Builder(builder: (_) {
             final gps = LocationService.instance.last;
             final ok = gps != null;
-            final c = ok ? const Color(0xFF5CC8FF) : HuntColors.danger;
+            final c = ok ? const Color(0xFFF2F2F2) : HuntColors.danger;
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: card(color: c.withOpacity(0.08), border: c.withOpacity(0.6)),

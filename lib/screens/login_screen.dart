@@ -80,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1020),
+      backgroundColor: const Color(0xFF0E0E10),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
@@ -145,9 +145,9 @@ class _LoginScreenState extends State<LoginScreen> {
             Container(
               height: 60,
               decoration: BoxDecoration(
-                color: HuntColors.hunter,
+                color: HuntColors.text,
                 borderRadius: BorderRadius.circular(18),
-                boxShadow: [BoxShadow(color: HuntColors.hunter.withOpacity(0.4), blurRadius: 24)],
+                boxShadow: [BoxShadow(color: HuntColors.text.withOpacity(0.4), blurRadius: 24)],
               ),
               child: Material(
                 color: Colors.transparent,
@@ -157,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Center(
                     child: Text(busy ? 'PLEASE WAIT...' : (signup ? 'CREATE ACCOUNT' : 'LOG IN'),
                         style: const TextStyle(
-                            color: Color(0xFF0A1020), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                            color: Color(0xFF0E0E10), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 3)),
                   ),
                 ),
               ),
@@ -166,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const Text(
               'Your location is shared only during a game you join, and stops as soon as the game ends.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF6B7FA3), fontSize: 12),
+              style: TextStyle(color: Color(0xFF6E7078), fontSize: 12),
             ),
           ],
         ),
