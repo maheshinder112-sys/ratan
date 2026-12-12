@@ -64,28 +64,53 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  InputDecoration field(String label, IconData icon) => InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: HuntColors.muted),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: HuntColors.hider, width: 2),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: HuntColors.line),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF040509),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
           children: [
-            const Row(children: [
-              Image(image: AssetImage('assets/logo.png'), height: 40),
-              SizedBox(width: 10),
-              Text('HUNT',
-                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 4)),
-            ]),
+            const Text('H U N T',
+                style: TextStyle(color: HuntColors.muted, fontSize: 16, letterSpacing: 6, fontWeight: FontWeight.w600)),
             const SizedBox(height: 28),
-            const Text('Hide. Seek.\nWin.',
-                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.15)),
-            const SizedBox(height: 8),
-            const Text('Real-world hide & seek with friends — live map, teams and levels.',
-                style: TextStyle(color: HuntColors.muted, fontSize: 15)),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: HuntColors.surface,
+                  border: Border.all(color: HuntColors.line),
+                  boxShadow: [BoxShadow(color: HuntColors.hider.withOpacity(0.25), blurRadius: 40, spreadRadius: 2)],
+                ),
+                child: const Image(image: AssetImage('assets/logo.png'), height: 78),
+              ),
+            ),
+            const SizedBox(height: 26),
+            Text(signup ? 'JOIN THE\nHUNT' : 'WELCOME\nBACK',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 4, height: 1.2)),
+            const SizedBox(height: 10),
+            Text(signup ? 'Create your account in 10 seconds.' : 'Log in and get back to the chase.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: HuntColors.muted, fontSize: 15)),
             const SizedBox(height: 24),
             Segmented(
-              labels: const ['Log in', 'Sign up'],
+              labels: const ['LOG IN', 'SIGN UP'],
               index: signup ? 1 : 0,
               onChanged: (i) => setState(() => signup = i == 1),
             ),
@@ -94,18 +119,18 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                   controller: name,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Your name')),
+                  decoration: field('Your name', Icons.person_outline)),
               const SizedBox(height: 12),
             ],
             TextField(
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email')),
+                decoration: field('Email', Icons.alternate_email)),
             const SizedBox(height: 12),
             TextField(
                 controller: pass,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password')),
+                decoration: field('Password', Icons.lock_outline)),
             if (!signup)
               Align(
                 alignment: Alignment.centerRight,
@@ -116,12 +141,28 @@ class _LoginScreenState extends State<LoginScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(error!, style: const TextStyle(color: HuntColors.danger)),
               ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: busy ? null : submit,
-              child: Text(busy ? 'Please wait...' : (signup ? 'Create account' : 'Log in')),
+            const SizedBox(height: 18),
+            Container(
+              height: 60,
+              decoration: BoxDecoration(
+                color: HuntColors.hider,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [BoxShadow(color: HuntColors.hider.withOpacity(0.35), blurRadius: 24)],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: busy ? null : submit,
+                  child: Center(
+                    child: Text(busy ? 'PLEASE WAIT...' : (signup ? 'CREATE ACCOUNT' : 'LOG IN'),
+                        style: const TextStyle(
+                            color: Color(0xFF05060A), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 26),
             const Text(
               'Your location is shared only during a game you join, and stops as soon as the game ends.',
               textAlign: TextAlign.center,

@@ -123,6 +123,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final catches = ((u['catches'] ?? 0) as num).toInt();
           final survived = ((u['survived'] ?? 0) as num).toInt();
 
+          Widget tile(IconData ic, Color col, String v, String l) => Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+                  decoration: card(),
+                  child: Column(children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                          color: col.withOpacity(0.14), borderRadius: BorderRadius.circular(14)),
+                      child: Icon(ic, color: col),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(v,
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, fontFamily: 'monospace')),
+                    const SizedBox(height: 4),
+                    Text(l,
+                        style: const TextStyle(color: HuntColors.muted, letterSpacing: 1.5, fontSize: 13)),
+                  ]),
+                ),
+              );
+
           Widget stat(String v, String l) => Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(12),
@@ -175,31 +197,91 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ]),
               ),
             ]),
-            const SizedBox(height: 16),
-            Row(children: [
-              Text('${xp.toInt()} / $next XP',
-                  style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-              const Spacer(),
-              Text('${next - xp.toInt()} XP to Level ${level + 1}',
-                  style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-            ]),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: LinearProgressIndicator(
-                value: frac,
-                minHeight: 10,
-                color: accent,
-                backgroundColor: const Color(0xFF1E2333),
-              ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: card(),
+              child: Column(children: [
+                Row(children: [
+                  Container(
+                    width: 92,
+                    height: 92,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: accent.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: accent, width: 2.5),
+                      boxShadow: [BoxShadow(color: accent.withOpacity(0.25), blurRadius: 18)],
+                    ),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Text('LEVEL', style: TextStyle(color: HuntColors.muted, letterSpacing: 3, fontSize: 12)),
+                      Text('$level',
+                          style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: accent, height: 1.1)),
+                    ]),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        const Text('PROGRESSION',
+                            style: TextStyle(color: HuntColors.muted, letterSpacing: 2.5, fontWeight: FontWeight.w700, fontSize: 13)),
+                        const Spacer(),
+                        Text('${(frac * 100).round()}%',
+                            style: TextStyle(color: accent, fontFamily: 'monospace', fontWeight: FontWeight.w700)),
+                      ]),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: frac),
+                          duration: const Duration(milliseconds: 900),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, v, __) => LinearProgressIndicator(
+                            value: v,
+                            minHeight: 10,
+                            color: accent,
+                            backgroundColor: const Color(0xFF1E2333),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text('${xp.toInt()} / $next XP',
+                          style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700, fontSize: 15)),
+                    ]),
+                  ),
+                ]),
+                const Divider(height: 28, color: HuntColors.line),
+                Row(children: [
+                  Icon(Icons.card_giftcard, color: accent, size: 20),
+                  const SizedBox(width: 10),
+                  const Text('Next rank',
+                      style: TextStyle(color: HuntColors.muted, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
+                ]),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Builder(builder: (_) {
+                    final nx = ranks.where((r) => r.minLevel > level).toList();
+                    return Text(
+                        nx.isEmpty ? 'Max rank reached. Legend!' : 'Lv. ${nx.first.minLevel}: ${nx.first.name} — ${nx.first.perk}',
+                        style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700));
+                  }),
+                ),
+              ]),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Row(children: [
-              stat('${u['games'] ?? 0}', 'Games'),
+              tile(Icons.sports_esports, const Color(0xFF4FD6FF), '$games', 'Games played'),
               const SizedBox(width: 10),
-              stat('${u['catches'] ?? 0}', 'Catches'),
+              tile(Icons.gps_fixed, const Color(0xFF4ADE9B), '$catches', 'Catches'),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              tile(Icons.shield_moon, const Color(0xFFB18CFF), '$survived', 'Escapes'),
               const SizedBox(width: 10),
-              stat('${u['survived'] ?? 0}', 'Survived'),
+              tile(Icons.local_fire_department, const Color(0xFFFF5A6E),
+                  '${levelForXp(((u['hunterXp'] ?? 0) as num).toInt()) + levelForXp(((u['hiderXp'] ?? 0) as num).toInt())}',
+                  'Total level'),
             ]),
             if (atLeast(plan, Plan.pro)) ...[
               const SizedBox(height: 10),

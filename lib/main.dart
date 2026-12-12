@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'firebase_config.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme.dart';
 
@@ -33,8 +34,33 @@ class HuntApp extends StatelessWidget {
       title: 'Hunt',
       debugShowCheckedModeBanner: false,
       theme: huntTheme(),
-      home: error != null ? _SetupError(error!) : const SplashScreen(next: AuthGate()),
+      home: error != null ? _SetupError(error!) : const SplashScreen(next: StartGate()),
     );
+  }
+}
+
+class StartGate extends StatefulWidget {
+  const StartGate({super.key});
+  @override
+  State<StartGate> createState() => _StartGateState();
+}
+
+class _StartGateState extends State<StartGate> {
+  bool? seen;
+
+  @override
+  void initState() {
+    super.initState();
+    OnboardingScreen.seen().then((v) {
+      if (mounted) setState(() => seen = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (seen == null) return const Scaffold(backgroundColor: HuntColors.bg);
+    if (seen == false) return OnboardingScreen(onDone: () => setState(() => seen = true));
+    return const AuthGate();
   }
 }
 
