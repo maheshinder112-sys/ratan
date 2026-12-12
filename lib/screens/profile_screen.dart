@@ -297,51 +297,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _PlanCard(plan: plan, until: ((u['planUntil'] ?? 0) as num).toInt()),
             if (atLeast(plan, Plan.vip)) ...[
               const SizedBox(height: 22),
-              _section(Icons.place, 'MAP MARKER', HuntColors.gold),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: card(),
-                child: Row(children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(((u['markerColor'] ?? 0xFFE6E9F0) as num).toInt()).withOpacity(0.18),
-                    ),
-                    child: Icon(Icons.location_on,
-                        size: 38, color: Color(((u['markerColor'] ?? 0xFFE6E9F0) as num).toInt())),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Wrap(spacing: 10, runSpacing: 10, children: [
-                      for (final e in markerColors.entries)
-                        GestureDetector(
-                          onTap: () => userRef().set({'markerColor': e.value}, SetOptions(merge: true)),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: Color(e.value),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: u['markerColor'] == e.value ? Colors.white : Colors.transparent, width: 3),
-                              boxShadow: u['markerColor'] == e.value
-                                  ? [BoxShadow(color: Color(e.value).withOpacity(0.6), blurRadius: 12)]
-                                  : null,
-                            ),
-                            child: u['markerColor'] == e.value
-                                ? const Icon(Icons.check, size: 20, color: Color(0xFF070915))
-                                : null,
-                          ),
-                        ),
-                    ]),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 12),
               _row(
                 icon: Icons.support_agent,
                 color: HuntColors.gold,

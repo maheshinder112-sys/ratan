@@ -61,7 +61,6 @@ const vipPerks = [
   'Up to 30 players per game',
   '4 exclusive gold VIP avatars',
   'Gold VIP badge and gold name in every game',
-  'Choose your own map marker colour',
   'Priority support on WhatsApp',
   'Early access to new game modes',
 ];

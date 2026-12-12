@@ -209,7 +209,6 @@ class GameService {
       'role': role,
       'photo': u['photo'] ?? '',
       'plan': activePlan(u).name,
-      'color': activePlan(u) == Plan.vip ? (u['markerColor'] ?? 0) : 0,
       'title': role == 'hunter'
           ? 'L${levelForXp(hunterXp)} ${hunterTitle(hunterXp)}'
           : 'L${levelForXp(hiderXp)} ${hiderTitle(hiderXp)}',
