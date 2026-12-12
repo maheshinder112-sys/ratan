@@ -1,11 +1,16 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
+import '../fx.dart';
+import '../plans.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
@@ -29,6 +34,14 @@ class _GameScreenState extends State<GameScreen> {
   int lastRadarHandled = 0;
   bool sending = false;
   bool finished = false;
+  final lastEmote = <String, int>{};
+  bool firstPlayers = true;
+  bool wasCaught = false;
+  int prevRadar = -1;
+  int prevFreeze = -1;
+  StreamSubscription? _shake;
+  int lastShake = 0;
+  bool emoteOpen = false;
 
   Player? get me {
     for (final p in players) {
@@ -48,12 +61,93 @@ class _GameScreenState extends State<GameScreen> {
       final d = s.data();
       if (d == null) return;
       setState(() => game = Game(widget.code, d));
-      if (lastRadarHandled == 0) lastRadarHandled = game!.radarAt;
+      final g = game!;
+      if (lastRadarHandled == 0) lastRadarHandled = g.radarAt;
+      final m = me;
+      if (prevRadar >= 0 && g.radarAt > prevRadar && m != null && !m.isHunter && !m.caught) {
+        showFx(context, 'RADAR!', icon: Icons.radar, color: HuntColors.danger, sub: 'Hunters just scanned everyone');
+      }
+      if (prevFreeze >= 0 && g.freezeUntil > prevFreeze && m != null && m.isHunter) {
+        showFx(context, 'FROZEN!', icon: Icons.ac_unit, color: HuntColors.hider, sub: 'A hider froze your map for 1 min');
+      }
+      prevRadar = g.radarAt;
+      prevFreeze = g.freezeUntil;
     });
     _pSub = playersRef(widget.code).snapshots().listen((s) {
       setState(() => players = s.docs.map((d) => Player(d.data())).toList());
+      onPlayers();
     });
+    _shake = userAccelerometerEventStream().listen((e) {
+      final g = sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
+      final t = nowMs();
+      if (g > 16 && t - lastShake > 1500 && !emoteOpen) {
+        lastShake = t;
+        HapticFeedback.mediumImpact();
+        openEmotes();
+      }
+    }, onError: (_) {});
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => onTick());
+  }
+
+  void onPlayers() {
+    final t = nowMs();
+    for (final p in players) {
+      final prev = lastEmote[p.uid];
+      lastEmote[p.uid] = p.emoteMs;
+      if (firstPlayers || prev == null) continue;
+      if (p.emoteMs > prev && t - p.emoteMs < 15000 && p.emote.isNotEmpty) {
+        showEmoteBanner(context, p.uid == myUid ? 'You' : p.name, p.emote,
+            p.plan == 'vip' ? HuntColors.gold : (p.isHunter ? HuntColors.hunter : HuntColors.hider));
+      }
+    }
+    final m = me;
+    if (m != null) {
+      if (!firstPlayers && m.caught && !wasCaught && m.d['left'] != true) {
+        HapticFeedback.heavyImpact();
+        showFx(context, 'CAUGHT!',
+            icon: Icons.back_hand,
+            color: HuntColors.danger,
+            sub: m.isHunter ? 'You joined the hunters!' : 'You are now a spectator');
+      }
+      wasCaught = m.caught;
+    }
+    firstPlayers = false;
+  }
+
+  Future<void> openEmotes() async {
+    final m = me;
+    if (m == null || emoteOpen || !mounted) return;
+    emoteOpen = true;
+    final vip = m.plan == 'vip';
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: HuntColors.bg,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('Send an emote', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const Text('Tip: shake your phone to open this', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final e in freeEmotes)
+                ActionChip(label: Text(e), onPressed: () => Navigator.pop(ctx, e)),
+              for (final e in vipEmotes)
+                ActionChip(
+                  avatar: Icon(vip ? Icons.star : Icons.lock, size: 16, color: HuntColors.gold),
+                  label: Text(e, style: TextStyle(color: vip ? HuntColors.gold : HuntColors.muted)),
+                  onPressed: vip ? () => Navigator.pop(ctx, e) : () => toast(ctx, 'VIP emote'),
+                ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    emoteOpen = false;
+    if (pick == null) return;
+    try {
+      await GameService.sendEmote(widget.code, pick);
+    } catch (_) {}
   }
 
   Future<void> onTick() async {
@@ -116,6 +210,7 @@ class _GameScreenState extends State<GameScreen> {
     _gSub?.cancel();
     _pSub?.cancel();
     _tick?.cancel();
+    _shake?.cancel();
     super.dispose();
   }
 
@@ -128,7 +223,23 @@ class _GameScreenState extends State<GameScreen> {
     final view = (m.isHunter || m.caught)
         ? HunterView(game: g, players: players, me: m, onExit: exitGame, spectator: !m.isHunter)
         : HiderView(game: g, players: players, me: m, onExit: exitGame);
-    return PopScope(canPop: false, child: view);
+    return PopScope(
+      canPop: false,
+      child: Stack(children: [
+        view,
+        Positioned(
+          right: 16,
+          top: MediaQuery.of(context).padding.top + 124,
+          child: FloatingActionButton.small(
+            heroTag: 'emote',
+            tooltip: 'Emotes',
+            backgroundColor: HuntColors.surface,
+            onPressed: openEmotes,
+            child: const Icon(Icons.chat_bubble_outline, color: HuntColors.text),
+          ),
+        ),
+      ]),
+    );
   }
 }
 
@@ -253,7 +364,12 @@ class _HunterViewState extends State<HunterView> {
     if (code == null || !mounted) return;
     final err = await GameService.catchHider(widget.game.code, widget.game, h, code);
     if (!mounted) return;
-    toast(context, err ?? '${h.name} caught! +120 XP');
+    if (err != null) {
+      toast(context, err);
+    } else {
+      HapticFeedback.heavyImpact();
+      showFx(context, 'CAUGHT!', icon: Icons.gps_fixed, color: HuntColors.hunter, sub: '${h.name} · +120 XP');
+    }
   }
 
   @override
@@ -415,7 +531,11 @@ class _HunterViewState extends State<HunterView> {
                           final ok =
                               await GameService.usePower(g.code, widget.me, 'radar');
                           if (context.mounted) {
-                            toast(context, ok ? 'Radar on! Hider locations incoming' : 'No Radar left');
+                            if (ok) {
+                              showFx(context, 'RADAR', icon: Icons.radar, color: HuntColors.hunter, sub: 'Hider locations incoming');
+                            } else {
+                              toast(context, 'No Radar left');
+                            }
                           }
                         },
                       ),
@@ -505,7 +625,13 @@ class HiderView extends StatelessWidget {
 
     Future<void> use(String key, String msg) async {
       final ok = await GameService.usePower(game.code, me, key);
-      if (context.mounted) toast(context, ok ? msg : 'This power-up is used up');
+      if (!context.mounted) return;
+      if (ok) {
+        final icon = key == 'ghost' ? Icons.blur_on : (key == 'decoy' ? Icons.scatter_plot : Icons.ac_unit);
+        showFx(context, key.toUpperCase(), icon: icon, color: HuntColors.hider, sub: msg);
+      } else {
+        toast(context, 'This power-up is used up');
+      }
     }
 
     return Scaffold(

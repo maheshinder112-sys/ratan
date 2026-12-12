@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../fx.dart';
 import '../plans.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
@@ -67,17 +68,33 @@ class _ResultScreenState extends State<ResultScreen> {
     final survivors = players.where((p) => p.role == 'hider' && !p.caught).toList();
     final hidersWin = survivors.isNotEmpty;
     return Scaffold(
-      body: SafeArea(
+      body: Stack(children: [
+        Positioned.fill(child: Sparks(color: hidersWin ? HuntColors.hider : HuntColors.hunter)),
+        SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           const SizedBox(height: 24),
-          Icon(hidersWin ? Icons.visibility_off : Icons.gps_fixed,
-              size: 64, color: hidersWin ? HuntColors.hider : HuntColors.hunter),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.elasticOut,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Icon(hidersWin ? Icons.visibility_off : Icons.gps_fixed,
+                size: 72, color: hidersWin ? HuntColors.hider : HuntColors.hunter),
+          ),
           const SizedBox(height: 16),
           Text(hidersWin ? 'Hiders win!' : 'Hunters win!',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          Text(earned == null ? 'Adding XP...' : 'You earned +$earned XP',
+          if (earned != null)
+            TweenAnimationBuilder<int>(
+              tween: IntTween(begin: 0, end: earned!),
+              duration: const Duration(milliseconds: 1200),
+              builder: (_, v, __) => Text('+$v XP',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: HuntColors.gold)),
+            ),
+          Text(earned == null ? 'Adding XP...' : 'added to your level',
               textAlign: TextAlign.center,
               style: const TextStyle(color: HuntColors.muted, fontSize: 16)),
           const SizedBox(height: 28),
@@ -113,6 +130,7 @@ class _ResultScreenState extends State<ResultScreen> {
           ),
         ]),
       ),
+      ]),
     );
   }
 }

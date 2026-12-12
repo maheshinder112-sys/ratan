@@ -96,6 +96,8 @@ class Player {
   String get photo => d['photo'] ?? '';
   String get plan => d['plan'] ?? 'free';
   int get color => ((d['color'] ?? 0) as num).toInt();
+  String get emote => (d['emote'] ?? '') as String;
+  int get emoteMs => ((d['emoteMs'] ?? 0) as num).toInt();
   bool get ghostNext => d['ghostNext'] == true;
   bool get decoyNext => d['decoyNext'] == true;
   int power(String k) => ((d['p_$k'] ?? 0) as num).toInt();
@@ -272,6 +274,9 @@ class GameService {
     upd['pingAt'] = nowMs();
     await playersRef(code).doc(myUid).update(upd);
   }
+
+  static Future<void> sendEmote(String code, String text) =>
+      playersRef(code).doc(myUid).update({'emote': text, 'emoteMs': nowMs()});
 
   static Future<bool> usePower(String code, Player me, String key) async {
     if (me.power(key) <= 0) return false;

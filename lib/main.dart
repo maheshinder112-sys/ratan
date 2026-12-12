@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'firebase_config.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -32,7 +33,7 @@ class HuntApp extends StatelessWidget {
       title: 'Hunt',
       debugShowCheckedModeBanner: false,
       theme: huntTheme(),
-      home: error != null ? _SetupError(error!) : const AuthGate(),
+      home: error != null ? _SetupError(error!) : const SplashScreen(next: AuthGate()),
     );
   }
 }

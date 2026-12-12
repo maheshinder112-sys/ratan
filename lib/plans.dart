@@ -93,3 +93,21 @@ const markerColors = <String, int>{
 /// Suggested avatars. VIP-only ones are last.
 const freeAvatars = ['fox', 'owl', 'cat', 'bear', 'eagle', 'ninja', 'ghost', 'robot'];
 const vipAvatars = ['tiger', 'dragon', 'phantom', 'king'];
+
+/// Quick emotes players can send during a game.
+const freeEmotes = [
+  'Catch me if you can!',
+  'Too slow!',
+  'I see you...',
+  'Over here!',
+  'Help me!',
+  'Split up!',
+  'Good game!',
+  'Run!',
+];
+const vipEmotes = [
+  'The wolf is coming',
+  'You will never find me',
+  'Bow to the King',
+  'Legends never get caught',
+];

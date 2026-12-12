@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../levels.dart';
 import '../plans.dart';
@@ -9,6 +10,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'lobby_screen.dart';
 import 'profile_screen.dart';
+import 'splash_screen.dart';
 import 'subscription_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -81,6 +83,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (didPop) return;
+        if (await confirmExit(context) && context.mounted) {
+          await playExitAnimation(context);
+          SystemNavigator.pop();
+        }
+      },
+      child: _body(context),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
