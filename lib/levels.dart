@@ -9,9 +9,9 @@ class Rank {
 
 const hunterRanks = [
   Rank(1, 'Rookie', 'Start here'),
-  Rank(4, 'Scout', '+1 Radar har game mein'),
-  Rank(7, 'Tracker', 'Hiders ka "last seen" time dikhta hai'),
-  Rank(10, 'Hawk', '+1 aur Radar'),
+  Rank(4, 'Scout', '+1 Radar every game'),
+  Rank(7, 'Tracker', 'See when hiders were last seen'),
+  Rank(10, 'Hawk', '+1 more Radar'),
   Rank(15, 'Super Hunter', 'Gold marker + 3 Radar'),
   Rank(25, 'Legend Hunter', 'Legend title'),
 ];
@@ -19,8 +19,8 @@ const hunterRanks = [
 const hiderRanks = [
   Rank(1, 'Rookie', 'Start here'),
   Rank(4, 'Shadow', '+1 Ghost (ping skip)'),
-  Rank(7, 'Ghost', 'Hunter-nearby alert 400 m tak'),
-  Rank(10, 'Phantom', '+1 Decoy (nakli location)'),
+  Rank(7, 'Ghost', 'Hunter-nearby alert up to 400 m'),
+  Rank(10, 'Phantom', '+1 Decoy (fake location)'),
   Rank(15, 'Super Hider', '+1 Freeze'),
   Rank(25, 'Invisible Legend', 'Legend title'),
 ];

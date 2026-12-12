@@ -27,7 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = FirebaseAuth.instance;
     try {
       if (signup) {
-        if (name.text.trim().isEmpty) throw 'Apna naam daalo';
+        if (name.text.trim().isEmpty) throw 'Enter your name';
         await auth.createUserWithEmailAndPassword(
             email: email.text.trim(), password: pass.text);
         await GameService.ensureUser(name.text.trim());
@@ -38,11 +38,11 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on FirebaseAuthException catch (e) {
       error = switch (e.code) {
-        'invalid-email' => 'Email sahi nahi hai',
-        'weak-password' => 'Password kam se kam 6 letters ka rakho',
-        'email-already-in-use' => 'Ye email pehle se registered hai, Log in karo',
+        'invalid-email' => 'That email is not valid',
+        'weak-password' => 'Password must be at least 6 characters',
+        'email-already-in-use' => 'This email is already registered. Please log in',
         'invalid-credential' || 'wrong-password' || 'user-not-found' =>
-          'Email ya password galat hai',
+          'Wrong email or password',
         _ => e.message ?? e.code,
       };
     } catch (e) {
@@ -53,12 +53,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> forgot() async {
     if (email.text.trim().isEmpty) {
-      setState(() => error = 'Pehle email daalo');
+      setState(() => error = 'Enter your email first');
       return;
     }
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email.text.trim());
-      if (mounted) toast(context, 'Password reset link email pe bhej diya');
+      if (mounted) toast(context, 'Password reset link sent to your email');
     } catch (e) {
       setState(() => error = '$e');
     }
@@ -72,16 +72,16 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
           children: [
             const Row(children: [
-              Icon(Icons.gps_fixed, color: HuntColors.hunter, size: 34),
+              Image(image: AssetImage('assets/logo.png'), height: 40),
               SizedBox(width: 10),
               Text('HUNT',
                   style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 4)),
             ]),
             const SizedBox(height: 28),
-            const Text('Chhupo. Dhoondo.\nJeeto.',
+            const Text('Hide. Seek.\nWin.',
                 style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.15)),
             const SizedBox(height: 8),
-            const Text('Doston ke saath real-life hide & seek — live map, teams aur levels.',
+            const Text('Real-world hide & seek with friends — live map, teams and levels.',
                 style: TextStyle(color: HuntColors.muted, fontSize: 15)),
             const SizedBox(height: 24),
             Segmented(
@@ -94,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                   controller: name,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Aapka naam')),
+                  decoration: const InputDecoration(labelText: 'Your name')),
               const SizedBox(height: 12),
             ],
             TextField(
@@ -109,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (!signup)
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: forgot, child: const Text('Password bhool gaye?')),
+                child: TextButton(onPressed: forgot, child: const Text('Forgot password?')),
               ),
             if (error != null)
               Padding(
@@ -119,13 +119,13 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: busy ? null : submit,
-              child: Text(busy ? 'Ruko...' : (signup ? 'Account banao' : 'Log in')),
+              child: Text(busy ? 'Please wait...' : (signup ? 'Create account' : 'Log in')),
             ),
             const SizedBox(height: 28),
             const Text(
-              'Location sirf us game ke dauraan share hoti hai jo aapne join kiya hai, aur game khatam hote hi band ho jaati hai.',
+              'Your location is shared only during a game you join, and stops as soon as the game ends.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF7D8796), fontSize: 12),
+              style: TextStyle(color: Color(0xFF7E8597), fontSize: 12),
             ),
           ],
         ),

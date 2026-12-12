@@ -43,7 +43,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final hunters = players.where((p) => p.isHunter).length;
     final hiders = players.where((p) => !p.isHunter).length;
     if (hunters == 0 || hiders == 0) {
-      toast(context, 'Kam se kam 1 hunter aur 1 hider chahiye');
+      toast(context, 'You need at least 1 hunter and 1 hider');
       return;
     }
     setState(() => starting = true);
@@ -58,7 +58,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   Future<void> leave() async {
-    if (!await confirm(context, 'Game chhodna hai?', 'Aap is game se bahar ho jaoge.')) return;
+    if (!await confirm(context, 'Leave this game?', 'You will be removed from this game.')) return;
     await GameService.leaveGame(widget.code);
     await userRef().set({'currentGame': FieldValue.delete()}, SetOptions(merge: true));
     if (mounted) Navigator.pop(context);
@@ -95,14 +95,14 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     borderRadius: BorderRadius.circular(14),
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: widget.code));
-                      toast(context, 'Code copy ho gaya — doston ko bhejo');
+                      toast(context, 'Code copied — send it to your friends');
                     },
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: card(),
                       child: Row(children: [
                         const Expanded(
-                          child: Text('Game code (tap karke copy karo)',
+                          child: Text('Game code (tap to copy)',
                               style: TextStyle(color: HuntColors.muted)),
                         ),
                         Text(widget.code,
@@ -113,7 +113,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${g.durationMin} min · ping har ${g.pingMs ~/ 60000} min · head start ${g.headStartMin} min · area ${g.zoneKm} km',
+                    '${g.durationMin} min · ping every ${g.pingMs ~/ 60000} min · head start ${g.headStartMin} min · area ${g.zoneKm} km',
                     style: const TextStyle(color: HuntColors.muted, fontSize: 13),
                   ),
                   const SizedBox(height: 16),
@@ -145,11 +145,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   if (g.isHost)
                     ElevatedButton(
                       onPressed: starting ? null : () => start(g, players),
-                      child: Text(starting ? 'Shuru ho raha hai...' : 'Start game'),
+                      child: Text(starting ? 'Starting...' : 'Start game'),
                     )
                   else
                     const Center(
-                      child: Text('Host ke game start karne ka wait karo...',
+                      child: Text('Waiting for the host to start the game...',
                           style: TextStyle(color: HuntColors.muted)),
                     ),
                 ],
@@ -184,8 +184,8 @@ class _TeamCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: card(
-        color: hunter ? const Color(0xFF1E150D) : const Color(0xFF0F1D27),
-        border: hunter ? const Color(0xFF5A3212) : const Color(0xFF1F4A63),
+        color: hunter ? const Color(0xFF151927) : const Color(0xFF0E1630),
+        border: hunter ? const Color(0xFF3A4054) : const Color(0xFF2A3D6E),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -196,13 +196,13 @@ class _TeamCard extends StatelessWidget {
                 style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 16)),
           ),
           if (!mine)
-            TextButton(onPressed: onJoin, child: const Text('Is team mein jao'))
+            TextButton(onPressed: onJoin, child: const Text('Join this team'))
           else
-            const Text('Aapki team', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+            const Text('Your team', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
         ]),
         const SizedBox(height: 6),
         if (players.isEmpty)
-          const Text('Abhi koi nahi', style: TextStyle(color: HuntColors.muted)),
+          const Text('No one yet', style: TextStyle(color: HuntColors.muted)),
         for (final p in players)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
@@ -210,7 +210,7 @@ class _TeamCard extends StatelessWidget {
               Avatar(p.initials, color: c, bg: soft),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(p.uid == myUid ? '${p.name} (aap)' : p.name,
+                child: Text(p.uid == myUid ? '${p.name} (you)' : p.name,
                     style: const TextStyle(fontWeight: FontWeight.w500)),
               ),
               Text(p.title, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),

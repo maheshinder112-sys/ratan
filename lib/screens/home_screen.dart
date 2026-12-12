@@ -36,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> join() async {
     final code = codeCtrl.text.trim().toUpperCase();
     if (code.isEmpty) {
-      toast(context, 'Game code daalo');
+      toast(context, 'Enter a game code');
       return;
     }
     setState(() => busy = true);
@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       await openLobby(code);
     } catch (e) {
-      if (mounted) toast(context, 'Game nahi bana: $e');
+      if (mounted) toast(context, 'Could not create game: $e');
     }
     if (mounted) setState(() => busy = false);
   }
@@ -119,13 +119,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: card(),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('Game shuru karo',
+                    const Text('Start a game',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 14),
                     ElevatedButton.icon(
                       onPressed: busy ? null : create,
                       icon: const Icon(Icons.add),
-                      label: const Text('Naya game banao'),
+                      label: const Text('Create new game'),
                     ),
                     const SizedBox(height: 12),
                     Row(children: [
@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           controller: codeCtrl,
                           textCapitalization: TextCapitalization.characters,
                           decoration: const InputDecoration(
-                              labelText: 'Game code', hintText: 'jaise HX42K'),
+                              labelText: 'Game code', hintText: 'e.g. HX42K'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -197,7 +197,7 @@ class _CurrentGame extends StatelessWidget {
         final live = g.status == 'running';
         return Container(
           padding: const EdgeInsets.all(14),
-          decoration: card(color: const Color(0xFF10202B), border: const Color(0xFF1F4A63)),
+          decoration: card(color: const Color(0xFF0E1630), border: const Color(0xFF2A3D6E)),
           child: Row(children: [
             Container(
                 width: 10,
@@ -260,7 +260,7 @@ class _NewGameSheetState extends State<_NewGameSheet> {
         padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Naya game', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            const Text('New game', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
             for (final m in gameModes)
               Padding(
@@ -279,16 +279,16 @@ class _NewGameSheetState extends State<_NewGameSheet> {
                 ),
               ),
             const SizedBox(height: 8),
-            chips<int>('Game kitni der', [30, 45, 60, 90], duration, (v) => '$v min',
+            chips<int>('Game length', [30, 45, 60, 90], duration, (v) => '$v min',
                 (v) => setState(() => duration = v)),
-            chips<int>('Hiders ko head start', [2, 5, 10], headStart, (v) => '$v min',
+            chips<int>('Hider head start', [2, 5, 10], headStart, (v) => '$v min',
                 (v) => setState(() => headStart = v)),
-            chips<double>('Khel ka area', [0.5, 1.0, 1.5, 3.0], zone, (v) => '$v km',
+            chips<double>('Play area', [0.5, 1.0, 1.5, 3.0], zone, (v) => '$v km',
                 (v) => setState(() => zone = v)),
             ElevatedButton(
               onPressed: () =>
                   Navigator.pop(context, _NewGame(mode, duration, headStart, zone)),
-              child: const Text('Game banao'),
+              child: const Text('Create game'),
             ),
           ]),
         ),

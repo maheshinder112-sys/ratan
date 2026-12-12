@@ -101,8 +101,8 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> exitGame() async {
-    final ok = await confirm(context, 'Game se bahar niklein?',
-        'Aapki location share hona band ho jayegi. Emergency ho to turant 112 call karo.');
+    final ok = await confirm(context, 'Exit the game?',
+        'Your location will stop being shared. In an emergency, call 112 right away.');
     if (!ok) return;
     await playersRef(widget.code).doc(myUid).update({'caught': true, 'left': true});
     await userRef().set({'currentGame': FieldValue.delete()}, SetOptions(merge: true));
@@ -133,10 +133,10 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 String agoText(int pingAt) {
-  if (pingAt == 0) return 'abhi tak nahi';
+  if (pingAt == 0) return 'not yet';
   final s = (nowMs() - pingAt) ~/ 1000;
-  if (s < 60) return '${s}s pehle';
-  return '${s ~/ 60}m pehle';
+  if (s < 60) return '${s}s ago';
+  return '${s ~/ 60}m ago';
 }
 
 class _TopBar extends StatelessWidget {
@@ -175,7 +175,7 @@ class _TopBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(headStart ? 'Head start khatam' : 'Agla location ping',
+                  Text(headStart ? 'Head start ends in' : 'Next location ping',
                       style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
                   Text(mmss(game.nextPingAt(t) - t),
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
@@ -186,7 +186,7 @@ class _TopBar extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text('Game khatam', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
+                const Text('Game ends in', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
                 Text(mmss(game.endsAt - t),
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               ],
@@ -236,7 +236,7 @@ class _HunterViewState extends State<HunterView> {
       backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-          const Text('Kisko pakda?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('Who did you catch?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final p in hiders)
             ListTile(
@@ -248,12 +248,12 @@ class _HunterViewState extends State<HunterView> {
       ),
     );
     if (h == null || !mounted) return;
-    final code = await askText(context, '${h.name} ka catch code',
-        '${h.name} ki screen pe 4 digit code hai', keyboard: TextInputType.number);
+    final code = await askText(context, '${h.name}\'s catch code',
+        'Ask ${h.name} for the 4-digit code on their screen', keyboard: TextInputType.number);
     if (code == null || !mounted) return;
     final err = await GameService.catchHider(widget.game.code, widget.game, h, code);
     if (!mounted) return;
-    toast(context, err ?? '${h.name} pakda gaya! +120 XP');
+    toast(context, err ?? '${h.name} caught! +120 XP');
   }
 
   @override
@@ -341,7 +341,7 @@ class _HunterViewState extends State<HunterView> {
             child: Container(
               color: HuntColors.bg.withOpacity(0.75),
               alignment: Alignment.center,
-              child: Text('Map FREEZE hai!\nHider ne Freeze use kiya · ${mmss(g.freezeUntil - t)}',
+              child: Text('Map FROZEN!\nA hider used Freeze · ${mmss(g.freezeUntil - t)}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                       fontSize: 20, fontWeight: FontWeight.w800, color: HuntColors.hider)),
@@ -359,11 +359,11 @@ class _HunterViewState extends State<HunterView> {
                   color: widget.spectator ? HuntColors.raised : HuntColors.hunter,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(widget.spectator ? 'AAP PAKDE GAYE · SPECTATOR' : 'AAP HUNTER HO',
+                child: Text(widget.spectator ? 'YOU WERE CAUGHT · SPECTATOR' : 'YOU ARE A HUNTER',
                     style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
-                        color: widget.spectator ? HuntColors.text : const Color(0xFF1A0E04))),
+                        color: widget.spectator ? HuntColors.text : const Color(0xFF070915))),
               ),
             ]),
           ),
@@ -394,10 +394,10 @@ class _HunterViewState extends State<HunterView> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(children: [
                   Expanded(
-                    child: Text('Hiders bache: ${hiders.length}',
+                    child: Text('Hiders left: ${hiders.length}',
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   ),
-                  Text('$caughtCount pakde gaye',
+                  Text('$caughtCount caught',
                       style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
                 ]),
                 if (!widget.spectator) ...[
@@ -407,14 +407,14 @@ class _HunterViewState extends State<HunterView> {
                       child: PowerButton(
                         icon: Icons.radar,
                         label: 'Radar',
-                        sub: 'sabki location abhi',
+                        sub: 'reveal everyone now',
                         count: widget.me.power('radar'),
                         color: HuntColors.hunter,
                         onTap: () async {
                           final ok =
                               await GameService.usePower(g.code, widget.me, 'radar');
                           if (context.mounted) {
-                            toast(context, ok ? 'Radar chala! Hiders ki location aa rahi hai' : 'Radar khatam');
+                            toast(context, ok ? 'Radar on! Hider locations incoming' : 'No Radar left');
                           }
                         },
                       ),
@@ -423,7 +423,7 @@ class _HunterViewState extends State<HunterView> {
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: hiders.isEmpty ? null : () => catchFlow(hiders),
-                    child: const Text('Maine kisi ko pakda!'),
+                    child: const Text('I caught someone!'),
                   ),
                 ],
               ]),
@@ -504,11 +504,11 @@ class HiderView extends StatelessWidget {
 
     Future<void> use(String key, String msg) async {
       final ok = await GameService.usePower(game.code, me, key);
-      if (context.mounted) toast(context, ok ? msg : 'Ye power-up khatam ho gaya');
+      if (context.mounted) toast(context, ok ? msg : 'This power-up is used up');
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B141B),
+      backgroundColor: const Color(0xFF070915),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [
           _TopBar(game: game, color: HuntColors.hider, onExit: onExit),
@@ -519,9 +519,9 @@ class HiderView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                   color: HuntColors.hider, borderRadius: BorderRadius.circular(8)),
-              child: const Text('AAP HIDER HO',
+              child: const Text('YOU ARE A HIDER',
                   style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF04121B))),
+                      fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF070915))),
             ),
           ),
           const SizedBox(height: 20),
@@ -537,13 +537,13 @@ class HiderView extends StatelessWidget {
                     value: progress,
                     strokeWidth: 10,
                     color: HuntColors.hider,
-                    backgroundColor: const Color(0xFF16303F),
+                    backgroundColor: const Color(0xFF1A2440),
                   ),
                 ),
                 Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(mmss(left),
                       style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
-                  Text(headStart ? 'head start bacha' : 'hunters dekh lenge',
+                  Text(headStart ? 'head start left' : 'until hunters see you',
                       style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
                 ]),
               ]),
@@ -553,8 +553,8 @@ class HiderView extends StatelessWidget {
           Center(
             child: Text(
               me.ghostNext
-                  ? 'Ghost ON: agla ping skip hoga'
-                  : (me.decoyNext ? 'Decoy ON: agla ping nakli jagah jayega' : 'Chalte raho, chhupe raho'),
+                  ? 'Ghost ON: next ping will be skipped'
+                  : (me.decoyNext ? 'Decoy ON: next ping goes to a fake spot' : 'Keep moving, stay hidden'),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
@@ -562,12 +562,12 @@ class HiderView extends StatelessWidget {
           if (near != null && near < alertM)
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: card(color: const Color(0xFF2A1A0E), border: const Color(0xFF6A3A14)),
+              decoration: card(color: const Color(0xFF2A141C), border: const Color(0xFF6A3040)),
               child: Row(children: [
-                const Icon(Icons.warning_amber_rounded, color: HuntColors.hunter),
+                const Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text('Ek hunter ${near.round()} m ke andar hai. Jagah badlo!',
+                  child: Text('A hunter is within ${near.round()} m. Move now!',
                       style: const TextStyle(fontSize: 14)),
                 ),
               ]),
@@ -585,7 +585,7 @@ class HiderView extends StatelessWidget {
                 sub: '1 ping skip',
                 count: me.power('ghost'),
                 color: HuntColors.hider,
-                onTap: me.ghostNext ? null : () => use('ghost', 'Ghost ON — agla ping nahi jayega'),
+                onTap: me.ghostNext ? null : () => use('ghost', 'Ghost ON — your next ping won\'t be sent'),
               ),
             ),
             const SizedBox(width: 10),
@@ -593,10 +593,10 @@ class HiderView extends StatelessWidget {
               child: PowerButton(
                 icon: Icons.scatter_plot,
                 label: 'Decoy',
-                sub: 'nakli location',
+                sub: 'fake location',
                 count: me.power('decoy'),
                 color: HuntColors.hider,
-                onTap: me.decoyNext ? null : () => use('decoy', 'Decoy ON — hunters galat jagah jayenge'),
+                onTap: me.decoyNext ? null : () => use('decoy', 'Decoy ON — hunters will go the wrong way'),
               ),
             ),
             const SizedBox(width: 10),
@@ -607,7 +607,7 @@ class HiderView extends StatelessWidget {
                 sub: '1 min map freeze',
                 count: me.power('freeze'),
                 color: HuntColors.hider,
-                onTap: () => use('freeze', 'Hunters ka map 1 min ke liye freeze!'),
+                onTap: () => use('freeze', 'Hunters\' map frozen for 1 min!'),
               ),
             ),
           ]),
@@ -617,7 +617,7 @@ class HiderView extends StatelessWidget {
             decoration: card(),
             child: Row(children: [
               const Expanded(
-                child: Text('Pakde jao to hunter ko ye code batao:',
+                child: Text('If you get caught, give the hunter this code:',
                     style: TextStyle(color: HuntColors.muted)),
               ),
               Text(me.catchCode,
@@ -627,8 +627,8 @@ class HiderView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             team.isEmpty
-                ? 'Aapki team mein aur koi nahi'
-                : 'Team: ${team.map((p) => p.caught ? '${p.name} (pakda gaya)' : p.name).join(', ')}',
+                ? 'No one else on your team'
+                : 'Team: ${team.map((p) => p.caught ? '${p.name} (caught)' : p.name).join(', ')}',
             style: const TextStyle(color: HuntColors.muted, fontSize: 13),
           ),
         ]),

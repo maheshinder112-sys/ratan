@@ -156,8 +156,8 @@ Future<bool> confirm(BuildContext context, String title, String body) async {
       title: Text(title),
       content: Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Haan')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
       ],
     ),
   );

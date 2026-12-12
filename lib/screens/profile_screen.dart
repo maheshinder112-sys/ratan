@@ -63,7 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text('${xp.toInt()} / $next XP',
                   style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
               const Spacer(),
-              Text('Level ${level + 1} ke liye ${next - xp.toInt()} XP',
+              Text('${next - xp.toInt()} XP to Level ${level + 1}',
                   style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
             ]),
             const SizedBox(height: 6),
@@ -73,7 +73,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 value: frac,
                 minHeight: 10,
                 color: accent,
-                backgroundColor: const Color(0xFF222935),
+                backgroundColor: const Color(0xFF1E2333),
               ),
             ),
             const SizedBox(height: 16),
@@ -82,7 +82,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(width: 10),
               stat('${u['catches'] ?? 0}', 'Catches'),
               const SizedBox(width: 10),
-              stat('${u['survived'] ?? 0}', 'Bach gaye'),
+              stat('${u['survived'] ?? 0}', 'Survived'),
             ]),
             const SizedBox(height: 16),
             Segmented(
@@ -100,8 +100,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: card(
-                    color: isNow ? (hunting ? const Color(0xFF1E150D) : const Color(0xFF0F1D27)) : null,
-                    border: isNow ? accent : const Color(0xFF222935),
+                    color: isNow ? (hunting ? const Color(0xFF151927) : const Color(0xFF0E1630)) : null,
+                    border: isNow ? accent : const Color(0xFF1E2333),
                   ),
                   child: Row(children: [
                     Container(
@@ -125,7 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Text(r.perk, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
                       ]),
                     ),
-                    Text(isNow ? 'Abhi' : (unlocked ? 'Unlocked' : 'Lv ${r.minLevel}'),
+                    Text(isNow ? 'Current' : (unlocked ? 'Unlocked' : 'Lv ${r.minLevel}'),
                         style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
                   ]),
                 );

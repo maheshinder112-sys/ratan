@@ -17,7 +17,7 @@ Future<void> main() async {
       error = '$e';
     }
   } else {
-    error = 'Firebase setup baaki hai (lib/firebase_config.dart).';
+    error = 'Firebase setup is pending (lib/firebase_config.dart).';
   }
   runApp(HuntApp(error: error));
 }
@@ -64,7 +64,7 @@ class _SetupError extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Center(
-          child: Text('Hunt start nahi ho paya:\n\n$msg',
+          child: Text('Hunt could not start:\n\n$msg',
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
         ),
       ),

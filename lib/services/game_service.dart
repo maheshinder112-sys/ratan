@@ -27,10 +27,10 @@ class GameMode {
 }
 
 const gameModes = [
-  GameMode('classic', 'Classic', 'Har 3 min location ping. Normal game.', 180),
-  GameMode('zone', 'Shrinking Zone', 'Khel ka area time ke saath chhota hota hai.', 180),
-  GameMode('night', 'Night Hunt', 'Ping har 5 min. Raat ke liye.', 300),
-  GameMode('infection', 'Infection', 'Pakda gaya hider hunter ban jaata hai.', 180),
+  GameMode('classic', 'Classic', 'Location ping every 3 min. The standard game.', 180),
+  GameMode('zone', 'Shrinking Zone', 'The play area shrinks over time.', 180),
+  GameMode('night', 'Night Hunt', 'Ping every 5 min. Made for night games.', 300),
+  GameMode('infection', 'Infection', 'Caught hiders join the hunters.', 180),
 ];
 
 GameMode modeById(String? id) =>
@@ -167,12 +167,12 @@ class GameService {
   static Future<String?> joinGame(String code, {int? team}) async {
     code = code.trim().toUpperCase();
     final g = await gameRef(code).get();
-    if (!g.exists) return 'Is code ka koi game nahi mila';
+    if (!g.exists) return 'No game found with this code';
     final game = Game(code, g.data()!);
-    if (game.status == 'finished') return 'Ye game khatam ho chuka hai';
+    if (game.status == 'finished') return 'This game has already ended';
     final existing = await playersRef(code).doc(myUid).get();
     if (existing.exists) return null;
-    if (game.status == 'running') return 'Game shuru ho chuka hai';
+    if (game.status == 'running') return 'This game has already started';
 
     final u = (await userRef().get()).data() ?? {};
     final t = team ?? 1;
@@ -269,7 +269,7 @@ class GameService {
 
   /// Hunter enters the hider's 4-digit catch code. Returns null on success.
   static Future<String?> catchHider(String code, Game game, Player hider, String entered) async {
-    if (entered.trim() != hider.catchCode) return 'Code galat hai';
+    if (entered.trim() != hider.catchCode) return 'Wrong code';
     final upd = <String, dynamic>{'caught': true, 'caughtBy': myUid, 'caughtAt': nowMs()};
     if (game.modeId == 'infection') {
       final hunterTeam = game.teams.indexWhere((t) => t['role'] == 'hunter');

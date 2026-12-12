@@ -16,16 +16,16 @@ class LocationService {
   /// Returns null if OK, or a message to show.
   Future<String?> ensurePermission() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      return 'Phone ki Location (GPS) on karo';
+      return 'Turn on Location (GPS) on your phone';
     }
     var p = await Geolocator.checkPermission();
     if (p == LocationPermission.denied) {
       p = await Geolocator.requestPermission();
     }
-    if (p == LocationPermission.denied) return 'Location permission chahiye';
+    if (p == LocationPermission.denied) return 'Location permission is required';
     if (p == LocationPermission.deniedForever) {
       await Geolocator.openAppSettings();
-      return 'Settings mein jaake Hunt ko Location permission do';
+      return 'Open Settings and allow Location for Hunt';
     }
     return null;
   }
@@ -46,8 +46,8 @@ class LocationService {
       distanceFilter: 5,
       intervalDuration: const Duration(seconds: 10),
       foregroundNotificationConfig: const ForegroundNotificationConfig(
-        notificationTitle: 'Hunt game chal raha hai',
-        notificationText: 'Game ke dauraan location share ho rahi hai',
+        notificationTitle: 'Hunt game in progress',
+        notificationText: 'Your location is shared during the game',
         enableWakeLock: true,
       ),
     );
