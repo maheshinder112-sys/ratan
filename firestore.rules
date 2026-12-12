@@ -12,9 +12,9 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == uid
-                    && !('plan' in request.resource.data) && !('planUntil' in request.resource.data);
+                    && !request.resource.data.keys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode']);
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'planUntil']));
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode']));
       allow delete: if isAdmin();
 
       match /history/{h} {

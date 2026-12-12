@@ -124,32 +124,15 @@ class _Users extends StatelessWidget {
   const _Users();
 
   Future<void> edit(BuildContext context, String uid, Map<String, dynamic> u) async {
-    final choice = await showModalBottomSheet<List<Object>>(
-      context: context,
-      backgroundColor: HuntColors.bg,
-      builder: (ctx) => SafeArea(
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-          Text('Set plan for ${u['name']}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          for (final o in const [
-            ['PRO · 1 month', 'pro', 30],
-            ['PRO · 1 year', 'pro', 365],
-            ['VIP · 1 month', 'vip', 30],
-            ['VIP · 1 year', 'vip', 365],
-            ['VIP · forever', 'vip', 36500],
-            ['Remove plan (FREE)', 'free', 0],
-          ])
-            ListTile(
-              title: Text(o[0] as String),
-              onTap: () => Navigator.pop(ctx, [o[1], o[2]]),
-            ),
-        ]),
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('Edit ${u['name'] ?? 'Player'}')),
+          body: _GodMode(uid: uid),
+        ),
       ),
     );
-    if (choice == null) return;
-    await grantPlan(uid, choice[0] as String, choice[1] as int);
-    if (context.mounted) toast(context, 'Updated ${u['name']}');
   }
 
   @override
@@ -257,13 +240,17 @@ class _SettingsState extends State<_Settings> {
 
 /// Admin's own super powers.
 class _GodMode extends StatelessWidget {
-  const _GodMode();
+  final String? uid;
+  const _GodMode({this.uid});
+
+  String get id => uid ?? myUid;
+  bool get me => id == myUid;
 
   Future<void> setLevel(BuildContext context, String field, String label) async {
     final v = await askText(context, 'Set $label level', '1 - 100', keyboard: TextInputType.number);
     final lv = int.tryParse(v ?? '');
     if (lv == null || lv < 1) return;
-    await userRef().set({field: xpForLevel(lv.clamp(1, 100))}, SetOptions(merge: true));
+    await userRef(id).set({field: xpForLevel(lv.clamp(1, 100))}, SetOptions(merge: true));
     if (context.mounted) toast(context, '$label level set to ${lv.clamp(1, 100)}');
   }
 
@@ -271,14 +258,14 @@ class _GodMode extends StatelessWidget {
     final v = await askText(context, 'Set $label', 'any number', keyboard: TextInputType.number);
     final n = int.tryParse(v ?? '');
     if (n == null || n < 0) return;
-    await userRef().set({field: n}, SetOptions(merge: true));
+    await userRef(id).set({field: n}, SetOptions(merge: true));
     if (context.mounted) toast(context, '$label set to $n');
   }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: userRef().snapshots(),
+      stream: userRef(id).snapshots(),
       builder: (context, snap) {
         final u = snap.data?.data() ?? {};
         final hx = ((u['hunterXp'] ?? 0) as num).toInt();
@@ -328,7 +315,7 @@ class _GodMode extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('GOD MODE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 18)),
+                  Text(me ? 'GOD MODE' : '${u['name'] ?? 'Player'}'.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 18)),
                   Text('Hunter Lv ${levelForXp(hx)} · Hider Lv ${levelForXp(dx)} · ${planLabel(activePlan(u))}',
                       style: const TextStyle(color: Color(0xFFD8DCE6), fontSize: 12)),
                 ]),
@@ -336,18 +323,18 @@ class _GodMode extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 16),
-          btn(Icons.workspace_premium, HuntColors.gold, 'Give me VIP forever', 'All premium features, never expires',
+          btn(Icons.workspace_premium, HuntColors.gold, me ? 'Give me VIP forever' : 'Give VIP forever', 'All premium features, never expires',
               () async {
-            await grantPlan(myUid, 'vip', 36500);
-            if (context.mounted) toast(context, 'You are VIP forever');
+            await grantPlan(id, 'vip', 36500);
+            if (context.mounted) toast(context, me ? 'You are VIP forever' : '${u['name']} is VIP forever');
           }),
-          btn(Icons.gps_fixed, const Color(0xFF4ADE9B), 'Set my Hunter level', 'Jump to any level 1 - 100',
+          btn(Icons.gps_fixed, const Color(0xFF4ADE9B), me ? 'Set my Hunter level' : 'Set Hunter level', 'Jump to any level 1 - 100',
               () => setLevel(context, 'hunterXp', 'Hunter')),
-          btn(Icons.visibility_off, const Color(0xFF7FA6FF), 'Set my Hider level', 'Jump to any level 1 - 100',
+          btn(Icons.visibility_off, const Color(0xFF7FA6FF), me ? 'Set my Hider level' : 'Set Hider level', 'Jump to any level 1 - 100',
               () => setLevel(context, 'hiderXp', 'Hider')),
           btn(Icons.military_tech, const Color(0xFFF2C45A), 'Unlock all badges', 'Every badge on your profile', () async {
             final ids = badges.map((b) => b.id).toList();
-            await userRef().set({'forceBadges': ids, 'seenBadges': ids}, SetOptions(merge: true));
+            await userRef(id).set({'forceBadges': ids, 'seenBadges': ids}, SetOptions(merge: true));
             if (context.mounted) toast(context, 'All ${ids.length} badges unlocked');
           }),
           btn(Icons.sports_esports, const Color(0xFF4FD6FF), 'Set games played', 'Change your stats',
@@ -358,6 +345,15 @@ class _GodMode extends StatelessWidget {
               () => setNum(context, 'survived', 'Escapes')),
           btn(Icons.local_fire_department, const Color(0xFFFF7A5A), 'Set daily streak', 'Change your streak',
               () => setNum(context, 'streak', 'Streak')),
+          btn(Icons.lock_reset, HuntColors.muted, 'Reset badges', 'Back to only the badges really earned', () async {
+            await userRef(id).set({'forceBadges': []}, SetOptions(merge: true));
+            if (context.mounted) toast(context, 'Badges reset');
+          }),
+          btn(Icons.money_off, HuntColors.danger, 'Remove plan', 'Back to FREE', () async {
+            await grantPlan(id, 'free', 0);
+            if (context.mounted) toast(context, 'Plan removed');
+          }),
+          if (me) ...[
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(14),
@@ -375,10 +371,11 @@ class _GodMode extends StatelessWidget {
               Switch(
                 value: god,
                 activeColor: const Color(0xFFFF4D6D),
-                onChanged: (v) => userRef().set({'godMode': v}, SetOptions(merge: true)),
+                onChanged: (v) => userRef(id).set({'godMode': v}, SetOptions(merge: true)),
               ),
             ]),
           ),
+          ],
         ]);
       },
     );
