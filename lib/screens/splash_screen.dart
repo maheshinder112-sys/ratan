@@ -96,38 +96,15 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
 /// Exit animation shown when leaving the app from the home screen.
 Future<bool> confirmExit(BuildContext context) async {
-  final r = await showGeneralDialog<bool>(
+  final r = await showDialog<bool>(
     context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Exit',
-    barrierColor: Colors.black.withOpacity(0.6),
-    transitionDuration: const Duration(milliseconds: 350),
-    pageBuilder: (ctx, _, __) => Center(
-      child: Material(
-        color: HuntColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 28, 28, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Image(image: AssetImage('assets/logo.png'), height: 70),
-            const SizedBox(height: 16),
-            const Text('Leaving the hunt?',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            const Text('The pack will be waiting.', style: TextStyle(color: HuntColors.muted)),
-            const SizedBox(height: 16),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Stay')),
-              const SizedBox(width: 12),
-              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Exit')),
-            ]),
-          ]),
-        ),
-      ),
-    ),
-    transitionBuilder: (_, a, __, child) => ScaleTransition(
-      scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
-      child: FadeTransition(opacity: a, child: child),
+    builder: (ctx) => AlertDialog(
+      title: const Text('Exit HUNT?'),
+      content: const Text('The pack will be waiting.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Exit')),
+      ],
     ),
   );
   return r == true;

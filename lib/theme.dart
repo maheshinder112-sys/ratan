@@ -25,6 +25,19 @@ ThemeData huntTheme() {
       surface: HuntColors.surface,
       onPrimary: HuntColors.bg,
     ),
+    dialogTheme: DialogTheme(
+      backgroundColor: const Color(0xFF26262B),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      titleTextStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, color: HuntColors.text),
+      contentTextStyle: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xFFC4C6CE)),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: HuntColors.hunter,
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+      ),
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: HuntColors.bg,
       elevation: 0,
