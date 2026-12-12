@@ -26,6 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int path = 0; // 0 hunter, 1 hider
   int tab = 0;
   static const _tabs = ['Overview', 'Badges', 'History', 'Ranks', 'More'];
+  static const _tabOrder = [0, 5, 1, 2, 3, 4];
 
   Future<void> pickPhoto(Plan plan) async {
     final choice = await showModalBottomSheet<String>(
@@ -206,12 +207,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               height: 38,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: _tabs.length,
+                itemCount: _tabOrder.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
-                  final on = i == tab;
+                  final t = _tabOrder[i];
+                  final on = t == tab;
+                  final label = t == 5
+                      ? (plan == Plan.vip ? 'VIP' : (plan == Plan.pro ? 'PRO' : 'Premium'))
+                      : _tabs[t];
                   return GestureDetector(
-                    onTap: () => setState(() => tab = i),
+                    onTap: () => setState(() => tab = t),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -221,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         borderRadius: BorderRadius.circular(30),
                         border: Border.all(color: on ? HuntColors.text : HuntColors.line),
                       ),
-                      child: Text(_tabs[i],
+                      child: Text(label,
                           style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
@@ -233,22 +238,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 18),
             if (tab == 0) ...[
-              _PlanCard(
-                plan: plan,
-                until: ((u['planUntil'] ?? 0) as num).toInt(),
-                onSupport: () async {
-                  final cfg = (await appConfigRef.get()).data() ?? {};
-                  final phone = ((cfg['supportPhone'] ?? '') as String).replaceAll(RegExp(r'[^0-9]'), '');
-                  if (phone.isEmpty) {
-                    if (context.mounted) toast(context, 'Support number not set yet');
-                    return;
-                  }
-                  await launchUrl(
-                      Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
-                      mode: LaunchMode.externalApplication);
-                },
-              ),
-              const SizedBox(height: 20),
               Segmented(
                 labels: const ['Hunter', 'Hider'],
                 index: path,
@@ -538,6 +527,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ]),
                 );
               }),
+            ],
+            if (tab == 5) ...[
+              _PlanCard(
+                plan: plan,
+                until: ((u['planUntil'] ?? 0) as num).toInt(),
+                onSupport: () async {
+                  final cfg = (await appConfigRef.get()).data() ?? {};
+                  final phone = ((cfg['supportPhone'] ?? '') as String).replaceAll(RegExp(r'[^0-9]'), '');
+                  if (phone.isEmpty) {
+                    if (context.mounted) toast(context, 'Support number not set yet');
+                    return;
+                  }
+                  await launchUrl(
+                      Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
+                      mode: LaunchMode.externalApplication);
+                },
+              ),
             ],
             if (tab == 4) ...[
             if (atLeast(plan, Plan.vip)) ...[
