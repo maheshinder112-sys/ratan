@@ -58,7 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                           decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(4)),
                           child: const Text('VIP',
-                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF1A1406))),
+                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF070915))),
                         ),
                       ),
                   ]),
@@ -272,31 +272,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 12),
             Row(children: [
-              tile(Icons.sports_esports, const Color(0xFF4FD6FF), '$games', 'Games played'),
+              tile(Icons.sports_esports, const Color(0xFFE6E9F0), '$games', 'Games played'),
               const SizedBox(width: 10),
-              tile(Icons.gps_fixed, const Color(0xFF4ADE9B), '$catches', 'Catches'),
+              tile(Icons.gps_fixed, const Color(0xFFE6E9F0), '$catches', 'Catches'),
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              tile(Icons.shield_moon, const Color(0xFFB18CFF), '$survived', 'Escapes'),
+              tile(Icons.shield_moon, const Color(0xFFC9D1E3), '$survived', 'Escapes'),
               const SizedBox(width: 10),
-              tile(Icons.local_fire_department, const Color(0xFFFF5A6E),
+              tile(Icons.local_fire_department, const Color(0xFFE6E9F0),
                   '${levelForXp(((u['hunterXp'] ?? 0) as num).toInt()) + levelForXp(((u['hiderXp'] ?? 0) as num).toInt())}',
                   'Total level'),
             ]),
             if (atLeast(plan, Plan.pro)) ...[
               const SizedBox(height: 10),
               Row(children: [
-                tile(Icons.track_changes, const Color(0xFF4ADE9B),
+                tile(Icons.track_changes, const Color(0xFFE6E9F0),
                     games == 0 ? '0.0' : (catches / games).toStringAsFixed(1), 'Catches / game'),
                 const SizedBox(width: 10),
-                tile(Icons.shield, const Color(0xFF7FA6FF),
+                tile(Icons.shield, const Color(0xFF9DAAC4),
                     games == 0 ? '0%' : '${(survived * 100 / games).round()}%', 'Survival rate'),
               ]),
             ],
             const SizedBox(height: 22),
             Row(children: [
-              Expanded(child: _section(Icons.military_tech, 'BADGES', const Color(0xFFF2C45A))),
+              Expanded(child: _section(Icons.military_tech, 'BADGES', const Color(0xFFE6E9F0))),
               Text('${badges.where((b) => hasBadge(b, u)).length} / ${badges.length}',
                   style: const TextStyle(color: HuntColors.muted, fontFamily: 'monospace', fontWeight: FontWeight.w700)),
             ]),
@@ -366,7 +366,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
             if (atLeast(plan, Plan.pro)) ...[
               const SizedBox(height: 22),
-              _section(Icons.history, 'MATCH HISTORY', const Color(0xFF4FD6FF)),
+              _section(Icons.history, 'MATCH HISTORY', const Color(0xFFE6E9F0)),
               const SizedBox(height: 12),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: userRef().collection('history').orderBy('ms', descending: true).limit(20).snapshots(),
@@ -393,7 +393,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         final hunter = h['role'] == 'hunter';
                         final res = (h['result'] ?? '') as String;
                         final win = res == 'Survived' || res == 'Hunted';
-                        final c = hunter ? const Color(0xFF4ADE9B) : const Color(0xFF7FA6FF);
+                        final c = hunter ? const Color(0xFFE6E9F0) : const Color(0xFF9DAAC4);
                         final ms = ((h['ms'] ?? 0) as num).toInt();
                         final dt = DateTime.fromMillisecondsSinceEpoch(ms);
                         return Container(
@@ -425,7 +425,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: (win ? const Color(0xFF4ADE9B) : HuntColors.danger).withOpacity(0.15),
+                                  color: (win ? const Color(0xFFE6E9F0) : HuntColors.danger).withOpacity(0.15),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(res.toUpperCase(),
@@ -433,7 +433,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 1,
-                                        color: win ? const Color(0xFF4ADE9B) : HuntColors.danger)),
+                                        color: win ? const Color(0xFFE6E9F0) : HuntColors.danger)),
                               ),
                               const SizedBox(height: 4),
                               Text('+${h['xp']} XP',
@@ -543,7 +543,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (isAdmin)
               _row(
                 icon: Icons.admin_panel_settings,
-                color: const Color(0xFFFF5A6E),
+                color: const Color(0xFFE6E9F0),
                 title: 'Admin panel',
                 sub: 'Payments, players, prices',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
@@ -636,11 +636,11 @@ class _PlanCardState extends State<_PlanCard> with SingleTickerProviderStateMixi
   Widget build(BuildContext context) {
     final p = widget.plan;
     final colors = p == Plan.vip
-        ? const [Color(0xFF3A2A06), Color(0xFF7A5A12), Color(0xFF2A1E04)]
+        ? const [Color(0xFF141A2E), Color(0xFF2A3556), Color(0xFF0F1424)]
         : p == Plan.pro
             ? const [Color(0xFF1B2440), Color(0xFF34447A), Color(0xFF141A30)]
-            : const [Color(0xFF241A44), Color(0xFF3B2A7A), Color(0xFF16102E)];
-    final edge = p == Plan.vip ? HuntColors.gold : (p == Plan.pro ? HuntColors.text : const Color(0xFFB18CFF));
+            : const [Color(0xFF141A2E), Color(0xFF2A3556), Color(0xFF0F1424)];
+    final edge = p == Plan.vip ? HuntColors.gold : (p == Plan.pro ? HuntColors.text : const Color(0xFFC9D1E3));
     final title = p == Plan.vip ? 'VIP MEMBER' : (p == Plan.pro ? 'PRO MEMBER' : 'GO PREMIUM');
     final sub = p == Plan.free
         ? 'Unlock all modes, bigger games and gold extras'

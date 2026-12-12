@@ -66,7 +66,7 @@ class _ToastCardState extends State<_ToastCard> with SingleTickerProviderStateMi
   @override
   Widget build(BuildContext context) {
     final bad = _looksBad(widget.msg);
-    final col = bad ? HuntColors.danger : const Color(0xFF4ADE9B);
+    final col = bad ? HuntColors.danger : const Color(0xFFE6E9F0);
     return AnimatedBuilder(
       animation: c,
       builder: (_, child) => Stack(children: [
@@ -253,7 +253,7 @@ class PlanBadge extends StatelessWidget {
       margin: const EdgeInsets.only(left: 6),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: vip ? const Color(0xFF3A2E0E) : HuntColors.raised,
+        color: vip ? const Color(0xFF1A2033) : HuntColors.raised,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: vip ? HuntColors.gold : HuntColors.line),
       ),

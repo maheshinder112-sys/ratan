@@ -69,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
         prefixIcon: Icon(icon, color: HuntColors.muted),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: HuntColors.hider, width: 2),
+          borderSide: const BorderSide(color: HuntColors.text, width: 1.6),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -95,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   shape: BoxShape.circle,
                   color: HuntColors.surface,
                   border: Border.all(color: HuntColors.line),
-                  boxShadow: [BoxShadow(color: HuntColors.hider.withOpacity(0.25), blurRadius: 40, spreadRadius: 2)],
+                  boxShadow: [BoxShadow(color: Colors.white.withOpacity(0.12), blurRadius: 40, spreadRadius: 2)],
                 ),
                 child: const Image(image: AssetImage('assets/logo.png'), height: 78),
               ),
@@ -145,9 +145,9 @@ class _LoginScreenState extends State<LoginScreen> {
             Container(
               height: 60,
               decoration: BoxDecoration(
-                color: HuntColors.hider,
+                color: HuntColors.text,
                 borderRadius: BorderRadius.circular(18),
-                boxShadow: [BoxShadow(color: HuntColors.hider.withOpacity(0.35), blurRadius: 24)],
+                boxShadow: [BoxShadow(color: Colors.white.withOpacity(0.18), blurRadius: 24)],
               ),
               child: Material(
                 color: Colors.transparent,

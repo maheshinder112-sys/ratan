@@ -126,15 +126,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       height: 52,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF25D366),
+                        color: const Color(0xFFE6E9F0),
                         borderRadius: BorderRadius.circular(14),
-                        boxShadow: [BoxShadow(color: const Color(0xFF25D366).withOpacity(0.3), blurRadius: 16)],
+                        boxShadow: [BoxShadow(color: const Color(0xFFE6E9F0).withOpacity(0.3), blurRadius: 16)],
                       ),
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.share, color: Color(0xFF052E16)),
+                        Icon(Icons.share, color: Color(0xFF070915)),
                         SizedBox(width: 10),
                         Text('INVITE ON WHATSAPP',
-                            style: TextStyle(color: Color(0xFF052E16), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                            style: TextStyle(color: Color(0xFF070915), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
                       ]),
                     ),
                   ),
@@ -220,8 +220,8 @@ class _TeamCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: card(
-        color: hunter ? const Color(0xFF151927) : const Color(0xFF0E1630),
-        border: hunter ? const Color(0xFF3A4054) : const Color(0xFF2A3D6E),
+        color: hunter ? const Color(0xFF151927) : const Color(0xFF141A2A),
+        border: hunter ? const Color(0xFF3A4054) : const Color(0xFF3A4054),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [

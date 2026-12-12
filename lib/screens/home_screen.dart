@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(colors: [Color(0xFF2A1E04), Color(0xFF4A3A10)]),
+        gradient: const LinearGradient(colors: [Color(0xFF0F1424), Color(0xFF1F2842)]),
         border: Border.all(color: HuntColors.gold.withOpacity(0.6)),
       ),
       child: Row(children: [
@@ -102,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(12)),
               child: Text(claiming ? '...' : 'CLAIM',
-                  style: const TextStyle(color: Color(0xFF1A1406), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                  style: const TextStyle(color: Color(0xFF070915), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
             ),
           )
         else
@@ -308,7 +308,7 @@ class _CurrentGame extends StatelessWidget {
         final live = g.status == 'running';
         return Container(
           padding: const EdgeInsets.all(14),
-          decoration: card(color: const Color(0xFF0E1630), border: const Color(0xFF2A3D6E)),
+          decoration: card(color: const Color(0xFF141A2A), border: const Color(0xFF3A4054)),
           child: Row(children: [
             Container(
                 width: 10,

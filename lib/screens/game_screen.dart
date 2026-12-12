@@ -258,7 +258,7 @@ class _GameScreenState extends State<GameScreen> {
                           fontSize: cdLeft > 1000 ? 160 : 90,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 4,
-                          color: m.isHunter ? const Color(0xFF4ADE9B) : const Color(0xFF7FA6FF),
+                          color: m.isHunter ? const Color(0xFFE6E9F0) : const Color(0xFF9DAAC4),
                           shadows: const [Shadow(color: Colors.white38, blurRadius: 30)],
                         )),
                   ),
@@ -474,8 +474,8 @@ class _HunterViewState extends State<HunterView> {
                   point: LatLng(g.centerLat!, g.centerLng!),
                   radius: g.zoneRadiusM(t),
                   useRadiusInMeter: true,
-                  color: const Color(0xFF4FD6FF).withOpacity(0.06),
-                  borderColor: const Color(0xFF4FD6FF).withOpacity(0.8),
+                  color: const Color(0xFFE6E9F0).withOpacity(0.06),
+                  borderColor: const Color(0xFFE6E9F0).withOpacity(0.8),
                   borderStrokeWidth: 2,
                 ),
               if (!frozen)
@@ -485,8 +485,8 @@ class _HunterViewState extends State<HunterView> {
                       point: LatLng(h.lat!, h.lng!),
                       radius: 60,
                       useRadiusInMeter: true,
-                      color: const Color(0xFFFF4D6D).withOpacity(0.18),
-                      borderColor: const Color(0xFFFF4D6D).withOpacity(0.8),
+                      color: const Color(0xFFE6E9F0).withOpacity(0.18),
+                      borderColor: const Color(0xFFE6E9F0).withOpacity(0.8),
                       borderStrokeWidth: 1,
                     ),
             ]),
@@ -500,7 +500,7 @@ class _HunterViewState extends State<HunterView> {
                       height: 60,
                       child: _Pin(
                           label: '${h.name} · ${agoText(h.pingAt)}',
-                          color: h.color != 0 ? Color(h.color) : const Color(0xFFFF4D6D)),
+                          color: h.color != 0 ? Color(h.color) : const Color(0xFFE6E9F0)),
                     ),
               for (final p in hunters)
                 if (p.lat != null && p.uid != myUid)
@@ -508,7 +508,7 @@ class _HunterViewState extends State<HunterView> {
                     point: LatLng(p.lat!, p.lng!),
                     width: 120,
                     height: 60,
-                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : const Color(0xFF4ADE9B)),
+                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : const Color(0xFFE6E9F0)),
                   ),
               if (myPos != null)
                 Marker(
@@ -520,10 +520,10 @@ class _HunterViewState extends State<HunterView> {
                       width: 26,
                       height: 26,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF4FD6FF),
+                        color: const Color(0xFFE6E9F0),
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 4),
-                        boxShadow: [BoxShadow(color: const Color(0xFF4FD6FF).withOpacity(0.7), blurRadius: 18, spreadRadius: 6)],
+                        boxShadow: [BoxShadow(color: const Color(0xFFE6E9F0).withOpacity(0.7), blurRadius: 18, spreadRadius: 6)],
                       ),
                     ),
                   ),
@@ -622,9 +622,9 @@ class _HunterViewState extends State<HunterView> {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF4D6D).withOpacity(h.lat == null ? 0.06 : 0.16),
+                            color: const Color(0xFFE6E9F0).withOpacity(h.lat == null ? 0.06 : 0.16),
                             borderRadius: BorderRadius.circular(17),
-                            border: Border.all(color: const Color(0xFFFF4D6D).withOpacity(h.lat == null ? 0.3 : 0.8)),
+                            border: Border.all(color: const Color(0xFFE6E9F0).withOpacity(h.lat == null ? 0.3 : 0.8)),
                           ),
                           child: Text(h.lat == null ? '${h.name} · waiting for GPS' : '${h.name} · ${agoText(h.pingAt)}',
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
@@ -779,7 +779,7 @@ class HiderView extends StatelessWidget {
                     value: progress,
                     strokeWidth: 10,
                     color: HuntColors.hider,
-                    backgroundColor: const Color(0xFF1A2440),
+                    backgroundColor: const Color(0xFF1E2333),
                   ),
                 ),
                 Column(mainAxisSize: MainAxisSize.min, children: [
@@ -804,7 +804,7 @@ class HiderView extends StatelessWidget {
           Builder(builder: (_) {
             final gps = LocationService.instance.last;
             final ok = gps != null;
-            final c = ok ? const Color(0xFF4ADE9B) : HuntColors.danger;
+            final c = ok ? const Color(0xFFE6E9F0) : HuntColors.danger;
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: card(color: c.withOpacity(0.08), border: c.withOpacity(0.6)),
@@ -825,7 +825,7 @@ class HiderView extends StatelessWidget {
           if (near != null && near < alertM)
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: card(color: const Color(0xFF2A141C), border: const Color(0xFF6A3040)),
+              decoration: card(color: const Color(0xFF1A1E2A), border: const Color(0xFF4A2A30)),
               child: Row(children: [
                 const Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
                 const SizedBox(width: 12),

@@ -9,10 +9,10 @@ class HuntColors {
   static const muted = Color(0xFFA3A9B8);
   static const hunter = Color(0xFFE6E9F0);
   static const hunterSoft = Color(0xFF23283A);
-  static const hider = Color(0xFF7FA6FF);
-  static const hiderSoft = Color(0xFF16213F);
+  static const hider = Color(0xFF9DAAC4);
+  static const hiderSoft = Color(0xFF1E2538);
   static const danger = Color(0xFFFF9A9A);
-  static const gold = Color(0xFFF2C45A);
+  static const gold = Color(0xFFE6E9F0);
 }
 
 ThemeData huntTheme() {

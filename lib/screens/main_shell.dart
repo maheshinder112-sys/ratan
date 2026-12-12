@@ -19,10 +19,10 @@ class _MainShellState extends State<MainShell> {
   int index = 0;
 
   static const _items = [
-    (Icons.sports_esports_outlined, Icons.sports_esports, 'Play', Color(0xFF4FD6FF)),
-    (Icons.emoji_events_outlined, Icons.emoji_events, 'Ranks', Color(0xFFF2C45A)),
-    (Icons.workspace_premium_outlined, Icons.workspace_premium, 'Premium', Color(0xFFB18CFF)),
-    (Icons.person_outline, Icons.person, 'Profile', Color(0xFF4ADE9B)),
+    (Icons.sports_esports_outlined, Icons.sports_esports, 'Play', Color(0xFFE6E9F0)),
+    (Icons.emoji_events_outlined, Icons.emoji_events, 'Ranks', Color(0xFFE6E9F0)),
+    (Icons.workspace_premium_outlined, Icons.workspace_premium, 'Premium', Color(0xFFC9D1E3)),
+    (Icons.person_outline, Icons.person, 'Profile', Color(0xFFE6E9F0)),
   ];
 
   final _pages = const [HomeScreen(), LeaderboardScreen(), SubscriptionScreen(), ProfileScreen()];

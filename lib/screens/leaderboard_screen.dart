@@ -19,7 +19,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   Widget build(BuildContext context) {
     final field = tab == 0 ? 'hunterXp' : 'hiderXp';
-    final accent = tab == 0 ? const Color(0xFF4ADE9B) : const Color(0xFF7FA6FF);
+    final accent = tab == 0 ? const Color(0xFFE6E9F0) : const Color(0xFF9DAAC4);
     return Scaffold(
       appBar: AppBar(title: const Text('LEADERBOARD', style: TextStyle(letterSpacing: 4, fontWeight: FontWeight.w900))),
       body: Column(children: [
@@ -56,11 +56,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   final xp = ((u[field] ?? 0) as num).toInt();
                   final me = docs[i].id == myUid;
                   final medal = i == 0
-                      ? const Color(0xFFF2C45A)
+                      ? const Color(0xFFE6E9F0)
                       : i == 1
-                          ? const Color(0xFFD7DCE6)
+                          ? const Color(0xFFCDD3DE)
                           : i == 2
-                              ? const Color(0xFFE0915A)
+                              ? const Color(0xFFB8C0D0)
                               : null;
                   final plan = activePlan(u).name;
                   return TweenAnimationBuilder<double>(
