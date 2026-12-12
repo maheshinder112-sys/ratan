@@ -172,17 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvoked: (didPop) async {
-        if (didPop) return;
-        if (await confirmExit(context) && context.mounted) {
-          await playExitAnimation(context);
-          SystemNavigator.pop();
-        }
-      },
-      child: _body(context),
-    );
+    return _body(context);
   }
 
   Widget _body(BuildContext context) {
