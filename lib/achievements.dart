@@ -37,3 +37,11 @@ int dayNumber(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSi
 /// A badge counts if it was earned, or the admin unlocked it.
 bool hasBadge(HuntBadge b, Map<String, dynamic> u) =>
     ((u['forceBadges'] ?? const []) as List).contains(b.id) || b.earned(u);
+
+/// Badge groups shown as sections on the profile.
+const badgeGroups = <(String, String, List<String>)>[
+  ('Getting started', 'Show up and play', ['first_hunt', 'regular', 'streak', 'veteran']),
+  ('Hunter', 'Track them down', ['first_catch', 'pack', 'super']),
+  ('Hider', 'Never get caught', ['escape', 'ghost', 'superh']),
+  ('Legend', 'The top of the pack', ['legend']),
+];

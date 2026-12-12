@@ -24,6 +24,8 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   int path = 0; // 0 hunter, 1 hider
+  int tab = 0;
+  static const _tabs = ['Overview', 'Badges', 'History', 'Ranks', 'More'];
 
   Future<void> pickPhoto(Plan plan) async {
     final choice = await showModalBottomSheet<String>(
@@ -104,7 +106,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile & Levels')),
+      appBar: AppBar(title: const Text('Profile')),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: userRef().snapshots(),
         builder: (context, snap) {
@@ -200,175 +202,161 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ]),
             const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: card(),
-              child: Column(children: [
-                Row(children: [
-                  Container(
-                    width: 92,
-                    height: 92,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: accent.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: accent, width: 2.5),
-                      boxShadow: [BoxShadow(color: accent.withOpacity(0.25), blurRadius: 18)],
-                    ),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('LEVEL', style: TextStyle(color: HuntColors.muted, letterSpacing: 3, fontSize: 12)),
-                      Text('$level',
-                          style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: accent, height: 1.1)),
-                    ]),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        const Text('PROGRESSION',
-                            style: TextStyle(color: HuntColors.muted, letterSpacing: 2.5, fontWeight: FontWeight.w700, fontSize: 13)),
-                        const Spacer(),
-                        Text('${(frac * 100).round()}%',
-                            style: TextStyle(color: accent, fontFamily: 'monospace', fontWeight: FontWeight.w700)),
-                      ]),
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: frac),
-                          duration: const Duration(milliseconds: 900),
-                          curve: Curves.easeOutCubic,
-                          builder: (_, v, __) => LinearProgressIndicator(
-                            value: v,
-                            minHeight: 10,
-                            color: accent,
-                            backgroundColor: const Color(0xFF222226),
-                          ),
-                        ),
+            SizedBox(
+              height: 38,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _tabs.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final on = i == tab;
+                  return GestureDetector(
+                    onTap: () => setState(() => tab = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: on ? HuntColors.text : Colors.transparent,
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: on ? HuntColors.text : HuntColors.line),
                       ),
-                      const SizedBox(height: 10),
-                      Text('${xp.toInt()} / $next XP',
-                          style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700, fontSize: 15)),
-                    ]),
+                      child: Text(_tabs[i],
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: on ? HuntColors.bg : HuntColors.muted)),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (tab == 0) ...[
+              Segmented(
+                labels: const ['Hunter', 'Hider'],
+                index: path,
+                activeColors: const [HuntColors.hunterSoft, HuntColors.hiderSoft],
+                onChanged: (i) => setState(() => path = i),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: card(),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text('Level $level', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+                    const Spacer(),
+                    Text('${xp.toInt()} / $next XP', style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                  ]),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: frac),
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, v, __) => LinearProgressIndicator(
+                        value: v,
+                        minHeight: 6,
+                        color: HuntColors.hunter,
+                        backgroundColor: HuntColors.raised,
+                      ),
+                    ),
                   ),
-                ]),
-                const Divider(height: 28, color: HuntColors.line),
-                Row(children: [
-                  Icon(Icons.card_giftcard, color: accent, size: 20),
-                  const SizedBox(width: 10),
-                  const Text('Next rank',
-                      style: TextStyle(color: HuntColors.muted, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
-                ]),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Builder(builder: (_) {
+                  const SizedBox(height: 12),
+                  Builder(builder: (_) {
                     final nx = ranks.where((r) => r.minLevel > level).toList();
                     return Text(
-                        nx.isEmpty ? 'Max rank reached. Legend!' : 'Lv. ${nx.first.minLevel}: ${nx.first.name} — ${nx.first.perk}',
-                        style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700));
+                        nx.isEmpty ? 'Max rank reached' : 'Next: ${nx.first.name} at level ${nx.first.minLevel}',
+                        style: const TextStyle(color: HuntColors.muted, fontSize: 13));
                   }),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            Row(children: [
-              tile(Icons.sports_esports, const Color(0xFFF2F2F2), '$games', 'Games played'),
-              const SizedBox(width: 10),
-              tile(Icons.gps_fixed, const Color(0xFFF2F2F2), '$catches', 'Catches'),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              tile(Icons.shield_moon, const Color(0xFFF2F2F2), '$survived', 'Escapes'),
-              const SizedBox(width: 10),
-              tile(Icons.local_fire_department, const Color(0xFFF2F2F2),
-                  '${levelForXp(((u['hunterXp'] ?? 0) as num).toInt()) + levelForXp(((u['hiderXp'] ?? 0) as num).toInt())}',
-                  'Total level'),
-            ]),
-            if (atLeast(plan, Plan.pro)) ...[
-              const SizedBox(height: 10),
-              Row(children: [
-                tile(Icons.track_changes, const Color(0xFFF2F2F2),
-                    games == 0 ? '0.0' : (catches / games).toStringAsFixed(1), 'Catches / game'),
-                const SizedBox(width: 10),
-                tile(Icons.shield, const Color(0xFFF2F2F2),
-                    games == 0 ? '0%' : '${(survived * 100 / games).round()}%', 'Survival rate'),
-              ]),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: card(),
+                child: Column(children: [
+                  for (final row in [
+                    ('Games played', '$games'),
+                    ('Catches', '$catches'),
+                    ('Escapes', '$survived'),
+                    ('Best streak', '${((u['bestStreak'] ?? 0) as num).toInt()}'),
+                    if (atLeast(plan, Plan.pro)) ...[
+                      ('Catches per game', games == 0 ? '0.0' : (catches / games).toStringAsFixed(1)),
+                      ('Survival rate', games == 0 ? '0%' : '${(survived * 100 / games).round()}%'),
+                    ],
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      child: Row(children: [
+                        Text(row.$1, style: const TextStyle(color: HuntColors.muted, fontSize: 15)),
+                        const Spacer(),
+                        Text(row.$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      ]),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              _PlanCard(plan: plan, until: ((u['planUntil'] ?? 0) as num).toInt()),
             ],
-            const SizedBox(height: 22),
-            Row(children: [
-              Expanded(child: _section(Icons.military_tech, 'BADGES', const Color(0xFFF2F2F2))),
-              Text('${badges.where((b) => hasBadge(b, u)).length} / ${badges.length}',
-                  style: const TextStyle(color: HuntColors.muted, fontFamily: 'monospace', fontWeight: FontWeight.w700)),
-            ]),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.78,
-              children: [
-                for (final b in badges)
+            if (tab == 1) ...[
+              Text('${badges.where((b) => hasBadge(b, u)).length} of ${badges.length} unlocked',
+                  style: const TextStyle(color: HuntColors.muted)),
+              for (final g in badgeGroups) ...[
+                const SizedBox(height: 20),
+                Text(g.$1, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                Text(g.$2, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                const SizedBox(height: 10),
+                for (final b in badges.where((b) => g.$3.contains(b.id)))
                   Builder(builder: (_) {
                     final got = hasBadge(b, u);
-                    return GestureDetector(
-                      onTap: () => toast(context, got ? '${b.name} unlocked!' : '${b.name}: ${b.how}'),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: card(color: got ? b.color.withOpacity(0.10) : null, border: got ? b.color.withOpacity(0.7) : null),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: got ? b.color.withOpacity(0.2) : HuntColors.raised,
-                              boxShadow: got ? [BoxShadow(color: b.color.withOpacity(0.4), blurRadius: 12)] : null,
-                            ),
-                            child: Icon(got ? b.icon : Icons.lock, size: 22, color: got ? b.color : HuntColors.muted),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: card(),
+                      child: Row(children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: got ? HuntColors.text : HuntColors.raised,
                           ),
-                          const SizedBox(height: 6),
-                          Text(b.name,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: got ? HuntColors.text : HuntColors.muted)),
-                        ]),
-                      ),
+                          child: Icon(got ? b.icon : Icons.lock_outline,
+                              size: 20, color: got ? HuntColors.bg : HuntColors.muted),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(b.name,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    color: got ? HuntColors.text : HuntColors.muted)),
+                            Text(b.how, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                          ]),
+                        ),
+                        if (got) const Icon(Icons.check, size: 18, color: HuntColors.hunter),
+                      ]),
                     );
                   }),
               ],
-            ),
-            const SizedBox(height: 22),
-            _PlanCard(plan: plan, until: ((u['planUntil'] ?? 0) as num).toInt()),
-            if (atLeast(plan, Plan.vip)) ...[
-              const SizedBox(height: 22),
-              _row(
-                icon: Icons.support_agent,
-                color: HuntColors.gold,
-                title: 'VIP priority support',
-                sub: 'Chat with us on WhatsApp',
-                onTap: () async {
-                  final cfg = (await appConfigRef.get()).data() ?? {};
-                  final phone = ((cfg['supportPhone'] ?? '') as String).replaceAll(RegExp(r'[^0-9]'), '');
-                  if (phone.isEmpty) {
-                    if (context.mounted) toast(context, 'Support number not set yet');
-                    return;
-                  }
-                  await launchUrl(
-                      Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
-                      mode: LaunchMode.externalApplication);
-                },
-              ),
             ],
-            if (atLeast(plan, Plan.pro)) ...[
-              const SizedBox(height: 22),
-              _section(Icons.history, 'MATCH HISTORY', const Color(0xFFF2F2F2)),
-              const SizedBox(height: 12),
+            if (tab == 2 && !atLeast(plan, Plan.pro))
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: card(),
+                child: const Column(children: [
+                  Icon(Icons.lock_outline, color: HuntColors.muted),
+                  SizedBox(height: 10),
+                  Text('Match history is a PRO feature', style: TextStyle(fontWeight: FontWeight.w500)),
+                  SizedBox(height: 4),
+                  Text('Upgrade from the Premium tab to see your last 20 games.',
+                      textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+                ]),
+              ),
+            if (tab == 2 && atLeast(plan, Plan.pro)) ...[
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: userRef().collection('history').orderBy('ms', descending: true).limit(20).snapshots(),
                 builder: (context, hs) {
@@ -448,9 +436,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
             ],
-            const SizedBox(height: 22),
-            _section(hunting ? Icons.gps_fixed : Icons.visibility_off, 'RANK PATH', accent),
-            const SizedBox(height: 12),
+            if (tab == 3) ...[
             Segmented(
               labels: const ['Hunter path', 'Hider path'],
               index: path,
@@ -538,9 +524,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ]),
                 );
               }),
-            const SizedBox(height: 10),
-            _section(Icons.tune, 'MORE', HuntColors.muted),
-            const SizedBox(height: 12),
+            ],
+            if (tab == 4) ...[
+            if (atLeast(plan, Plan.vip)) ...[
+              _row(
+                icon: Icons.support_agent,
+                color: HuntColors.gold,
+                title: 'VIP priority support',
+                sub: 'Chat with us on WhatsApp',
+                onTap: () async {
+                  final cfg = (await appConfigRef.get()).data() ?? {};
+                  final phone = ((cfg['supportPhone'] ?? '') as String).replaceAll(RegExp(r'[^0-9]'), '');
+                  if (phone.isEmpty) {
+                    if (context.mounted) toast(context, 'Support number not set yet');
+                    return;
+                  }
+                  await launchUrl(
+                      Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
+                      mode: LaunchMode.externalApplication);
+                },
+              ),
+            ],
             if (isAdmin)
               _row(
                 icon: Icons.admin_panel_settings,
@@ -568,6 +572,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 }
               },
             ),
+            ],
             const SizedBox(height: 20),
           ]);
         },
