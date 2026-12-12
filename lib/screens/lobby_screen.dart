@@ -88,7 +88,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
             final canAddTeam = g.teams.length < maxTeams(hostPlan);
             return Scaffold(
               appBar: AppBar(
-                title: Text(g.mode.name),
+                title: Text(g.roomName.isNotEmpty ? g.roomName : g.mode.name),
                 actions: [
                   TextButton(onPressed: leave, child: const Text('Leave')),
                 ],
@@ -121,6 +121,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     '${g.durationMin} min · ping every ${g.pingMs ~/ 60000} min · head start ${g.headStartMin} min · area ${g.zoneKm} km',
                     style: const TextStyle(color: HuntColors.muted, fontSize: 13),
                   ),
+                  const SizedBox(height: 4),
+                  Text('${players.length} / ${maxPlayers(planFromString(g.hostPlan))} players · ${g.mode.name}',
+                      style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
                   const SizedBox(height: 16),
                   for (var i = 0; i < g.teams.length; i++)
                     _TeamCard(

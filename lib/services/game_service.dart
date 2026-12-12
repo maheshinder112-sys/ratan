@@ -59,6 +59,8 @@ class Game {
   List<Map<String, dynamic>> get teams =>
       List<Map<String, dynamic>>.from((d['teams'] ?? []) as List);
   bool get isHost => hostId == myUid;
+  String get roomName => (d['roomName'] ?? '') as String;
+  String get hostPlan => (d['hostPlan'] ?? 'free') as String;
 
   /// First location ping happens after the head start.
   int get firstPingAt => startedAt + headStartMin * 60000;
@@ -93,6 +95,7 @@ class Player {
   String get catchCode => d['catchCode'] ?? '';
   String get photo => d['photo'] ?? '';
   String get plan => d['plan'] ?? 'free';
+  int get color => ((d['color'] ?? 0) as num).toInt();
   bool get ghostNext => d['ghostNext'] == true;
   bool get decoyNext => d['decoyNext'] == true;
   int power(String k) => ((d['p_$k'] ?? 0) as num).toInt();
@@ -140,6 +143,9 @@ class GameService {
     required int durationMin,
     required int headStartMin,
     required double zoneKm,
+    int? pingSec,
+    String roomName = '',
+    String hostPlan = 'free',
   }) async {
     final mode = modeById(modeId);
     String code = _newCode();
@@ -152,7 +158,9 @@ class GameService {
       'hostId': myUid,
       'status': 'lobby',
       'mode': mode.id,
-      'pingSec': mode.pingSec,
+      'pingSec': pingSec ?? mode.pingSec,
+      'roomName': roomName,
+      'hostPlan': hostPlan,
       'durationMin': durationMin,
       'headStartMin': headStartMin,
       'zoneKm': zoneKm,
@@ -176,6 +184,9 @@ class GameService {
     final existing = await playersRef(code).doc(myUid).get();
     if (existing.exists) return null;
     if (game.status == 'running') return 'This game has already started';
+    final count = (await playersRef(code).count().get()).count ?? 0;
+    final limit = maxPlayers(planFromString(game.d['hostPlan'] as String?));
+    if (count >= limit) return 'This game is full ($limit players)';
 
     final u = (await userRef().get()).data() ?? {};
     final t = team ?? 1;
@@ -196,6 +207,7 @@ class GameService {
       'role': role,
       'photo': u['photo'] ?? '',
       'plan': activePlan(u).name,
+      'color': activePlan(u) == Plan.vip ? (u['markerColor'] ?? 0) : 0,
       'title': role == 'hunter'
           ? 'L${levelForXp(hunterXp)} ${hunterTitle(hunterXp)}'
           : 'L${levelForXp(hiderXp)} ${hiderTitle(hiderXp)}',
@@ -312,6 +324,18 @@ class GameService {
       upd['hunterXp'] = FieldValue.increment(xp);
     }
     await userRef().update(upd);
+    try {
+      final g = (await gameRef(code).get()).data() ?? {};
+      await userRef().collection('history').add({
+        'code': code,
+        'mode': g['mode'] ?? 'classic',
+        'roomName': g['roomName'] ?? '',
+        'role': wasHider ? 'hider' : 'hunter',
+        'result': wasHider ? (caughtNow ? 'Caught' : 'Survived') : 'Hunted',
+        'xp': xp,
+        'ms': nowMs(),
+      });
+    } catch (_) {}
     return xp;
   }
 }

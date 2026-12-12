@@ -307,7 +307,8 @@ class _HunterViewState extends State<HunterView> {
                       width: 140,
                       height: 60,
                       child: _Pin(
-                          label: '${h.name} · ${agoText(h.pingAt)}', color: HuntColors.hider),
+                          label: '${h.name} · ${agoText(h.pingAt)}',
+                          color: h.color != 0 ? Color(h.color) : HuntColors.hider),
                     ),
               for (final p in hunters)
                 if (p.lat != null && p.uid != myUid)
@@ -315,7 +316,7 @@ class _HunterViewState extends State<HunterView> {
                     point: LatLng(p.lat!, p.lng!),
                     width: 120,
                     height: 60,
-                    child: _Pin(label: p.name, color: HuntColors.hunter),
+                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : HuntColors.hunter),
                   ),
               if (myPos != null)
                 Marker(

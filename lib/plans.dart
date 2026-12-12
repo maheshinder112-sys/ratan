@@ -42,29 +42,50 @@ const defaultPrices = {
 
 const proPerks = [
   'All 4 game modes (Shrinking Zone, Infection)',
-  'Up to 6 teams in your games',
-  '90-minute games',
-  'Advanced stats on your profile',
+  'Up to 6 teams and 15 players per game',
+  '90-minute games and 5 km play areas',
+  'Faster pings: every 1 or 2 minutes',
+  'Name your game room',
+  'One-tap Rematch with the same settings',
+  'Match history of your last 20 games',
+  'Advanced stats: catch rate, survival rate',
   'PRO badge next to your name',
+  'No ads, ever',
 ];
 
 const vipPerks = [
   'Everything in PRO',
+  'Up to 30 players per game',
   '4 exclusive gold VIP avatars',
-  'Gold VIP badge and name',
-  'Early access to new modes',
+  'Gold VIP badge and gold name in every game',
+  'Choose your own map marker colour',
+  'Priority support on WhatsApp',
+  'Early access to new game modes',
 ];
 
 const freePerks = [
   'Classic and Night Hunt modes',
-  '2 teams, games up to 60 min',
-  'All power-ups — no pay-to-win',
+  '2 teams, 8 players, games up to 60 min',
+  'All power-ups — same for everyone, no pay-to-win',
 ];
 
 /// Game modes and limits by plan.
 const proModes = {'zone', 'infection'};
 int maxTeams(Plan p) => p == Plan.free ? 2 : 6;
 int maxMinutes(Plan p) => p == Plan.free ? 60 : 90;
+int maxPlayers(Plan p) => p == Plan.vip ? 30 : (p == Plan.pro ? 15 : 8);
+List<int> pingChoices(Plan p) => p == Plan.free ? [3, 5] : [1, 2, 3, 5];
+List<double> areaChoices(Plan p) => p == Plan.free ? [0.5, 1.0, 1.5, 3.0] : [0.5, 1.0, 1.5, 3.0, 5.0];
+
+/// VIP map marker colours.
+const markerColors = <String, int>{
+  'Silver': 0xFFE6E9F0,
+  'Gold': 0xFFF2C45A,
+  'Crimson': 0xFFFF5A6E,
+  'Emerald': 0xFF4ADE9B,
+  'Violet': 0xFFB18CFF,
+  'Cyan': 0xFF4FD6FF,
+};
 
 /// Suggested avatars. VIP-only ones are last.
 const freeAvatars = ['fox', 'owl', 'cat', 'bear', 'eagle', 'ninja', 'ghost', 'robot'];

@@ -7,6 +7,7 @@ import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'terms_screen.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key});
@@ -169,9 +170,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'After paying, enter the transaction ID. Your plan starts as soon as the admin confirms it. Power-ups stay the same for everyone — no pay-to-win.',
+                  'One-time payment, no auto-renew. Prices include all taxes. After paying, enter the transaction ID — your plan starts once the admin confirms it. Power-ups are the same for everyone: no pay-to-win.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: HuntColors.muted, fontSize: 12),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => const TermsScreen())),
+                  child: const Text('Terms, Refunds & Privacy'),
                 ),
               ]);
             },

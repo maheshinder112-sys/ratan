@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../plans.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'lobby_screen.dart';
 
 class ResultScreen extends StatefulWidget {
   final String code;
@@ -15,6 +17,31 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   List<Player> players = [];
+  Map<String, dynamic> game = {};
+  bool rematching = false;
+
+  Future<void> rematch() async {
+    setState(() => rematching = true);
+    try {
+      final g = Game(widget.code, game);
+      final code = await GameService.createGame(
+        modeId: g.modeId,
+        durationMin: g.durationMin,
+        headStartMin: g.headStartMin,
+        zoneKm: g.zoneKm,
+        pingSec: g.pingMs ~/ 1000,
+        roomName: g.roomName,
+        hostPlan: g.hostPlan,
+      );
+      await userRef().set({'currentGame': code}, SetOptions(merge: true));
+      if (!mounted) return;
+      toast(context, 'Rematch ready! Share code $code with your friends');
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => LobbyScreen(code: code)));
+    } catch (e) {
+      if (mounted) toast(context, 'Could not create rematch');
+    }
+    if (mounted) setState(() => rematching = false);
+  }
   int? earned;
 
   @override
@@ -27,6 +54,7 @@ class _ResultScreenState extends State<ResultScreen> {
     await LocationService.instance.stop();
     final snap = await playersRef(widget.code).get();
     players = snap.docs.map((d) => Player(d.data())).toList();
+    game = (await gameRef(widget.code).get()).data() ?? {};
     final me = players.where((p) => p.uid == myUid);
     int xp = 0;
     if (me.isNotEmpty) xp = await GameService.awardEndXp(widget.code, me.first);
@@ -71,6 +99,14 @@ class _ResultScreenState extends State<ResultScreen> {
               ]),
             ),
           const SizedBox(height: 20),
+          if (game['hostId'] == myUid && atLeast(planFromString(game['hostPlan'] as String?), Plan.pro)) ...[
+            OutlinedButton.icon(
+              onPressed: rematching ? null : rematch,
+              icon: const Icon(Icons.replay),
+              label: const Text('Rematch (same settings)'),
+            ),
+            const SizedBox(height: 10),
+          ],
           ElevatedButton(
             onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
             child: const Text('Back to home'),

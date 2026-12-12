@@ -68,6 +68,9 @@ class _HomeScreenState extends State<HomeScreen> {
         durationMin: settings.duration,
         headStartMin: settings.headStart,
         zoneKm: settings.zoneKm,
+        pingSec: settings.pingMin * 60,
+        roomName: settings.name,
+        hostPlan: myPlan.name,
       );
       await openLobby(code);
     } catch (e) {
@@ -225,7 +228,9 @@ class _NewGame {
   final int duration;
   final int headStart;
   final double zoneKm;
-  _NewGame(this.mode, this.duration, this.headStart, this.zoneKm);
+  final int pingMin;
+  final String name;
+  _NewGame(this.mode, this.duration, this.headStart, this.zoneKm, this.pingMin, this.name);
 }
 
 class _NewGameSheet extends StatefulWidget {
@@ -240,6 +245,8 @@ class _NewGameSheetState extends State<_NewGameSheet> {
   int duration = 60;
   int headStart = 5;
   double zone = 1.5;
+  int ping = 3;
+  final nameCtrl = TextEditingController();
 
   Widget chips<T>(String label, List<T> values, T selected, String Function(T) fmt,
       ValueChanged<T> onPick) {
@@ -267,6 +274,14 @@ class _NewGameSheetState extends State<_NewGameSheet> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('New game', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
+            if (atLeast(widget.plan, Plan.pro)) ...[
+              TextField(
+                controller: nameCtrl,
+                maxLength: 24,
+                decoration: const InputDecoration(labelText: 'Room name (optional)', hintText: 'e.g. College Gang'),
+              ),
+              const SizedBox(height: 8),
+            ],
             for (final m in gameModes)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -300,11 +315,14 @@ class _NewGameSheetState extends State<_NewGameSheet> {
                 (v) => setState(() => duration = v)),
             chips<int>('Hider head start', [2, 5, 10], headStart, (v) => '$v min',
                 (v) => setState(() => headStart = v)),
-            chips<double>('Play area', [0.5, 1.0, 1.5, 3.0], zone, (v) => '$v km',
+            chips<int>('Location ping every', pingChoices(widget.plan), ping, (v) => '$v min',
+                (v) => setState(() => ping = v)),
+            chips<double>('Play area', areaChoices(widget.plan), zone, (v) => '$v km',
                 (v) => setState(() => zone = v)),
             ElevatedButton(
               onPressed: () =>
-                  Navigator.pop(context, _NewGame(mode, duration, headStart, zone)),
+                  Navigator.pop(context, _NewGame(mode, duration, headStart, zone,
+                      mode == 'night' && ping == 3 ? 5 : ping, nameCtrl.text.trim())),
               child: const Text('Create game'),
             ),
           ]),

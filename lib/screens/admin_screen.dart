@@ -188,6 +188,7 @@ class _SettingsState extends State<_Settings> {
   final c = <String, TextEditingController>{
     'upiId': TextEditingController(),
     'upiName': TextEditingController(),
+    'supportPhone': TextEditingController(),
     for (final k in defaultPrices.keys) k: TextEditingController(),
   };
   bool loaded = false;
@@ -199,6 +200,7 @@ class _SettingsState extends State<_Settings> {
       final d = s.data() ?? {};
       c['upiId']!.text = (d['upiId'] ?? '') as String;
       c['upiName']!.text = (d['upiName'] ?? 'HUNT') as String;
+      c['supportPhone']!.text = (d['supportPhone'] ?? '') as String;
       for (final k in defaultPrices.keys) {
         c[k]!.text = '${d[k] ?? defaultPrices[k]}';
       }
@@ -210,6 +212,7 @@ class _SettingsState extends State<_Settings> {
     final data = <String, dynamic>{
       'upiId': c['upiId']!.text.trim(),
       'upiName': c['upiName']!.text.trim(),
+      'supportPhone': c['supportPhone']!.text.trim(),
     };
     for (final k in defaultPrices.keys) {
       data[k] = int.tryParse(c[k]!.text.trim()) ?? defaultPrices[k];
@@ -235,6 +238,7 @@ class _SettingsState extends State<_Settings> {
       const SizedBox(height: 12),
       field('upiId', 'Your UPI ID (e.g. name@okaxis)'),
       field('upiName', 'Name shown in UPI apps'),
+      field('supportPhone', 'WhatsApp number for VIP support (e.g. 9198xxxxxxxx)', number: true),
       const SizedBox(height: 8),
       const Text('Prices (₹)', style: TextStyle(fontWeight: FontWeight.w700)),
       const SizedBox(height: 12),

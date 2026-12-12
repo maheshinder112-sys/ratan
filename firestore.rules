@@ -16,6 +16,10 @@ service cloud.firestore {
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'planUntil']));
       allow delete: if isAdmin();
+
+      match /history/{h} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     // Prices and UPI ID: everyone reads, only the admin writes.

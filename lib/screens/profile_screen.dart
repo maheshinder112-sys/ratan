@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../levels.dart';
 import '../plans.dart';
@@ -11,6 +12,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'admin_screen.dart';
 import 'subscription_screen.dart';
+import 'terms_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -226,6 +228,82 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const Icon(Icons.chevron_right),
                 ]),
               ),
+            ),
+            if (atLeast(plan, Plan.vip)) ...[
+              const SizedBox(height: 16),
+              const Text('VIP · Your map marker colour', style: TextStyle(color: HuntColors.gold)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 10, children: [
+                for (final e in markerColors.entries)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => userRef().set({'markerColor': e.value}, SetOptions(merge: true)),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Color(e.value),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: u['markerColor'] == e.value ? HuntColors.text : Colors.transparent,
+                            width: 3),
+                      ),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final cfg = (await appConfigRef.get()).data() ?? {};
+                  final phone = ((cfg['supportPhone'] ?? '') as String).replaceAll(RegExp(r'[^0-9]'), '');
+                  if (phone.isEmpty) {
+                    if (context.mounted) toast(context, 'Support number not set yet');
+                    return;
+                  }
+                  await launchUrl(Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
+                      mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.support_agent, color: HuntColors.gold),
+                label: const Text('VIP priority support (WhatsApp)'),
+              ),
+            ],
+            if (atLeast(plan, Plan.pro)) ...[
+              const SizedBox(height: 16),
+              const Text('Match history', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: userRef().collection('history').orderBy('ms', descending: true).limit(20).snapshots(),
+                builder: (context, hs) {
+                  final docs = hs.data?.docs ?? [];
+                  if (docs.isEmpty) {
+                    return const Text('Play a game to see it here', style: TextStyle(color: HuntColors.muted));
+                  }
+                  return Column(children: [
+                    for (final d in docs)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: card(),
+                        child: Row(children: [
+                          Icon(d.data()['role'] == 'hunter' ? Icons.gps_fixed : Icons.visibility_off,
+                              size: 18, color: d.data()['role'] == 'hunter' ? HuntColors.hunter : HuntColors.hider),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                                '${(d.data()['roomName'] ?? '').toString().isNotEmpty ? d.data()['roomName'] : modeById(d.data()['mode'] as String?).name} · ${d.data()['result']}',
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                          Text('+${d.data()['xp']} XP', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                        ]),
+                      ),
+                  ]);
+                },
+              ),
+            ],
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen())),
+              child: const Text('Terms, Refunds & Privacy'),
             ),
             if (isAdmin) ...[
               const SizedBox(height: 10),
