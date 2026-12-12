@@ -297,7 +297,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 22),
             Row(children: [
               Expanded(child: _section(Icons.military_tech, 'BADGES', const Color(0xFFF2C45A))),
-              Text('${badges.where((b) => b.earned(u)).length} / ${badges.length}',
+              Text('${badges.where((b) => hasBadge(b, u)).length} / ${badges.length}',
                   style: const TextStyle(color: HuntColors.muted, fontFamily: 'monospace', fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 12),
@@ -311,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 for (final b in badges)
                   Builder(builder: (_) {
-                    final got = b.earned(u);
+                    final got = hasBadge(b, u);
                     return GestureDetector(
                       onTap: () => toast(context, got ? '${b.name} unlocked!' : '${b.name}: ${b.how}'),
                       child: Container(

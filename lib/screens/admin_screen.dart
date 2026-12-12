@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../achievements.dart';
+import '../levels.dart';
 import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
@@ -13,17 +15,18 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Admin panel'),
-          bottom: const TabBar(tabs: [
+          bottom: const TabBar(isScrollable: true, tabs: [
+            Tab(text: 'ME'),
             Tab(text: 'Payments'),
             Tab(text: 'Users'),
             Tab(text: 'Settings'),
           ]),
         ),
-        body: const TabBarView(children: [_Payments(), _Users(), _Settings()]),
+        body: const TabBarView(children: [_GodMode(), _Payments(), _Users(), _Settings()]),
       ),
     );
   }
@@ -248,5 +251,136 @@ class _SettingsState extends State<_Settings> {
       field('vip_year', 'VIP yearly', number: true),
       ElevatedButton(onPressed: save, child: const Text('Save settings')),
     ]);
+  }
+}
+
+
+/// Admin's own super powers.
+class _GodMode extends StatelessWidget {
+  const _GodMode();
+
+  Future<void> setLevel(BuildContext context, String field, String label) async {
+    final v = await askText(context, 'Set $label level', '1 - 100', keyboard: TextInputType.number);
+    final lv = int.tryParse(v ?? '');
+    if (lv == null || lv < 1) return;
+    await userRef().set({field: xpForLevel(lv.clamp(1, 100))}, SetOptions(merge: true));
+    if (context.mounted) toast(context, '$label level set to ${lv.clamp(1, 100)}');
+  }
+
+  Future<void> setNum(BuildContext context, String field, String label) async {
+    final v = await askText(context, 'Set $label', 'any number', keyboard: TextInputType.number);
+    final n = int.tryParse(v ?? '');
+    if (n == null || n < 0) return;
+    await userRef().set({field: n}, SetOptions(merge: true));
+    if (context.mounted) toast(context, '$label set to $n');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: userRef().snapshots(),
+      builder: (context, snap) {
+        final u = snap.data?.data() ?? {};
+        final hx = ((u['hunterXp'] ?? 0) as num).toInt();
+        final dx = ((u['hiderXp'] ?? 0) as num).toInt();
+        final god = u['godMode'] == true;
+        Widget btn(IconData ic, Color c, String t, String sub, VoidCallback onTap) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: HuntColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: onTap,
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16), border: Border.all(color: c.withOpacity(0.5))),
+                    child: Row(children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: c.withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
+                        child: Icon(ic, color: c),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            );
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: const LinearGradient(colors: [Color(0xFF3A0E18), Color(0xFF5A1A2A)]),
+              border: Border.all(color: const Color(0xFFFF4D6D)),
+            ),
+            child: Row(children: [
+              const Icon(Icons.bolt, color: Color(0xFFFF4D6D), size: 34),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('GOD MODE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 18)),
+                  Text('Hunter Lv ${levelForXp(hx)} · Hider Lv ${levelForXp(dx)} · ${planLabel(activePlan(u))}',
+                      style: const TextStyle(color: Color(0xFFD8DCE6), fontSize: 12)),
+                ]),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          btn(Icons.workspace_premium, HuntColors.gold, 'Give me VIP forever', 'All premium features, never expires',
+              () async {
+            await grantPlan(myUid, 'vip', 36500);
+            if (context.mounted) toast(context, 'You are VIP forever');
+          }),
+          btn(Icons.gps_fixed, const Color(0xFF4ADE9B), 'Set my Hunter level', 'Jump to any level 1 - 100',
+              () => setLevel(context, 'hunterXp', 'Hunter')),
+          btn(Icons.visibility_off, const Color(0xFF7FA6FF), 'Set my Hider level', 'Jump to any level 1 - 100',
+              () => setLevel(context, 'hiderXp', 'Hider')),
+          btn(Icons.military_tech, const Color(0xFFF2C45A), 'Unlock all badges', 'Every badge on your profile', () async {
+            final ids = badges.map((b) => b.id).toList();
+            await userRef().set({'forceBadges': ids, 'seenBadges': ids}, SetOptions(merge: true));
+            if (context.mounted) toast(context, 'All ${ids.length} badges unlocked');
+          }),
+          btn(Icons.sports_esports, const Color(0xFF4FD6FF), 'Set games played', 'Change your stats',
+              () => setNum(context, 'games', 'Games played')),
+          btn(Icons.track_changes, const Color(0xFF4ADE9B), 'Set catches', 'Change your stats',
+              () => setNum(context, 'catches', 'Catches')),
+          btn(Icons.shield, const Color(0xFF7FA6FF), 'Set escapes', 'Change your stats',
+              () => setNum(context, 'survived', 'Escapes')),
+          btn(Icons.local_fire_department, const Color(0xFFFF7A5A), 'Set daily streak', 'Change your streak',
+              () => setNum(context, 'streak', 'Streak')),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: card(border: god ? const Color(0xFFFF4D6D) : null),
+            child: Row(children: [
+              const Icon(Icons.all_inclusive, color: Color(0xFFFF4D6D)),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Unlimited power-ups in games', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text('99 Radar / Ghost / Decoy / Freeze from your next game',
+                      style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+                ]),
+              ),
+              Switch(
+                value: god,
+                activeColor: const Color(0xFFFF4D6D),
+                onChanged: (v) => userRef().set({'godMode': v}, SetOptions(merge: true)),
+              ),
+            ]),
+          ),
+        ]);
+      },
+    );
   }
 }

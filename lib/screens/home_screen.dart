@@ -29,7 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void checkBadges(Map<String, dynamic> u) {
     final seen = List<String>.from((u['seenBadges'] ?? const []) as List);
-    final fresh = badges.where((b) => b.earned(u) && !seen.contains(b.id) && !shownBadges.contains(b.id)).toList();
+    final fresh = badges.where((b) => hasBadge(b, u) && !seen.contains(b.id) && !shownBadges.contains(b.id)).toList();
     if (fresh.isEmpty) return;
     for (final b in fresh) {
       shownBadges.add(b.id);

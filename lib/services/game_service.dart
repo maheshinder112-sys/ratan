@@ -202,6 +202,12 @@ class GameService {
     final hunterXp = ((u['hunterXp'] ?? 0) as num).toInt();
     final hiderXp = ((u['hiderXp'] ?? 0) as num).toInt();
     final powers = role == 'hunter' ? hunterPowerUps(hunterXp) : hiderPowerUps(hiderXp);
+    final god = isAdmin && u['godMode'] == true;
+    if (god) {
+      powers
+        ..clear()
+        ..addAll(role == 'hunter' ? {'radar': 99} : {'ghost': 99, 'decoy': 99, 'freeze': 99});
+    }
     await playersRef(code).doc(myUid).set({
       'uid': myUid,
       'name': u['name'] ?? 'Player',

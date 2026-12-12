@@ -33,3 +33,7 @@ final badges = <HuntBadge>[
 int dailyReward(int streak) => (20 + 10 * (streak - 1)).clamp(20, 90).toInt();
 
 int dayNumber(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+
+/// A badge counts if it was earned, or the admin unlocked it.
+bool hasBadge(HuntBadge b, Map<String, dynamic> u) =>
+    ((u['forceBadges'] ?? const []) as List).contains(b.id) || b.earned(u);
