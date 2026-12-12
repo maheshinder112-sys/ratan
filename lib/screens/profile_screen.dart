@@ -286,164 +286,425 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (atLeast(plan, Plan.pro)) ...[
               const SizedBox(height: 10),
               Row(children: [
-                stat(games == 0 ? '-' : (catches / games).toStringAsFixed(1), 'Catches / game'),
+                tile(Icons.track_changes, const Color(0xFF4ADE9B),
+                    games == 0 ? '0.0' : (catches / games).toStringAsFixed(1), 'Catches / game'),
                 const SizedBox(width: 10),
-                stat(games == 0 ? '-' : '${(survived * 100 / games).round()}%', 'Survival rate'),
+                tile(Icons.shield, const Color(0xFF7FA6FF),
+                    games == 0 ? '0%' : '${(survived * 100 / games).round()}%', 'Survival rate'),
               ]),
             ],
-            const SizedBox(height: 12),
-            InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: card(border: plan == Plan.vip ? HuntColors.gold : null),
+            const SizedBox(height: 22),
+            _PlanCard(plan: plan, until: ((u['planUntil'] ?? 0) as num).toInt()),
+            if (atLeast(plan, Plan.vip)) ...[
+              const SizedBox(height: 22),
+              _section(Icons.place, 'MAP MARKER', HuntColors.gold),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: card(),
                 child: Row(children: [
-                  Icon(Icons.workspace_premium,
-                      color: plan == Plan.vip ? HuntColors.gold : HuntColors.text),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(plan == Plan.free ? 'Upgrade to PRO or VIP' : 'Your plan: ${planLabel(plan)}',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(((u['markerColor'] ?? 0xFFE6E9F0) as num).toInt()).withOpacity(0.18),
+                    ),
+                    child: Icon(Icons.location_on,
+                        size: 38, color: Color(((u['markerColor'] ?? 0xFFE6E9F0) as num).toInt())),
                   ),
-                  const Icon(Icons.chevron_right),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Wrap(spacing: 10, runSpacing: 10, children: [
+                      for (final e in markerColors.entries)
+                        GestureDetector(
+                          onTap: () => userRef().set({'markerColor': e.value}, SetOptions(merge: true)),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Color(e.value),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: u['markerColor'] == e.value ? Colors.white : Colors.transparent, width: 3),
+                              boxShadow: u['markerColor'] == e.value
+                                  ? [BoxShadow(color: Color(e.value).withOpacity(0.6), blurRadius: 12)]
+                                  : null,
+                            ),
+                            child: u['markerColor'] == e.value
+                                ? const Icon(Icons.check, size: 20, color: Color(0xFF070915))
+                                : null,
+                          ),
+                        ),
+                    ]),
+                  ),
                 ]),
               ),
-            ),
-            if (atLeast(plan, Plan.vip)) ...[
-              const SizedBox(height: 16),
-              const Text('VIP · Your map marker colour', style: TextStyle(color: HuntColors.gold)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 10, children: [
-                for (final e in markerColors.entries)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => userRef().set({'markerColor': e.value}, SetOptions(merge: true)),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: Color(e.value),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: u['markerColor'] == e.value ? HuntColors.text : Colors.transparent,
-                            width: 3),
-                      ),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
+              const SizedBox(height: 12),
+              _row(
+                icon: Icons.support_agent,
+                color: HuntColors.gold,
+                title: 'VIP priority support',
+                sub: 'Chat with us on WhatsApp',
+                onTap: () async {
                   final cfg = (await appConfigRef.get()).data() ?? {};
                   final phone = ((cfg['supportPhone'] ?? '') as String).replaceAll(RegExp(r'[^0-9]'), '');
                   if (phone.isEmpty) {
                     if (context.mounted) toast(context, 'Support number not set yet');
                     return;
                   }
-                  await launchUrl(Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
+                  await launchUrl(
+                      Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
                       mode: LaunchMode.externalApplication);
                 },
-                icon: const Icon(Icons.support_agent, color: HuntColors.gold),
-                label: const Text('VIP priority support (WhatsApp)'),
               ),
             ],
             if (atLeast(plan, Plan.pro)) ...[
-              const SizedBox(height: 16),
-              const Text('Match history', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
+              const SizedBox(height: 22),
+              _section(Icons.history, 'MATCH HISTORY', const Color(0xFF4FD6FF)),
+              const SizedBox(height: 12),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: userRef().collection('history').orderBy('ms', descending: true).limit(20).snapshots(),
                 builder: (context, hs) {
                   final docs = hs.data?.docs ?? [];
                   if (docs.isEmpty) {
-                    return const Text('Play a game to see it here', style: TextStyle(color: HuntColors.muted));
+                    return Container(
+                      padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 16),
+                      decoration: card(),
+                      child: const Column(children: [
+                        Icon(Icons.sports_esports_outlined, size: 40, color: HuntColors.muted),
+                        SizedBox(height: 10),
+                        Text('No matches yet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        SizedBox(height: 4),
+                        Text('Start a hunt with your friends and your games will show up here.',
+                            textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted)),
+                      ]),
+                    );
                   }
                   return Column(children: [
                     for (final d in docs)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: card(),
-                        child: Row(children: [
-                          Icon(d.data()['role'] == 'hunter' ? Icons.gps_fixed : Icons.visibility_off,
-                              size: 18, color: d.data()['role'] == 'hunter' ? HuntColors.hunter : HuntColors.hider),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                                '${(d.data()['roomName'] ?? '').toString().isNotEmpty ? d.data()['roomName'] : modeById(d.data()['mode'] as String?).name} · ${d.data()['result']}',
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                          Text('+${d.data()['xp']} XP', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-                        ]),
-                      ),
+                      Builder(builder: (_) {
+                        final h = d.data();
+                        final hunter = h['role'] == 'hunter';
+                        final res = (h['result'] ?? '') as String;
+                        final win = res == 'Survived' || res == 'Hunted';
+                        final c = hunter ? const Color(0xFF4ADE9B) : const Color(0xFF7FA6FF);
+                        final ms = ((h['ms'] ?? 0) as num).toInt();
+                        final dt = DateTime.fromMillisecondsSinceEpoch(ms);
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: card(),
+                          child: Row(children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                  color: c.withOpacity(0.14), borderRadius: BorderRadius.circular(12)),
+                              child: Icon(hunter ? Icons.gps_fixed : Icons.visibility_off, color: c),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(
+                                    (h['roomName'] ?? '').toString().isNotEmpty
+                                        ? h['roomName']
+                                        : modeById(h['mode'] as String?).name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                                Text('${hunter ? 'Hunter' : 'Hider'} · ${dt.day}/${dt.month}',
+                                    style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                              ]),
+                            ),
+                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: (win ? const Color(0xFF4ADE9B) : HuntColors.danger).withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(res.toUpperCase(),
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1,
+                                        color: win ? const Color(0xFF4ADE9B) : HuntColors.danger)),
+                              ),
+                              const SizedBox(height: 4),
+                              Text('+${h['xp']} XP',
+                                  style: const TextStyle(
+                                      fontFamily: 'monospace', fontWeight: FontWeight.w700, color: HuntColors.gold)),
+                            ]),
+                          ]),
+                        );
+                      }),
                   ]);
                 },
               ),
             ],
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen())),
-              child: const Text('Terms, Refunds & Privacy'),
-            ),
-            if (isAdmin) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
-                icon: const Icon(Icons.admin_panel_settings),
-                label: const Text('Admin panel'),
-              ),
-            ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
+            _section(hunting ? Icons.gps_fixed : Icons.visibility_off, 'RANK PATH', accent),
+            const SizedBox(height: 12),
             Segmented(
               labels: const ['Hunter path', 'Hider path'],
               index: path,
               activeColors: const [HuntColors.hunterSoft, HuntColors.hiderSoft],
               onChanged: (i) => setState(() => path = i),
             ),
-            const SizedBox(height: 12),
-            for (final r in ranks)
+            const SizedBox(height: 16),
+            for (var ri = 0; ri < ranks.length; ri++)
               Builder(builder: (_) {
+                final r = ranks[ri];
                 final isNow = r == current;
                 final unlocked = level >= r.minLevel;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: card(
-                    color: isNow ? (hunting ? const Color(0xFF151927) : const Color(0xFF0E1630)) : null,
-                    border: isNow ? accent : const Color(0xFF1E2333),
-                  ),
-                  child: Row(children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                          color: HuntColors.bg, borderRadius: BorderRadius.circular(10)),
-                      child: Text('${r.minLevel}',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: unlocked ? accent : HuntColors.muted)),
+                final lastRow = ri == ranks.length - 1;
+                return IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(
+                      width: 44,
+                      child: Column(children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: unlocked ? accent.withOpacity(isNow ? 1 : 0.18) : HuntColors.surface,
+                            border: Border.all(color: unlocked ? accent : HuntColors.line, width: 2),
+                            boxShadow: isNow ? [BoxShadow(color: accent.withOpacity(0.6), blurRadius: 16)] : null,
+                          ),
+                          child: unlocked
+                              ? Text('${r.minLevel}',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      color: isNow ? HuntColors.bg : accent))
+                              : const Icon(Icons.lock, size: 16, color: HuntColors.muted),
+                        ),
+                        if (!lastRow)
+                          Expanded(
+                            child: Container(
+                              width: 3,
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              color: level >= ranks[ri + 1].minLevel ? accent : HuntColors.line,
+                            ),
+                          ),
+                      ]),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(r.name,
-                            style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: isNow ? accent : (unlocked ? HuntColors.text : HuntColors.muted))),
-                        Text(r.perk, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-                      ]),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: card(
+                          color: isNow ? accent.withOpacity(0.08) : null,
+                          border: isNow ? accent : null,
+                        ),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(r.name.toUpperCase(),
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 1.5,
+                                      color: isNow ? accent : (unlocked ? HuntColors.text : HuntColors.muted))),
+                              const SizedBox(height: 3),
+                              Text(r.perk, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                            ]),
+                          ),
+                          if (isNow)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(8)),
+                              child: const Text('YOU',
+                                  style: TextStyle(
+                                      fontSize: 11, fontWeight: FontWeight.w900, color: HuntColors.bg, letterSpacing: 1)),
+                            )
+                          else
+                            Text(unlocked ? 'DONE' : 'LV ${r.minLevel}',
+                                style: TextStyle(
+                                    color: unlocked ? accent : HuntColors.muted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1)),
+                        ]),
+                      ),
                     ),
-                    Text(isNow ? 'Current' : (unlocked ? 'Unlocked' : 'Lv ${r.minLevel}'),
-                        style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
                   ]),
                 );
               }),
+            const SizedBox(height: 10),
+            _section(Icons.tune, 'MORE', HuntColors.muted),
+            const SizedBox(height: 12),
+            if (isAdmin)
+              _row(
+                icon: Icons.admin_panel_settings,
+                color: const Color(0xFFFF5A6E),
+                title: 'Admin panel',
+                sub: 'Payments, players, prices',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+              ),
+            _row(
+              icon: Icons.gavel,
+              color: HuntColors.muted,
+              title: 'Terms, Refunds & Privacy',
+              sub: 'How HUNT keeps you safe',
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen())),
+            ),
+            const SizedBox(height: 20),
           ]);
         },
+      ),
+    );
+  }
+}
+
+
+Widget _section(IconData icon, String title, Color color) => Row(children: [
+      Icon(icon, size: 20, color: color),
+      const SizedBox(width: 10),
+      Text(title,
+          style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 3)),
+    ]);
+
+Widget _row({
+  required IconData icon,
+  required Color color,
+  required String title,
+  required String sub,
+  required VoidCallback onTap,
+}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: HuntColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: HuntColors.line),
+            ),
+            child: Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: color.withOpacity(0.14), borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, color: color),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right, color: HuntColors.muted),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+/// Premium plan card with a gradient and a moving shine.
+class _PlanCard extends StatefulWidget {
+  final Plan plan;
+  final int until;
+  const _PlanCard({required this.plan, required this.until});
+  @override
+  State<_PlanCard> createState() => _PlanCardState();
+}
+
+class _PlanCardState extends State<_PlanCard> with SingleTickerProviderStateMixin {
+  late final AnimationController c =
+      AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.plan;
+    final colors = p == Plan.vip
+        ? const [Color(0xFF3A2A06), Color(0xFF7A5A12), Color(0xFF2A1E04)]
+        : p == Plan.pro
+            ? const [Color(0xFF1B2440), Color(0xFF34447A), Color(0xFF141A30)]
+            : const [Color(0xFF241A44), Color(0xFF3B2A7A), Color(0xFF16102E)];
+    final edge = p == Plan.vip ? HuntColors.gold : (p == Plan.pro ? HuntColors.text : const Color(0xFFB18CFF));
+    final title = p == Plan.vip ? 'VIP MEMBER' : (p == Plan.pro ? 'PRO MEMBER' : 'GO PREMIUM');
+    final sub = p == Plan.free
+        ? 'Unlock all modes, bigger games and gold extras'
+        : (widget.until > 0
+            ? 'Active until ${DateTime.fromMillisecondsSinceEpoch(widget.until).day}/${DateTime.fromMillisecondsSinceEpoch(widget.until).month}/${DateTime.fromMillisecondsSinceEpoch(widget.until).year}'
+            : 'Active');
+    return GestureDetector(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+      child: AnimatedBuilder(
+        animation: c,
+        builder: (_, child) => Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: edge, width: 1.6),
+            gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+            boxShadow: [BoxShadow(color: edge.withOpacity(0.25), blurRadius: 24)],
+          ),
+          child: Stack(children: [
+            Positioned.fill(
+              child: FractionalTranslation(
+                translation: Offset(-1.2 + 2.4 * c.value, 0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [
+                      Colors.white.withOpacity(0),
+                      Colors.white.withOpacity(0.10),
+                      Colors.white.withOpacity(0),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+            child!,
+          ]),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: edge.withOpacity(0.15),
+                border: Border.all(color: edge.withOpacity(0.6)),
+              ),
+              child: Icon(p == Plan.vip ? Icons.workspace_premium : (p == Plan.pro ? Icons.bolt : Icons.diamond_outlined),
+                  color: edge, size: 30),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title,
+                    style: TextStyle(color: edge, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                const SizedBox(height: 4),
+                Text(sub, style: const TextStyle(color: Color(0xFFD8DCE6), fontSize: 13)),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(color: edge, borderRadius: BorderRadius.circular(12)),
+              child: Text(p == Plan.free ? 'UPGRADE' : 'VIEW',
+                  style: const TextStyle(
+                      color: Color(0xFF070915), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.5)),
+            ),
+          ]),
+        ),
       ),
     );
   }
