@@ -3,11 +3,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../achievements.dart';
+import '../fx.dart';
 import '../levels.dart';
 import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'leaderboard_screen.dart';
 import 'lobby_screen.dart';
 import 'profile_screen.dart';
 import 'splash_screen.dart';
@@ -21,6 +24,92 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Plan myPlan = Plan.free;
+  final shownBadges = <String>{};
+  bool claiming = false;
+
+  void checkBadges(Map<String, dynamic> u) {
+    final seen = List<String>.from((u['seenBadges'] ?? const []) as List);
+    final fresh = badges.where((b) => b.earned(u) && !seen.contains(b.id) && !shownBadges.contains(b.id)).toList();
+    if (fresh.isEmpty) return;
+    for (final b in fresh) {
+      shownBadges.add(b.id);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      for (final b in fresh) {
+        if (!mounted) return;
+        showFx(context, 'BADGE UNLOCKED', icon: b.icon, color: b.color, sub: b.name);
+        await Future.delayed(const Duration(milliseconds: 2000));
+      }
+      await userRef().set({'seenBadges': FieldValue.arrayUnion(fresh.map((b) => b.id).toList())}, SetOptions(merge: true));
+    });
+  }
+
+  Future<void> claimBonus(Map<String, dynamic> u) async {
+    if (claiming) return;
+    setState(() => claiming = true);
+    final today = dayNumber(DateTime.now());
+    final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
+    final streak = last == today - 1 ? ((u['streak'] ?? 0) as num).toInt() + 1 : 1;
+    final r = dailyReward(streak);
+    final best = ((u['bestStreak'] ?? 0) as num).toInt();
+    await userRef().set({
+      'lastBonusDay': today,
+      'streak': streak,
+      'bestStreak': streak > best ? streak : best,
+      'hunterXp': FieldValue.increment(r ~/ 2),
+      'hiderXp': FieldValue.increment(r - r ~/ 2),
+    }, SetOptions(merge: true));
+    if (mounted) {
+      setState(() => claiming = false);
+      showFx(context, '+$r XP', icon: Icons.card_giftcard, color: HuntColors.gold, sub: 'Day $streak streak! Come back tomorrow');
+    }
+  }
+
+  Widget bonusCard(Map<String, dynamic> u) {
+    final today = dayNumber(DateTime.now());
+    final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
+    final claimed = last == today;
+    final streak = ((u['streak'] ?? 0) as num).toInt();
+    final next = last == today - 1 ? streak + 1 : 1;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(colors: [Color(0xFF2A1E04), Color(0xFF4A3A10)]),
+        border: Border.all(color: HuntColors.gold.withOpacity(0.6)),
+      ),
+      child: Row(children: [
+        Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: HuntColors.gold.withOpacity(0.15)),
+          child: const Icon(Icons.card_giftcard, color: HuntColors.gold),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('DAILY BONUS',
+                style: TextStyle(color: HuntColors.gold, fontWeight: FontWeight.w900, letterSpacing: 2.5)),
+            const SizedBox(height: 2),
+            Text(claimed ? '🔥 $streak-day streak · come back tomorrow' : 'Claim +${dailyReward(next)} XP · day $next',
+                style: const TextStyle(color: Color(0xFFD8DCE6), fontSize: 13)),
+          ]),
+        ),
+        if (!claimed)
+          GestureDetector(
+            onTap: () => claimBonus(u),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(12)),
+              child: Text(claiming ? '...' : 'CLAIM',
+                  style: const TextStyle(color: Color(0xFF1A1406), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+            ),
+          )
+        else
+          const Icon(Icons.check_circle, color: HuntColors.gold),
+      ]),
+    );
+  }
   final codeCtrl = TextEditingController();
   bool busy = false;
 
@@ -107,6 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final hx = ((u['hunterXp'] ?? 0) as num).toInt();
             final current = u['currentGame'] as String?;
             myPlan = activePlan(u);
+            if (snap.hasData) checkBadges(u);
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               children: [
@@ -116,6 +206,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       const Text('Welcome back', style: TextStyle(color: HuntColors.muted)),
                       Text(name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                     ]),
+                  ),
+                  IconButton(
+                    tooltip: 'Leaderboard',
+                    onPressed: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => const LeaderboardScreen())),
+                    icon: const Icon(Icons.emoji_events, color: HuntColors.gold),
                   ),
                   InkWell(
                     borderRadius: BorderRadius.circular(24),
@@ -170,6 +266,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ]),
                 ),
+                const SizedBox(height: 14),
+                bonusCard(u),
                 if (current != null) ...[
                   const SizedBox(height: 14),
                   _CurrentGame(code: current, onOpen: () => openLobby(current)),

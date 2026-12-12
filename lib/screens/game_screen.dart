@@ -42,6 +42,7 @@ class _GameScreenState extends State<GameScreen> {
   StreamSubscription? _shake;
   int lastShake = 0;
   bool emoteOpen = false;
+  int countdownEnd = 0;
 
   Player? get me {
     for (final p in players) {
@@ -62,6 +63,9 @@ class _GameScreenState extends State<GameScreen> {
       if (d == null) return;
       setState(() => game = Game(widget.code, d));
       final g = game!;
+      if (countdownEnd == 0 && g.startedAt > 0 && nowMs() - g.startedAt < 3500) {
+        countdownEnd = g.startedAt + 4000;
+      }
       if (lastRadarHandled == 0) lastRadarHandled = g.radarAt;
       final m = me;
       if (prevRadar >= 0 && g.radarAt > prevRadar && m != null && !m.isHunter && !m.caught) {
@@ -231,10 +235,37 @@ class _GameScreenState extends State<GameScreen> {
     final view = (m.isHunter || m.caught)
         ? HunterView(game: g, players: players, me: m, onExit: exitGame, spectator: !m.isHunter)
         : HiderView(game: g, players: players, me: m, onExit: exitGame);
+    final cdLeft = countdownEnd - nowMs();
     return PopScope(
       canPop: false,
       child: Stack(children: [
         view,
+        if (cdLeft > 0)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                color: Colors.black.withOpacity(0.6),
+                alignment: Alignment.center,
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(cdLeft ~/ 1000),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.elasticOut,
+                  builder: (_, v, __) => Transform.scale(
+                    scale: 0.4 + 0.6 * v,
+                    child: Text(cdLeft > 1000 ? '${cdLeft ~/ 1000}' : 'HUNT!',
+                        style: TextStyle(
+                          fontSize: cdLeft > 1000 ? 160 : 90,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 4,
+                          color: m.isHunter ? const Color(0xFF4ADE9B) : const Color(0xFF7FA6FF),
+                          shadows: const [Shadow(color: Colors.white38, blurRadius: 30)],
+                        )),
+                  ),
+                ),
+              ),
+            ),
+          ),
         Positioned(
           right: 16,
           top: MediaQuery.of(context).padding.top + 124,

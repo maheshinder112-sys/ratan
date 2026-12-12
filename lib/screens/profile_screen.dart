@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../achievements.dart';
 import '../levels.dart';
 import '../plans.dart';
 import '../services/game_service.dart';
@@ -293,6 +294,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     games == 0 ? '0%' : '${(survived * 100 / games).round()}%', 'Survival rate'),
               ]),
             ],
+            const SizedBox(height: 22),
+            Row(children: [
+              Expanded(child: _section(Icons.military_tech, 'BADGES', const Color(0xFFF2C45A))),
+              Text('${badges.where((b) => b.earned(u)).length} / ${badges.length}',
+                  style: const TextStyle(color: HuntColors.muted, fontFamily: 'monospace', fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: 4,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.78,
+              children: [
+                for (final b in badges)
+                  Builder(builder: (_) {
+                    final got = b.earned(u);
+                    return GestureDetector(
+                      onTap: () => toast(context, got ? '${b.name} unlocked!' : '${b.name}: ${b.how}'),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: card(color: got ? b.color.withOpacity(0.10) : null, border: got ? b.color.withOpacity(0.7) : null),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: got ? b.color.withOpacity(0.2) : HuntColors.raised,
+                              boxShadow: got ? [BoxShadow(color: b.color.withOpacity(0.4), blurRadius: 12)] : null,
+                            ),
+                            child: Icon(got ? b.icon : Icons.lock, size: 22, color: got ? b.color : HuntColors.muted),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(b.name,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: got ? HuntColors.text : HuntColors.muted)),
+                        ]),
+                      ),
+                    );
+                  }),
+              ],
+            ),
             const SizedBox(height: 22),
             _PlanCard(plan: plan, until: ((u['planUntil'] ?? 0) as num).toInt()),
             if (atLeast(plan, Plan.vip)) ...[
@@ -645,8 +694,13 @@ class _PlanCardState extends State<_PlanCard> with SingleTickerProviderStateMixi
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title,
-                    style: TextStyle(color: edge, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(title,
+                      maxLines: 1,
+                      style: TextStyle(color: edge, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 2)),
+                ),
                 const SizedBox(height: 4),
                 Text(sub, style: const TextStyle(color: Color(0xFFD8DCE6), fontSize: 13)),
               ]),

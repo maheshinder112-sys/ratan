@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../plans.dart';
 import '../services/game_service.dart';
@@ -113,6 +114,27 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         Text(widget.code,
                             style: const TextStyle(
                                 fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: 3)),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: () => launchUrl(
+                        Uri.parse('https://wa.me/?text=${Uri.encodeComponent('Join my HUNT game! 🐺 Open HUNT, tap Join and enter code: ${widget.code}')}'),
+                        mode: LaunchMode.externalApplication),
+                    child: Container(
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF25D366),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [BoxShadow(color: const Color(0xFF25D366).withOpacity(0.3), blurRadius: 16)],
+                      ),
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.share, color: Color(0xFF052E16)),
+                        SizedBox(width: 10),
+                        Text('INVITE ON WHATSAPP',
+                            style: TextStyle(color: Color(0xFF052E16), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
                       ]),
                     ),
                   ),
