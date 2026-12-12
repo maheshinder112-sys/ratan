@@ -5,10 +5,146 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
+/// Centered animated pop-up message (replaces the bottom snack bar).
+OverlayEntry? _toastEntry;
+
 void toast(BuildContext context, String msg) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  _toastEntry?.remove();
+  _toastEntry = null;
+  late OverlayEntry entry;
+  void close() {
+    if (_toastEntry == entry) _toastEntry = null;
+    if (entry.mounted) entry.remove();
+  }
+
+  entry = OverlayEntry(builder: (_) => _ToastCard(msg: msg, onClose: close));
+  _toastEntry = entry;
+  overlay.insert(entry);
+}
+
+bool _looksBad(String m) {
+  final l = m.toLowerCase();
+  return l.contains('wrong') || l.contains('not ') || l.contains('could not') || l.contains('enter') ||
+      l.contains('need') || l.contains('used up') || l.contains('no ') || l.contains('full') ||
+      l.contains('already') || l.contains('required') || l.contains('turn on') || l.contains('allow');
+}
+
+class _ToastCard extends StatefulWidget {
+  final String msg;
+  final VoidCallback onClose;
+  const _ToastCard({required this.msg, required this.onClose});
+  @override
+  State<_ToastCard> createState() => _ToastCardState();
+}
+
+class _ToastCardState extends State<_ToastCard> with SingleTickerProviderStateMixin {
+  late final AnimationController c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 320))..forward();
+  bool closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 2600), dismiss);
+  }
+
+  Future<void> dismiss() async {
+    if (closing || !mounted) return;
+    closing = true;
+    await c.reverse();
+    widget.onClose();
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bad = _looksBad(widget.msg);
+    final col = bad ? HuntColors.danger : const Color(0xFF4ADE9B);
+    return AnimatedBuilder(
+      animation: c,
+      builder: (_, child) => Stack(children: [
+        Positioned.fill(
+          child: GestureDetector(
+            onTap: dismiss,
+            child: Container(color: Colors.black.withOpacity(0.55 * c.value)),
+          ),
+        ),
+        Center(
+          child: FadeTransition(
+            opacity: c,
+            child: ScaleTransition(scale: CurvedAnimation(parent: c, curve: Curves.easeOutBack), child: child),
+          ),
+        ),
+      ]),
+      child: Material(
+        color: HuntColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          width: 300,
+          padding: const EdgeInsets.fromLTRB(24, 26, 24, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: col.withOpacity(0.5)),
+            boxShadow: [BoxShadow(color: col.withOpacity(0.2), blurRadius: 30)],
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: col.withOpacity(0.15)),
+              child: Icon(bad ? Icons.error_outline : Icons.check_circle_outline, color: col, size: 34),
+            ),
+            const SizedBox(height: 14),
+            Text(widget.msg,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.35)),
+            const SizedBox(height: 10),
+            TextButton(onPressed: dismiss, child: const Text('OK')),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared look for centered pop-ups: logo on top, scale-in animation.
+Future<T?> huntDialog<T>(BuildContext context, Widget Function(BuildContext ctx) body) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close',
+    barrierColor: Colors.black.withOpacity(0.6),
+    transitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (ctx, _, __) => Center(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom * 0.5),
+        child: Material(
+          color: HuntColors.surface,
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            width: 320,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: HuntColors.line),
+            ),
+            child: body(ctx),
+          ),
+        ),
+      ),
+    ),
+    transitionBuilder: (_, a, __, child) => ScaleTransition(
+      scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+      child: FadeTransition(opacity: a, child: child),
+    ),
+  );
 }
 
 class Segmented extends StatelessWidget {
@@ -189,37 +325,48 @@ class PowerButton extends StatelessWidget {
 Future<String?> askText(BuildContext context, String title, String hint,
     {TextInputType? keyboard}) {
   final c = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: HuntColors.surface,
-      title: Text(title),
-      content: TextField(
+  return huntDialog<String>(
+    context,
+    (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
+      const Image(image: AssetImage('assets/logo.png'), height: 54),
+      const SizedBox(height: 14),
+      Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 14),
+      TextField(
         controller: c,
         autofocus: true,
         keyboardType: keyboard,
-        decoration: InputDecoration(hintText: hint),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 4),
+        decoration: InputDecoration(hintText: hint, hintStyle: const TextStyle(fontSize: 13, letterSpacing: 0)),
+        onSubmitted: (v) => Navigator.pop(ctx, v),
       ),
-      actions: [
+      const SizedBox(height: 10),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        const SizedBox(width: 12),
         TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('OK')),
-      ],
-    ),
+      ]),
+    ]),
   );
 }
 
 Future<bool> confirm(BuildContext context, String title, String body) async {
-  final r = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: HuntColors.surface,
-      title: Text(title),
-      content: Text(body),
-      actions: [
+  final r = await huntDialog<bool>(
+    context,
+    (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
+      const Image(image: AssetImage('assets/logo.png'), height: 60),
+      const SizedBox(height: 14),
+      Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      Text(body, textAlign: TextAlign.center, style: const TextStyle(color: HuntColors.muted)),
+      const SizedBox(height: 14),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+        const SizedBox(width: 12),
         TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
-      ],
-    ),
+      ]),
+    ]),
   );
   return r == true;
 }
