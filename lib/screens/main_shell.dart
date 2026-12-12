@@ -19,10 +19,10 @@ class _MainShellState extends State<MainShell> {
   int index = 0;
 
   static const _items = [
-    (Icons.sports_esports_outlined, Icons.sports_esports, 'Play', Color(0xFFE6E9F0)),
-    (Icons.emoji_events_outlined, Icons.emoji_events, 'Ranks', Color(0xFFE6E9F0)),
-    (Icons.workspace_premium_outlined, Icons.workspace_premium, 'Premium', Color(0xFFC9D1E3)),
-    (Icons.person_outline, Icons.person, 'Profile', Color(0xFFE6E9F0)),
+    (Icons.sports_esports_outlined, Icons.sports_esports, 'Play', Color(0xFFE50920)),
+    (Icons.emoji_events_outlined, Icons.emoji_events, 'Ranks', Color(0xFFE50920)),
+    (Icons.workspace_premium_outlined, Icons.workspace_premium, 'Premium', Color(0xFFE50920)),
+    (Icons.person_outline, Icons.person, 'Profile', Color(0xFFE50920)),
   ];
 
   final _pages = const [HomeScreen(), LeaderboardScreen(), SubscriptionScreen(), ProfileScreen()];
@@ -46,7 +46,7 @@ class _MainShellState extends State<MainShell> {
         body: IndexedStack(index: index, children: _pages),
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF070915),
+            color: Color(0xFFFFFFFF),
             border: Border(top: BorderSide(color: HuntColors.line)),
           ),
           child: SafeArea(

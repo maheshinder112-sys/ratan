@@ -70,7 +70,7 @@ class _PaymentTile extends StatelessWidget {
     final status = p['status'] ?? 'pending';
     final pending = status == 'pending';
     final color = status == 'approved'
-        ? const Color(0xFFE6E9F0)
+        ? const Color(0xFFE50920)
         : (status == 'rejected' ? HuntColors.danger : HuntColors.hider);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -307,11 +307,11 @@ class _GodMode extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(colors: [Color(0xFF141A2E), Color(0xFF2A3556)]),
-              border: Border.all(color: const Color(0xFFE6E9F0)),
+              gradient: const LinearGradient(colors: [Color(0xFF1A0A0E), Color(0xFF4A0A14)]),
+              border: Border.all(color: const Color(0xFFE50920)),
             ),
             child: Row(children: [
-              const Icon(Icons.bolt, color: Color(0xFFE6E9F0), size: 34),
+              const Icon(Icons.bolt, color: Color(0xFFE50920), size: 34),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -328,22 +328,22 @@ class _GodMode extends StatelessWidget {
             await grantPlan(id, 'vip', 36500);
             if (context.mounted) toast(context, me ? 'You are VIP forever' : '${u['name']} is VIP forever');
           }),
-          btn(Icons.gps_fixed, const Color(0xFFE6E9F0), me ? 'Set my Hunter level' : 'Set Hunter level', 'Jump to any level 1 - 100',
+          btn(Icons.gps_fixed, const Color(0xFFE50920), me ? 'Set my Hunter level' : 'Set Hunter level', 'Jump to any level 1 - 100',
               () => setLevel(context, 'hunterXp', 'Hunter')),
-          btn(Icons.visibility_off, const Color(0xFF9DAAC4), me ? 'Set my Hider level' : 'Set Hider level', 'Jump to any level 1 - 100',
+          btn(Icons.visibility_off, const Color(0xFFF5F5F5), me ? 'Set my Hider level' : 'Set Hider level', 'Jump to any level 1 - 100',
               () => setLevel(context, 'hiderXp', 'Hider')),
-          btn(Icons.military_tech, const Color(0xFFE6E9F0), 'Unlock all badges', 'Every badge on your profile', () async {
+          btn(Icons.military_tech, const Color(0xFFE50920), 'Unlock all badges', 'Every badge on your profile', () async {
             final ids = badges.map((b) => b.id).toList();
             await userRef(id).set({'forceBadges': ids, 'seenBadges': ids}, SetOptions(merge: true));
             if (context.mounted) toast(context, 'All ${ids.length} badges unlocked');
           }),
-          btn(Icons.sports_esports, const Color(0xFFE6E9F0), 'Set games played', 'Change your stats',
+          btn(Icons.sports_esports, const Color(0xFFE50920), 'Set games played', 'Change your stats',
               () => setNum(context, 'games', 'Games played')),
-          btn(Icons.track_changes, const Color(0xFFE6E9F0), 'Set catches', 'Change your stats',
+          btn(Icons.track_changes, const Color(0xFFE50920), 'Set catches', 'Change your stats',
               () => setNum(context, 'catches', 'Catches')),
-          btn(Icons.shield, const Color(0xFF9DAAC4), 'Set escapes', 'Change your stats',
+          btn(Icons.shield, const Color(0xFFF5F5F5), 'Set escapes', 'Change your stats',
               () => setNum(context, 'survived', 'Escapes')),
-          btn(Icons.local_fire_department, const Color(0xFFE6E9F0), 'Set daily streak', 'Change your streak',
+          btn(Icons.local_fire_department, const Color(0xFFE50920), 'Set daily streak', 'Change your streak',
               () => setNum(context, 'streak', 'Streak')),
           btn(Icons.lock_reset, HuntColors.muted, 'Reset badges', 'Back to only the badges really earned', () async {
             await userRef(id).set({'forceBadges': []}, SetOptions(merge: true));
@@ -357,9 +357,9 @@ class _GodMode extends StatelessWidget {
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: card(border: god ? const Color(0xFFE6E9F0) : null),
+            decoration: card(border: god ? const Color(0xFFE50920) : null),
             child: Row(children: [
-              const Icon(Icons.all_inclusive, color: Color(0xFFE6E9F0)),
+              const Icon(Icons.all_inclusive, color: Color(0xFFE50920)),
               const SizedBox(width: 12),
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -370,7 +370,7 @@ class _GodMode extends StatelessWidget {
               ),
               Switch(
                 value: god,
-                activeColor: const Color(0xFFE6E9F0),
+                activeColor: const Color(0xFFE50920),
                 onChanged: (v) => userRef(id).set({'godMode': v}, SetOptions(merge: true)),
               ),
             ]),

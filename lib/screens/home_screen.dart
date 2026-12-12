@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(colors: [Color(0xFF0F1424), Color(0xFF1F2842)]),
+        gradient: const LinearGradient(colors: [Color(0xFF12060A), Color(0xFF2A0A10)]),
         border: Border.all(color: HuntColors.gold.withOpacity(0.6)),
       ),
       child: Row(children: [
@@ -102,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(12)),
               child: Text(claiming ? '...' : 'CLAIM',
-                  style: const TextStyle(color: Color(0xFF070915), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                  style: const TextStyle(color: Color(0xFFFFFFFF), fontWeight: FontWeight.w900, letterSpacing: 1.5)),
             ),
           )
         else
@@ -197,6 +197,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                     ]),
                   ),
+                  Builder(builder: (_) {
+                    final today = dayNumber(DateTime.now());
+                    final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
+                    final streak = last >= today - 1 ? ((u['streak'] ?? 0) as num).toInt() : 0;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: HuntColors.hunter.withOpacity(streak > 0 ? 0.16 : 0.06),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: HuntColors.hunter.withOpacity(streak > 0 ? 0.8 : 0.3)),
+                      ),
+                      child: Text('$streak 🔥',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    );
+                  }),
                   IconButton(
                     tooltip: 'Leaderboard',
                     onPressed: () => Navigator.push(
@@ -308,7 +323,7 @@ class _CurrentGame extends StatelessWidget {
         final live = g.status == 'running';
         return Container(
           padding: const EdgeInsets.all(14),
-          decoration: card(color: const Color(0xFF141A2A), border: const Color(0xFF3A4054)),
+          decoration: card(color: const Color(0xFF1A1D26), border: const Color(0xFF3A404C)),
           child: Row(children: [
             Container(
                 width: 10,

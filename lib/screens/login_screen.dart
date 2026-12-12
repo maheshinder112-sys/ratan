@@ -80,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF040509),
+      backgroundColor: const Color(0xFF090B12),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
@@ -145,9 +145,9 @@ class _LoginScreenState extends State<LoginScreen> {
             Container(
               height: 60,
               decoration: BoxDecoration(
-                color: HuntColors.text,
+                color: HuntColors.hunter,
                 borderRadius: BorderRadius.circular(18),
-                boxShadow: [BoxShadow(color: Colors.white.withOpacity(0.18), blurRadius: 24)],
+                boxShadow: [BoxShadow(color: HuntColors.hunter.withOpacity(0.4), blurRadius: 24)],
               ),
               child: Material(
                 color: Colors.transparent,
@@ -157,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Center(
                     child: Text(busy ? 'PLEASE WAIT...' : (signup ? 'CREATE ACCOUNT' : 'LOG IN'),
                         style: const TextStyle(
-                            color: Color(0xFF05060A), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                            color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 3)),
                   ),
                 ),
               ),
