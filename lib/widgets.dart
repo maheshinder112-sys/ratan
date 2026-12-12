@@ -149,16 +149,16 @@ class PlanBadge extends StatelessWidget {
       margin: const EdgeInsets.only(left: 6),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: vip ? const Color(0xFF1A1014) : HuntColors.raised,
+        color: vip ? HuntColors.text : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: vip ? HuntColors.gold : HuntColors.line),
+        border: Border.all(color: HuntColors.text),
       ),
       child: Text(vip ? 'VIP' : 'PRO',
           style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               letterSpacing: 1,
-              color: vip ? HuntColors.gold : HuntColors.text)),
+              color: vip ? HuntColors.bg : HuntColors.text)),
     );
   }
 }

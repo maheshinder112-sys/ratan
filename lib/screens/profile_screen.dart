@@ -233,6 +233,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 18),
             if (tab == 0) ...[
+              _PlanCard(
+                plan: plan,
+                until: ((u['planUntil'] ?? 0) as num).toInt(),
+                onSupport: () async {
+                  final cfg = (await appConfigRef.get()).data() ?? {};
+                  final phone = ((cfg['supportPhone'] ?? '') as String).replaceAll(RegExp(r'[^0-9]'), '');
+                  if (phone.isEmpty) {
+                    if (context.mounted) toast(context, 'Support number not set yet');
+                    return;
+                  }
+                  await launchUrl(
+                      Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent('Hi! I am a HUNT VIP member ($name).')}'),
+                      mode: LaunchMode.externalApplication);
+                },
+              ),
+              const SizedBox(height: 20),
               Segmented(
                 labels: const ['Hunter', 'Hider'],
                 index: path,
@@ -298,8 +314,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                 ]),
               ),
-              const SizedBox(height: 12),
-              _PlanCard(plan: plan, until: ((u['planUntil'] ?? 0) as num).toInt()),
             ],
             if (tab == 1) ...[
               Text('${badges.where((b) => hasBadge(b, u)).length} of ${badges.length} unlocked',
@@ -632,110 +646,107 @@ Widget _row({
     );
 
 /// Premium plan card with a gradient and a moving shine.
-class _PlanCard extends StatefulWidget {
+class _PlanCard extends StatelessWidget {
   final Plan plan;
   final int until;
-  const _PlanCard({required this.plan, required this.until});
-  @override
-  State<_PlanCard> createState() => _PlanCardState();
-}
-
-class _PlanCardState extends State<_PlanCard> with SingleTickerProviderStateMixin {
-  late final AnimationController c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
-
-  @override
-  void dispose() {
-    c.dispose();
-    super.dispose();
-  }
+  final VoidCallback? onSupport;
+  const _PlanCard({required this.plan, required this.until, this.onSupport});
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.plan;
-    final colors = p == Plan.vip
-        ? const [Color(0xFF1A0A0E), Color(0xFF4A0A14), Color(0xFF18181B)]
-        : p == Plan.pro
-            ? const [Color(0xFF1A1D26), Color(0xFF2E3444), Color(0xFF12141C)]
-            : const [Color(0xFF1A0A0E), Color(0xFF4A0A14), Color(0xFF18181B)];
-    final edge = p == Plan.pro ? HuntColors.text : HuntColors.hunter;
-    final title = p == Plan.vip ? 'VIP MEMBER' : (p == Plan.pro ? 'PRO MEMBER' : 'GO PREMIUM');
-    final sub = p == Plan.free
-        ? 'Unlock all modes, bigger games and gold extras'
-        : (widget.until > 0
-            ? 'Active until ${DateTime.fromMillisecondsSinceEpoch(widget.until).day}/${DateTime.fromMillisecondsSinceEpoch(widget.until).month}/${DateTime.fromMillisecondsSinceEpoch(widget.until).year}'
-            : 'Active');
-    return GestureDetector(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
-      child: AnimatedBuilder(
-        animation: c,
-        builder: (_, child) => Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: edge, width: 1.6),
-            gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
-            boxShadow: [BoxShadow(color: edge.withOpacity(0.25), blurRadius: 24)],
-          ),
-          child: Stack(children: [
-            Positioned.fill(
-              child: FractionalTranslation(
-                translation: Offset(-1.2 + 2.4 * c.value, 0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                      Colors.white.withOpacity(0),
-                      Colors.white.withOpacity(0.10),
-                      Colors.white.withOpacity(0),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-            child!,
-          ]),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: edge.withOpacity(0.15),
-                border: Border.all(color: edge.withOpacity(0.6)),
-              ),
-              child: Icon(p == Plan.vip ? Icons.workspace_premium : (p == Plan.pro ? Icons.bolt : Icons.diamond_outlined),
-                  color: edge, size: 30),
-            ),
-            const SizedBox(width: 14),
+    void openPlans() =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+    final d = DateTime.fromMillisecondsSinceEpoch(until);
+    final validity = until > 0 ? 'Active until ${d.day}/${d.month}/${d.year}' : 'Active';
+
+    Widget perk(String t, {bool on = true}) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(on ? Icons.check : Icons.lock_outline,
+                size: 17, color: on ? HuntColors.text : HuntColors.muted),
+            const SizedBox(width: 12),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(title,
-                      maxLines: 1,
-                      style: TextStyle(color: edge, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 2)),
-                ),
-                const SizedBox(height: 4),
-                Text(sub, style: const TextStyle(color: Color(0xFFD8DCE6), fontSize: 13)),
-              ]),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: edge, borderRadius: BorderRadius.circular(12)),
-              child: Text(p == Plan.free ? 'UPGRADE' : 'VIEW',
-                  style: TextStyle(
-                      color: edge.computeLuminance() > 0.5 ? const Color(0xFF0E0E10) : Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
-                      letterSpacing: 1.5)),
-            ),
+                child: Text(t,
+                    style: TextStyle(fontSize: 14, color: on ? HuntColors.text : HuntColors.muted))),
           ]),
-        ),
-      ),
+        );
+
+    Widget head(String label, String sub, {bool filled = false}) => Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: filled ? HuntColors.text : Colors.transparent,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: HuntColors.text),
+            ),
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.5,
+                    color: filled ? HuntColors.bg : HuntColors.text)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 13))),
+        ]);
+
+    final List<Widget> body;
+    if (plan == Plan.vip) {
+      body = [
+        head('VIP', validity, filled: true),
+        const SizedBox(height: 18),
+        const Text('Your VIP perks', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        for (final t in vipPerks.skip(1)) perk(t),
+        perk('All PRO features included'),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton(onPressed: openPlans, child: const Text('Manage')),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: onSupport,
+              child: const Text('Support'),
+            ),
+          ),
+        ]),
+      ];
+    } else if (plan == Plan.pro) {
+      body = [
+        head('PRO', validity),
+        const SizedBox(height: 18),
+        const Text('Your PRO perks', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        for (final t in proPerks.take(6)) perk(t),
+        const SizedBox(height: 4),
+        const Text('Go VIP for', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+        const SizedBox(height: 10),
+        for (final t in vipPerks.skip(1).take(3)) perk(t, on: false),
+        const SizedBox(height: 6),
+        OutlinedButton(onPressed: openPlans, child: const Text('Upgrade to VIP')),
+      ];
+    } else {
+      body = [
+        head('FREE', 'Basic plan'),
+        const SizedBox(height: 18),
+        const Text('You have', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        for (final t in freePerks) perk(t),
+        const SizedBox(height: 4),
+        const Text('Unlock with PRO', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+        const SizedBox(height: 10),
+        for (final t in proPerks.take(4)) perk(t, on: false),
+        const SizedBox(height: 6),
+        ElevatedButton(onPressed: openPlans, child: const Text('See plans')),
+      ];
+    }
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: card(border: plan == Plan.free ? null : HuntColors.text.withOpacity(0.35)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
     );
   }
 }
