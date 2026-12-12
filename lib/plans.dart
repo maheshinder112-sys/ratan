@@ -32,6 +32,9 @@ Plan activePlan(Map<String, dynamic> user) {
 
 bool atLeast(Plan have, Plan need) => have.index >= need.index;
 
+/// Default UPI ID for payments (the admin can change it in the app).
+const defaultUpiId = '7717465541@fam';
+
 /// Default prices (rupees). The admin can change them in the app.
 const defaultPrices = {
   'pro_month': 49,

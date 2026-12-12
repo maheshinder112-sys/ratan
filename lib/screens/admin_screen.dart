@@ -198,7 +198,7 @@ class _SettingsState extends State<_Settings> {
     super.initState();
     appConfigRef.get().then((s) {
       final d = s.data() ?? {};
-      c['upiId']!.text = (d['upiId'] ?? '') as String;
+      c['upiId']!.text = ((d['upiId'] ?? '') as String).isEmpty ? defaultUpiId : d['upiId'] as String;
       c['upiName']!.text = (d['upiName'] ?? 'HUNT') as String;
       c['supportPhone']!.text = (d['supportPhone'] ?? '') as String;
       for (final k in defaultPrices.keys) {

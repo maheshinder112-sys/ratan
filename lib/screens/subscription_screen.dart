@@ -24,7 +24,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ((cfg[key] ?? defaultPrices[key] ?? 0) as num).toInt();
 
   Future<void> pay(Map<String, dynamic> cfg) async {
-    final upi = (cfg['upiId'] ?? '') as String;
+    final cfgUpi = (cfg['upiId'] ?? '') as String;
+    final upi = cfgUpi.isEmpty ? defaultUpiId : cfgUpi;
     final payee = (cfg['upiName'] ?? 'HUNT') as String;
     final key = '${tier}_${yearly ? 'year' : 'month'}';
     final amount = price(cfg, key);
