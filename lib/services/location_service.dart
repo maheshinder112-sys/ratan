@@ -32,6 +32,9 @@ class LocationService {
 
   Future<Position?> current() async {
     try {
+      last ??= await Geolocator.getLastKnownPosition();
+    } catch (_) {}
+    try {
       last = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
       ).timeout(const Duration(seconds: 15));
@@ -43,7 +46,7 @@ class LocationService {
     if (_sub != null) return;
     final settings = AndroidSettings(
       accuracy: LocationAccuracy.high,
-      distanceFilter: 5,
+      distanceFilter: 0,
       intervalDuration: const Duration(seconds: 10),
       foregroundNotificationConfig: const ForegroundNotificationConfig(
         notificationTitle: 'Hunt game in progress',

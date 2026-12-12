@@ -167,8 +167,16 @@ class _GameScreenState extends State<GameScreen> {
       }
     }
 
-    final pos = loc.last;
-    if (pos == null || sending) return;
+    if (sending) return;
+    var pos = loc.last;
+    if (pos == null || DateTime.now().difference(pos.timestamp).inSeconds > 40) {
+      sending = true;
+      try {
+        pos = await loc.current();
+      } catch (_) {}
+      sending = false;
+    }
+    if (pos == null) return;
     final active = !m.caught || m.isHunter;
     if (!active) return;
 
@@ -331,6 +339,42 @@ class HunterView extends StatefulWidget {
 
 class _HunterViewState extends State<HunterView> {
   final map = MapController();
+  final seenPing = <String, int>{};
+
+  void fitAll(List<Player> hiders) {
+    final pts = <LatLng>[
+      for (final h in hiders)
+        if (h.lat != null) LatLng(h.lat!, h.lng!),
+    ];
+    final me = LocationService.instance.last;
+    if (me != null) pts.add(LatLng(me.latitude, me.longitude));
+    if (pts.isEmpty) {
+      toast(context, 'No hider has pinged yet');
+      return;
+    }
+    if (pts.length == 1) {
+      map.move(pts.first, 16);
+      return;
+    }
+    map.fitCamera(CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.fromLTRB(60, 160, 60, 340)));
+  }
+
+  @override
+  void didUpdateWidget(covariant HunterView old) {
+    super.didUpdateWidget(old);
+    // When a hider sends a new ping, bring everyone into view.
+    var fresh = false;
+    for (final h in widget.players.where((p) => p.role == 'hider' && !p.caught && p.lat != null)) {
+      final prev = seenPing[h.uid];
+      if (prev == null || h.pingAt > prev) fresh = true;
+      seenPing[h.uid] = h.pingAt;
+    }
+    if (fresh) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) fitAll(widget.players.where((p) => p.role == 'hider' && !p.caught).toList());
+      });
+    }
+  }
 
   LatLng get startCenter {
     final g = widget.game;
@@ -389,7 +433,9 @@ class _HunterViewState extends State<HunterView> {
           options: MapOptions(initialCenter: startCenter, initialZoom: 15),
           children: [
             TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+              subdomains: const ['a', 'b', 'c', 'd'],
+              retinaMode: RetinaMode.isHighDensity(context),
               userAgentPackageName: 'com.learnandearn.hunt',
             ),
             CircleLayer(circles: [
@@ -398,8 +444,8 @@ class _HunterViewState extends State<HunterView> {
                   point: LatLng(g.centerLat!, g.centerLng!),
                   radius: g.zoneRadiusM(t),
                   useRadiusInMeter: true,
-                  color: HuntColors.hunter.withOpacity(0.04),
-                  borderColor: HuntColors.hunter.withOpacity(0.7),
+                  color: const Color(0xFF4FD6FF).withOpacity(0.06),
+                  borderColor: const Color(0xFF4FD6FF).withOpacity(0.8),
                   borderStrokeWidth: 2,
                 ),
               if (!frozen)
@@ -409,8 +455,8 @@ class _HunterViewState extends State<HunterView> {
                       point: LatLng(h.lat!, h.lng!),
                       radius: 60,
                       useRadiusInMeter: true,
-                      color: HuntColors.hider.withOpacity(0.15),
-                      borderColor: HuntColors.hider.withOpacity(0.6),
+                      color: const Color(0xFFFF4D6D).withOpacity(0.18),
+                      borderColor: const Color(0xFFFF4D6D).withOpacity(0.8),
                       borderStrokeWidth: 1,
                     ),
             ]),
@@ -424,7 +470,7 @@ class _HunterViewState extends State<HunterView> {
                       height: 60,
                       child: _Pin(
                           label: '${h.name} · ${agoText(h.pingAt)}',
-                          color: h.color != 0 ? Color(h.color) : HuntColors.hider),
+                          color: h.color != 0 ? Color(h.color) : const Color(0xFFFF4D6D)),
                     ),
               for (final p in hunters)
                 if (p.lat != null && p.uid != myUid)
@@ -432,24 +478,29 @@ class _HunterViewState extends State<HunterView> {
                     point: LatLng(p.lat!, p.lng!),
                     width: 120,
                     height: 60,
-                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : HuntColors.hunter),
+                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : const Color(0xFF4ADE9B)),
                   ),
               if (myPos != null)
                 Marker(
                   point: LatLng(myPos.latitude, myPos.longitude),
-                  width: 30,
-                  height: 30,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: HuntColors.hunter, width: 5),
+                  width: 64,
+                  height: 64,
+                  child: Center(
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF4FD6FF),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 4),
+                        boxShadow: [BoxShadow(color: const Color(0xFF4FD6FF).withOpacity(0.7), blurRadius: 18, spreadRadius: 6)],
+                      ),
                     ),
                   ),
                 ),
             ]),
             RichAttributionWidget(
-              attributions: [TextSourceAttribution('OpenStreetMap contributors')],
+              attributions: [TextSourceAttribution('OpenStreetMap contributors'), TextSourceAttribution('CARTO')],
             ),
           ],
         ),
@@ -487,8 +538,20 @@ class _HunterViewState extends State<HunterView> {
         ),
         Positioned(
           right: 16,
+          bottom: widget.spectator ? 176 : 306,
+          child: FloatingActionButton.small(
+            heroTag: 'fit',
+            tooltip: 'Show everyone',
+            backgroundColor: HuntColors.surface,
+            onPressed: () => fitAll(hiders),
+            child: const Icon(Icons.zoom_out_map, color: HuntColors.text),
+          ),
+        ),
+        Positioned(
+          right: 16,
           bottom: widget.spectator ? 120 : 250,
           child: FloatingActionButton.small(
+            heroTag: 'me',
             backgroundColor: HuntColors.surface,
             onPressed: () {
               final p = LocationService.instance.last;
@@ -517,6 +580,28 @@ class _HunterViewState extends State<HunterView> {
                   Text('$caughtCount caught',
                       style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
                 ]),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 34,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final h in hiders)
+                      GestureDetector(
+                        onTap: h.lat == null ? null : () => map.move(LatLng(h.lat!, h.lng!), 17),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF4D6D).withOpacity(h.lat == null ? 0.06 : 0.16),
+                            borderRadius: BorderRadius.circular(17),
+                            border: Border.all(color: const Color(0xFFFF4D6D).withOpacity(h.lat == null ? 0.3 : 0.8)),
+                          ),
+                          child: Text(h.lat == null ? '${h.name} · waiting for GPS' : '${h.name} · ${agoText(h.pingAt)}',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                  ]),
+                ),
                 if (!widget.spectator) ...[
                   const SizedBox(height: 14),
                   Row(children: [
@@ -685,6 +770,27 @@ class HiderView extends StatelessWidget {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
+          const SizedBox(height: 12),
+          Builder(builder: (_) {
+            final gps = LocationService.instance.last;
+            final ok = gps != null;
+            final c = ok ? const Color(0xFF4ADE9B) : HuntColors.danger;
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: card(color: c.withOpacity(0.08), border: c.withOpacity(0.6)),
+              child: Row(children: [
+                Icon(ok ? Icons.gps_fixed : Icons.gps_off, color: c, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      ok
+                          ? 'GPS OK · your last ping: ${agoText(me.pingAt)}'
+                          : 'Waiting for GPS... keep Location ON and HUNT open',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+            );
+          }),
           const SizedBox(height: 16),
           if (near != null && near < alertM)
             Container(
