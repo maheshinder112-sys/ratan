@@ -433,10 +433,9 @@ class _HunterViewState extends State<HunterView> {
           options: MapOptions(initialCenter: startCenter, initialZoom: 15),
           children: [
             TileLayer(
-              urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-              subdomains: const ['a', 'b', 'c', 'd'],
-              retinaMode: RetinaMode.isHighDensity(context),
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.learnandearn.hunt',
+              tileBuilder: darkModeTileBuilder,
             ),
             CircleLayer(circles: [
               if (g.centerLat != null)
@@ -500,7 +499,7 @@ class _HunterViewState extends State<HunterView> {
                 ),
             ]),
             RichAttributionWidget(
-              attributions: [TextSourceAttribution('OpenStreetMap contributors'), TextSourceAttribution('CARTO')],
+              attributions: [TextSourceAttribution('OpenStreetMap contributors')],
             ),
           ],
         ),
