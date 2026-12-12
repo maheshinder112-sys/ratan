@@ -175,6 +175,29 @@ class _HomeScreenState extends State<HomeScreen> {
     return _body(context);
   }
 
+  Future<void> joinDialog() async {
+    final code = await askText(context, 'Join a game', 'Game code');
+    if (code == null || code.trim().isEmpty) return;
+    codeCtrl.text = code;
+    await join();
+  }
+
+  Widget levelBox(String label, int xp) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: HuntColors.line),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(color: HuntColors.muted, fontSize: 14)),
+            const SizedBox(height: 4),
+            Text('Lv ${levelForXp(xp)}',
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500)),
+          ]),
+        ),
+      );
+
   Widget _body(BuildContext context) {
     return Scaffold(
       body: SafeArea(
@@ -184,121 +207,90 @@ class _HomeScreenState extends State<HomeScreen> {
             final u = snap.data?.data() ?? {};
             final name = (u['name'] ?? 'Player') as String;
             final hx = ((u['hunterXp'] ?? 0) as num).toInt();
+            final hdx = ((u['hiderXp'] ?? 0) as num).toInt();
             final current = u['currentGame'] as String?;
             myPlan = activePlan(u);
             if (snap.hasData) checkBadges(u);
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              children: [
+            final today = dayNumber(DateTime.now());
+            final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
+            final streak = last >= today - 1 ? ((u['streak'] ?? 0) as num).toInt() : 0;
+            final canClaim = snap.hasData && last != today;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Welcome back', style: TextStyle(color: HuntColors.muted)),
-                      Text(name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                  const Text('HUNT',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: 6)),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: canClaim && !claiming ? () => claimBonus(u) : null,
+                    child: Row(children: [
+                      if (canClaim)
+                        Container(
+                          margin: const EdgeInsets.only(right: 6),
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle),
+                        ),
+                      Text('$streak',
+                          style: const TextStyle(
+                              color: HuntColors.hunter, fontSize: 20, fontWeight: FontWeight.w500)),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.local_fire_department_outlined, color: HuntColors.hunter, size: 22),
                     ]),
-                  ),
-                  Builder(builder: (_) {
-                    final today = dayNumber(DateTime.now());
-                    final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
-                    final streak = last >= today - 1 ? ((u['streak'] ?? 0) as num).toInt() : 0;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: HuntColors.hunter.withOpacity(streak > 0 ? 0.16 : 0.06),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: HuntColors.hunter.withOpacity(streak > 0 ? 0.8 : 0.3)),
-                      ),
-                      child: Text('$streak 🔥',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                    );
-                  }),
-                  IconButton(
-                    tooltip: 'Leaderboard',
-                    onPressed: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => const LeaderboardScreen())),
-                    icon: const Icon(Icons.emoji_events, color: HuntColors.gold),
-                  ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(24),
-                    onTap: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                      decoration: BoxDecoration(
-                        color: HuntColors.surface,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: HuntColors.line),
-                      ),
-                      child: Row(children: [
-                        Avatar('L${levelForXp(hx)}', photo: u['photo'] as String?,
-                            color: HuntColors.hunter, bg: HuntColors.hunterSoft, size: 32),
-                        const SizedBox(width: 8),
-                        Text(hunterTitle(hx), style: const TextStyle(fontWeight: FontWeight.w600)),
-                      ]),
-                    ),
                   ),
                 ]),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: card(),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('Start a game',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 14),
-                    ElevatedButton.icon(
-                      onPressed: busy ? null : create,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Create new game'),
+                const SizedBox(height: 40),
+                Text('Hey ${name.split(' ').first}',
+                    style: const TextStyle(color: HuntColors.muted, fontSize: 16)),
+                const SizedBox(height: 4),
+                const Text('Ready to hunt?',
+                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600, height: 1.2)),
+                const SizedBox(height: 28),
+                Row(children: [
+                  levelBox('Hunter', hx),
+                  const SizedBox(width: 12),
+                  levelBox('Hider', hdx),
+                ]),
+                if (canClaim) ...[
+                  const SizedBox(height: 16),
+                  Center(
+                    child: TextButton(
+                      onPressed: claiming ? null : () => claimBonus(u),
+                      child: Text('Claim daily bonus  +${dailyReward(last == today - 1 ? ((u['streak'] ?? 0) as num).toInt() + 1 : 1)} XP',
+                          style: const TextStyle(color: HuntColors.muted)),
                     ),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(
-                        child: TextField(
-                          controller: codeCtrl,
-                          textCapitalization: TextCapitalization.characters,
-                          decoration: const InputDecoration(
-                              labelText: 'Game code', hintText: 'e.g. HX42K'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 90,
-                        height: 56,
-                        child: OutlinedButton(
-                            onPressed: busy ? null : join, child: const Text('Join')),
-                      ),
-                    ]),
-                  ]),
-                ),
-                const SizedBox(height: 14),
-                bonusCard(u),
-                if (current != null) ...[
-                  const SizedBox(height: 14),
-                  _CurrentGame(code: current, onOpen: () => openLobby(current)),
-                ],
-                const SizedBox(height: 20),
-                const Text('GAME MODES',
-                    style: TextStyle(
-                        color: HuntColors.muted, fontWeight: FontWeight.w600, letterSpacing: 1)),
-                const SizedBox(height: 10),
-                for (final m in gameModes)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: card(),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                      const SizedBox(height: 4),
-                      Text(m.info, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
-                    ]),
                   ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => FirebaseAuth.instance.signOut(),
-                  child: const Text('Log out'),
+                ],
+                const Spacer(),
+                if (current != null) ...[
+                  _CurrentGame(code: current, onOpen: () => openLobby(current)),
+                  const SizedBox(height: 12),
+                ],
+                SizedBox(
+                  height: 58,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+                    ),
+                    onPressed: busy ? null : create,
+                    child: Text(busy ? 'Please wait...' : 'Create game'),
+                  ),
                 ),
-              ],
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 58,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400),
+                    ),
+                    onPressed: busy ? null : joinDialog,
+                    child: const Text('Join with code'),
+                  ),
+                ),
+              ]),
             );
           },
         ),
@@ -323,12 +315,12 @@ class _CurrentGame extends StatelessWidget {
         final live = g.status == 'running';
         return Container(
           padding: const EdgeInsets.all(14),
-          decoration: card(color: const Color(0xFF1A1D26), border: const Color(0xFF3A404C)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: HuntColors.line)),
           child: Row(children: [
             Container(
                 width: 10,
                 height: 10,
-                decoration: const BoxDecoration(color: HuntColors.hider, shape: BoxShape.circle)),
+                decoration: const BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle)),
             const SizedBox(width: 12),
             Expanded(
               child: Text('Game $code · ${live ? 'live now' : 'lobby'}',

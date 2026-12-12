@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -554,6 +555,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: 'Terms, Refunds & Privacy',
               sub: 'How HUNT keeps you safe',
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen())),
+            ),
+            _row(
+              icon: Icons.logout,
+              color: HuntColors.muted,
+              title: 'Log out',
+              sub: 'Sign out of this phone',
+              onTap: () async {
+                if (await confirm(context, 'Log out?', 'You can log back in anytime.')) {
+                  await FirebaseAuth.instance.signOut();
+                  if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+                }
+              },
             ),
             const SizedBox(height: 20),
           ]);
