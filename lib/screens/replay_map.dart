@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../prefs.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 
@@ -49,7 +50,7 @@ class ReplayMap extends StatelessWidget {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.learnandearn.hunt',
-                tileBuilder: darkModeTileBuilder,
+                tileBuilder: mapTileBuilder,
               ),
               PolylineLayer(polylines: [
                 for (final e in paths.entries)

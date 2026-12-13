@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../levels.dart';
 import '../plans.dart';
+import '../seasons.dart';
 
 final _db = FirebaseFirestore.instance;
 
@@ -34,11 +35,8 @@ String weekKey([DateTime? d]) {
   return '${monday.year}w$w';
 }
 
-/// Season id like 2026m12 (one season per month).
-String seasonKey([DateTime? d]) {
-  final n = d ?? DateTime.now();
-  return '${n.year}m${n.month}';
-}
+/// Leaderboard season = the current festival season (see seasons.dart).
+String seasonKey([DateTime? d]) => seasonPassId(d);
 
 /// Fields that add XP to this month's season score.
 Map<String, dynamic> seasonXp(int xp) => {'s_${seasonKey()}': FieldValue.increment(xp)};

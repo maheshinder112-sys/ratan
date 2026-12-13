@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../prefs.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
@@ -53,7 +54,7 @@ class _ZonePickerScreenState extends State<ZonePickerScreen> {
                   TileLayer(
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.learnandearn.hunt',
-                    tileBuilder: darkModeTileBuilder,
+                    tileBuilder: mapTileBuilder,
                   ),
                   CircleLayer(circles: [
                     CircleMarker(

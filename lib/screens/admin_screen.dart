@@ -106,7 +106,15 @@ class _PaymentTile extends StatelessWidget {
             Expanded(
               child: ElevatedButton(
                 onPressed: () async {
-                  await grantPlan(p['uid'], p['plan'], _days(p['period'] ?? 'month'));
+                  if (p['until'] != null) {
+                    await userRef(p['uid']).set({
+                      'plan': 'vip',
+                      'planUntil': p['until'],
+                      if (p['passId'] != null) 'pass_${p['passId']}': true,
+                    }, SetOptions(merge: true));
+                  } else {
+                    await grantPlan(p['uid'], p['plan'], _days(p['period'] ?? 'month'));
+                  }
                   await ref.update({'status': 'approved', 'decidedMs': nowMs()});
                   if (context.mounted) toast(context, 'Plan activated for ${p['name']}');
                 },
@@ -224,14 +232,11 @@ class _SettingsState extends State<_Settings> {
       const SizedBox(height: 12),
       field('upiId', 'Your UPI ID (e.g. name@okaxis)'),
       field('upiName', 'Name shown in UPI apps'),
-      field('supportPhone', 'WhatsApp number for VIP support (e.g. 9198xxxxxxxx)', number: true),
+      field('supportPhone', 'WhatsApp support number (e.g. 9198xxxxxxxx)', number: true),
       const SizedBox(height: 8),
       const Text('Prices (₹)', style: TextStyle(fontWeight: FontWeight.w700)),
       const SizedBox(height: 12),
-      field('pro_month', 'PRO monthly', number: true),
-      field('pro_year', 'PRO yearly', number: true),
-      field('vip_month', 'VIP monthly', number: true),
-      field('vip_year', 'VIP yearly', number: true),
+      field('pass', 'HUNT Pass (one season)', number: true),
       ElevatedButton(onPressed: save, child: const Text('Save settings')),
     ]);
   }
@@ -323,10 +328,10 @@ class _GodMode extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 16),
-          btn(Icons.workspace_premium, HuntColors.gold, me ? 'Give me VIP forever' : 'Give VIP forever', 'All premium features, never expires',
+          btn(Icons.workspace_premium, HuntColors.gold, me ? 'Give me the Pass forever' : 'Give Pass forever', 'All premium features, never expires',
               () async {
             await grantPlan(id, 'vip', 36500);
-            if (context.mounted) toast(context, me ? 'You are VIP forever' : '${u['name']} is VIP forever');
+            if (context.mounted) toast(context, me ? 'You have the Pass forever' : '${u['name']} has the Pass forever');
           }),
           btn(Icons.gps_fixed, const Color(0xFFF2F2F2), me ? 'Set my Hunter level' : 'Set Hunter level', 'Jump to any level 1 - 100',
               () => setLevel(context, 'hunterXp', 'Hunter')),

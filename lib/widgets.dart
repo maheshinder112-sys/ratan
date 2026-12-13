@@ -153,7 +153,7 @@ class PlanBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: HuntColors.text),
       ),
-      child: Text(vip ? 'VIP' : 'PRO',
+      child: Text(vip ? 'PASS' : 'PRO',
           style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w800,

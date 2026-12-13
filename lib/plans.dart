@@ -19,7 +19,7 @@ enum Plan { free, pro, vip }
 Plan planFromString(String? s) =>
     s == 'vip' ? Plan.vip : (s == 'pro' ? Plan.pro : Plan.free);
 
-String planLabel(Plan p) => p == Plan.vip ? 'VIP' : (p == Plan.pro ? 'PRO' : 'FREE');
+String planLabel(Plan p) => p == Plan.vip ? 'PASS' : (p == Plan.pro ? 'PRO' : 'FREE');
 
 /// The plan a user has right now (expired plans count as Free).
 Plan activePlan(Map<String, dynamic> user) {
@@ -37,10 +37,7 @@ const defaultUpiId = '7717465541@fam';
 
 /// Default prices (rupees). The admin can change them in the app.
 const defaultPrices = {
-  'pro_month': 49,
-  'pro_year': 399,
-  'vip_month': 99,
-  'vip_year': 799,
+  'pass': 79,
 };
 
 const proPerks = [

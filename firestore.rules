@@ -15,7 +15,7 @@ service cloud.firestore {
                     && !request.resource.data.keys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode']);
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode']));
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
 
       match /history/{h} {
         allow read, write: if signedIn() && request.auth.uid == uid;

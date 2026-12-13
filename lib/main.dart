@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_config.dart';
+import 'prefs.dart';
 import 'screens/main_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   } else {
     error = 'Firebase setup is pending (lib/firebase_config.dart).';
   }
+  await Prefs.load();
   runApp(HuntApp(error: error));
 }
 

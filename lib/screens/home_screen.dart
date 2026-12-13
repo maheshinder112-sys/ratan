@@ -10,7 +10,10 @@ import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'demo_screen.dart';
 import 'how_it_works.dart';
+import 'main_shell.dart';
+import '../seasons.dart';
 import 'leaderboard_screen.dart';
 import 'lobby_screen.dart';
 import 'profile_screen.dart';
@@ -207,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: IntrinsicHeight(
               child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 104),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Avatar(name.isEmpty ? 'P' : name[0].toUpperCase(),
@@ -236,17 +239,41 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ]),
-                const SizedBox(height: 36),
+                const SizedBox(height: 28),
                 const Text('Find them.',
                     style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.1)),
                 const Text('Or stay hidden.',
                     style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.1, color: Color(0xFF6E7078))),
                 const Spacer(flex: 2),
-                const Center(child: _Radar()),
-                const SizedBox(height: 26),
+                GestureDetector(
+                  onTap: () => shellTab.value = 2,
+                  child: SeasonArt(
+                    season: currentSeason,
+                    height: 130,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('FESTIVAL SEASON',
+                                style: TextStyle(
+                                    color: currentSeason.a, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w600)),
+                            const Spacer(),
+                            Text(currentSeason.name,
+                                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+                            Text('Ends in ${countdown(seasonEnd().difference(DateTime.now()))}',
+                                style: const TextStyle(color: Color(0xFFDADADA), fontSize: 12)),
+                          ]),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Center(
-                  child: Text('Hunter ${levelForXp(hx)}  ·  Hider ${levelForXp(hdx)}',
-                      style: const TextStyle(color: HuntColors.muted, fontSize: 14)),
+                  child: Text('Hunter Lv ${levelForXp(hx)}  ·  Hider Lv ${levelForXp(hdx)}',
+                      style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
                 ),
                 const Spacer(flex: 3),
                 _Invites(onJoin: (code) async {
@@ -290,13 +317,23 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                Center(
-                  child: TextButton(
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  TextButton(
                     onPressed: () =>
                         Navigator.push(context, MaterialPageRoute(builder: (_) => const HowItWorksScreen())),
                     child: const Text('How it works', style: TextStyle(color: HuntColors.muted)),
                   ),
-                ),
+                  const Text('·', style: TextStyle(color: HuntColors.muted)),
+                  TextButton(
+                    onPressed: () async {
+                      final r = await Navigator.push<String>(
+                          context, MaterialPageRoute(builder: (_) => const DemoScreen()));
+                      if (r == 'host') create();
+                      if (r == 'join') joinDialog();
+                    },
+                    child: const Text('Try a demo', style: TextStyle(color: HuntColors.muted)),
+                  ),
+                ]),
               ]),
             )))));
           },

@@ -9,9 +9,11 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../prefs.dart';
 import '../fx.dart';
 import '../levels.dart';
 import '../plans.dart';
+import '../seasons.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../services/notify.dart';
@@ -185,11 +187,11 @@ class _GameScreenState extends State<GameScreen> {
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final e in freeEmotes)
                 ActionChip(label: Text(e), onPressed: () => Navigator.pop(ctx, e)),
-              for (final e in vipEmotes)
+              for (final e in [...currentSeason.emotes, ...vipEmotes])
                 ActionChip(
                   avatar: Icon(vip ? Icons.star : Icons.lock, size: 16, color: HuntColors.gold),
                   label: Text(e, style: TextStyle(color: vip ? HuntColors.gold : HuntColors.muted)),
-                  onPressed: vip ? () => Navigator.pop(ctx, e) : () => toast(ctx, 'VIP emote'),
+                  onPressed: vip ? () => Navigator.pop(ctx, e) : () => toast(ctx, 'HUNT Pass emote'),
                 ),
             ]),
           ]),
@@ -636,7 +638,7 @@ class _HunterViewState extends State<HunterView> {
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.learnandearn.hunt',
-              tileBuilder: darkModeTileBuilder,
+              tileBuilder: mapTileBuilder,
             ),
             CircleLayer(circles: [
               if (g.centerLat != null && g.hasZone)
@@ -803,7 +805,7 @@ class _HunterViewState extends State<HunterView> {
                     }
                   }
                   if (best == null) return const SizedBox.shrink();
-                  final dist = bestD >= 1000 ? '${(bestD / 1000).toStringAsFixed(1)} km' : '${bestD.round()} m';
+                  final dist = distText(bestD);
                   return Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Row(children: [
@@ -1039,7 +1041,7 @@ class HiderView extends StatelessWidget {
                 const Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text('A hunter is within ${near.round()} m. Move now!',
+                  child: Text('A hunter is within ${distText(near)}. Move now!',
                       style: const TextStyle(fontSize: 14)),
                 ),
               ]),
@@ -1178,7 +1180,7 @@ class _HiderMap extends StatelessWidget {
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.learnandearn.hunt',
-              tileBuilder: darkModeTileBuilder,
+              tileBuilder: mapTileBuilder,
             ),
             if (game.hasZone && game.centerLat != null)
               CircleLayer(circles: [
