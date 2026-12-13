@@ -6,7 +6,12 @@ import 'firebase_config.dart';
 import 'prefs.dart';
 import 'screens/main_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/demo_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/setup_screen.dart';
+import 'services/game_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/splash_screen.dart';
 import 'theme.dart';
 
@@ -61,7 +66,12 @@ class _StartGateState extends State<StartGate> {
   @override
   Widget build(BuildContext context) {
     if (seen == null) return const Scaffold(backgroundColor: HuntColors.bg);
-    if (seen == false) return OnboardingScreen(onDone: () => setState(() => seen = true));
+    if (seen == false) {
+      return DemoScreen(onDone: () async {
+        (await SharedPreferences.getInstance()).setBool('onboarded', true);
+        if (mounted) setState(() => seen = true);
+      });
+    }
     return const AuthGate();
   }
 }
@@ -77,7 +87,23 @@ class AuthGate extends StatelessWidget {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        return snap.data == null ? const LoginScreen() : const MainShell();
+        if (snap.data == null) return const LoginScreen();
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: userRef(snap.data!.uid).snapshots(),
+          builder: (context, us) {
+            final u = us.data?.data();
+            if (us.hasData && us.data!.exists == false) {
+              final au = snap.data!;
+              GameService.ensureUser(au.displayName ?? (au.email ?? 'Player').split('@').first);
+            }
+            if (u == null) {
+              // New account: the login screen creates the profile in a moment.
+              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+            if (u['birthYear'] == null || u['safeAgreed'] != true) return SetupScreen(user: u);
+            return const MainShell();
+          },
+        );
       },
     );
   }

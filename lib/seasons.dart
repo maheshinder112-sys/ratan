@@ -109,11 +109,14 @@ class _SeasonArtState extends State<SeasonArt> with SingleTickerProviderStateMix
         child: Stack(fit: StackFit.expand, children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0.7, -0.6),
-                radius: 1.3,
-                colors: [s.a.withOpacity(0.55), s.b.withOpacity(0.18), const Color(0xFF0E0E10)],
-                stops: const [0, 0.45, 1],
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(const Color(0xFF15151A), s.a, 0.28)!,
+                  const Color(0xFF15151A),
+                  Color.lerp(const Color(0xFF15151A), s.b, 0.22)!,
+                ],
               ),
             ),
           ),

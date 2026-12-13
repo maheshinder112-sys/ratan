@@ -4,7 +4,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../achievements.dart';
 import '../levels.dart';
 import '../plans.dart';
 import '../seasons.dart';
@@ -138,61 +137,125 @@ class _ProfileScreenState extends State<ProfileScreen> {
             final hdx = ((u['hiderXp'] ?? 0) as num).toInt();
             final best = ((u['bestStreak'] ?? 0) as num).toInt();
             final code = (u['friendCode'] ?? friendCodeFor(myUid)) as String;
-            final got = badges.where((b) => hasBadge(b, u)).length;
             final s = currentSeason;
 
-            return ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 120), children: [
+            Widget levelRow(String role, int xp, IconData icon) {
+              final lv = levelForXp(xp);
+              final lo = xpForLevel(lv), hi = xpForLevel(lv + 1);
+              final f = ((xp - lo) / (hi - lo)).clamp(0.0, 1.0).toDouble();
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(children: [
+                  Icon(icon, size: 20, color: HuntColors.muted),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Text('$role · Lv $lv', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        const SizedBox(width: 8),
+                        Text(role == 'Hunter' ? hunterTitle(xp) : hiderTitle(xp),
+                            style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                        const Spacer(),
+                        Text('$xp / $hi XP', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                      ]),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: f,
+                          minHeight: 5,
+                          color: HuntColors.text,
+                          backgroundColor: HuntColors.raised,
+                        ),
+                      ),
+                    ]),
+                  ),
+                ]),
+              );
+            }
+
+            Widget tile(String v, String l) => Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+                    decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(18)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(v, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(l, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                    ]),
+                  ),
+                );
+
+            return ListView(padding: const EdgeInsets.fromLTRB(20, 10, 20, 120), children: [
               Row(children: [
-                const Text('Profile', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+                const Text('Profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Settings',
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-                  icon: const Icon(Icons.tune),
+                  icon: const Icon(Icons.settings_outlined),
                 ),
               ]),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
-                decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(24)),
-                child: Column(children: [
-                  Row(children: [
-                    GestureDetector(
-                      onTap: () => pickPhoto(plan),
+              const SizedBox(height: 18),
+              Center(
+                child: GestureDetector(
+                  onTap: () => pickPhoto(plan),
+                  child: Stack(children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: plan == Plan.vip ? s.a : HuntColors.line, width: 2),
+                      ),
                       child: Avatar(Player({'name': name}).initials,
-                          color: HuntColors.text, bg: HuntColors.raised, size: 72, photo: u['photo'] as String?),
+                          color: HuntColors.text, bg: HuntColors.raised, size: 92, photo: u['photo'] as String?),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Flexible(
-                            child: Text(name,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                          ),
-                          PlanBadge(plan.name),
-                        ]),
-                        const SizedBox(height: 2),
-                        Text('#$code', style: const TextStyle(color: HuntColors.muted, letterSpacing: 1)),
-                      ]),
+                    Positioned(
+                      right: 2,
+                      bottom: 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: HuntColors.text,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: HuntColors.bg, width: 2),
+                        ),
+                        child: const Icon(Icons.edit, size: 14, color: HuntColors.bg),
+                      ),
                     ),
                   ]),
-                  const SizedBox(height: 10),
-                  const Divider(color: HuntColors.line, height: 1),
-                  Row(children: [statCell('$games', 'GAMES'), statCell('$catches', 'CATCHES')]),
-                  const Divider(color: HuntColors.line, height: 1),
-                  Row(children: [
-                    statCell('$survived', 'ESCAPES'),
-                    statCell(games == 0 ? '-' : '${(survived * 100 / games).round()}%', 'ESCAPE RATE'),
-                  ]),
-                  const Divider(color: HuntColors.line, height: 1),
-                  Row(children: [
-                    statCell('Lv ${levelForXp(hx)}', hunterTitle(hx).toUpperCase()),
-                    statCell('Lv ${levelForXp(hdx)}', hiderTitle(hdx).toUpperCase()),
-                  ]),
-                  const Divider(color: HuntColors.line, height: 1),
-                  Row(children: [statCell('$best', 'BEST STREAK'), statCell('$got', 'BADGES')]),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Flexible(
+                  child: Text(name,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                ),
+                PlanBadge(plan.name),
+              ]),
+              const SizedBox(height: 4),
+              Center(
+                child: Text('#$code  ·  best streak $best',
+                    style: const TextStyle(color: HuntColors.muted, letterSpacing: 0.5)),
+              ),
+              const SizedBox(height: 22),
+              Row(children: [
+                tile('$games', 'Games'),
+                const SizedBox(width: 10),
+                tile('$catches', 'Catches'),
+                const SizedBox(width: 10),
+                tile('$survived', 'Escapes'),
+              ]),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(18)),
+                child: Column(children: [
+                  levelRow('Hunter', hx, Icons.gps_fixed),
+                  const Divider(height: 1, color: HuntColors.line),
+                  levelRow('Hider', hdx, Icons.visibility_off_outlined),
                 ]),
               ),
               const SizedBox(height: 16),
@@ -200,65 +263,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () => shellTab.value = 2,
                 child: SeasonArt(
                   season: s,
-                  height: 96,
+                  height: 92,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     child: Row(children: [
+                      Icon(s.icon, color: s.a),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(plan == Plan.vip ? 'Your Pass' : 'HUNT Pass',
+                              Text(plan == Plan.vip ? 'Your Pass is on' : 'HUNT Pass',
                                   style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w600)),
-                              Text(s.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                              Text(s.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                             ]),
                       ),
                       const Icon(Icons.chevron_right),
                     ]),
                   ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Row(children: [
-                const Text('Badges', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                const Spacer(),
-                Text('$got of ${badges.length}', style: const TextStyle(color: HuntColors.muted)),
-              ]),
-              const SizedBox(height: 10),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 0.95,
-                children: [
-                  for (final b in badges)
-                    Builder(builder: (_) {
-                      final on = hasBadge(b, u);
-                      return GestureDetector(
-                        onTap: () => toast(context, '${b.name}: ${b.how}'),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: HuntColors.surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: on ? HuntColors.text.withOpacity(0.5) : Colors.transparent),
-                          ),
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Icon(on ? b.icon : Icons.lock_outline,
-                                size: 28, color: on ? HuntColors.text : const Color(0xFF4A4A50)),
-                            const SizedBox(height: 8),
-                            Text(b.name,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                style: TextStyle(fontSize: 11, color: on ? HuntColors.text : HuntColors.muted)),
-                          ]),
-                        ),
-                      );
-                    }),
-                ],
               ),
               const SizedBox(height: 24),
               const Text('Recent games', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),

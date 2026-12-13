@@ -12,7 +12,9 @@ import '../theme.dart';
 /// A pretend round on a real map with made-up players. Nothing is shared.
 /// Returns 'host' or 'join' if the player taps one of the end buttons.
 class DemoScreen extends StatefulWidget {
-  const DemoScreen({super.key});
+  /// First-run mode: ends with "Continue" instead of Host / Join.
+  final VoidCallback? onDone;
+  const DemoScreen({super.key, this.onDone});
   @override
   State<DemoScreen> createState() => _DemoScreenState();
 }
@@ -28,11 +30,10 @@ class _Bot {
 }
 
 const _cards = [
+  ('WELCOME TO HUNT', 'Hide and seek, for real.', 'Real streets, real friends, and your phone keeps score. Here is a 30-second round.'),
   ('HEAD START', 'Hiders move first.', 'Hunters wait at the start while hiders get a few minutes to disappear.'),
   ('THE ZONE', 'Stay inside the circle.', 'The host picks the play area before the round. Everyone plays inside it.'),
-  ('HIDDEN', 'Hunters see nobody...', 'Between pings the hiders are invisible on the hunters\' map.'),
-  ('PING', '...until the ping.', 'Every couple of minutes the hunters get every hider\'s spot.'),
-  ('OLD NEWS', 'A ping is already old.', 'Hiders keep moving, so hunters end up chasing an empty corner.'),
+  ('PING', 'Invisible, until the ping.', 'Hunters see nobody, then every couple of minutes they get each hider\'s last spot.'),
   ('SQUEEZE', 'The circle shrinks.', 'Stay out of the zone for 30 seconds and hunters can see you live.'),
   ('TAG', 'Catch them for real.', 'Hunters tag in person. Hiders still free when time runs out win.'),
 ];
@@ -65,7 +66,7 @@ class _DemoScreenState extends State<DemoScreen> {
       for (final b in bots) {
         b.pos = Offset.lerp(b.pos, b.target, 0.06)!;
       }
-      if (step >= 1 && step < 7 && clock > 0) clock -= 1;
+      if (step >= 2 && step < _cards.length && clock > 0) clock -= 1;
       if (mounted) setState(() {});
     });
   }
@@ -78,26 +79,27 @@ class _DemoScreenState extends State<DemoScreen> {
 
   void apply() {
     switch (step) {
-      case 0:
+      case 1:
         bots[1].target = const Offset(-150, 90);
         bots[2].target = const Offset(170, 60);
         bots[3].target = const Offset(-60, -170);
         me.target = const Offset(120, -130);
       case 3:
         for (final h in hiders) {
-          h.pinged = h.pos;
+          h.pinged = h.target;
         }
+        Future.delayed(const Duration(milliseconds: 1800), () {
+          if (!mounted || step != 3) return;
+          bots[1].target = const Offset(-190, -40);
+          bots[3].target = const Offset(60, -200);
+          me.target = const Offset(200, -60);
+          bots[4].target = (bots[1].pinged ?? Offset.zero) * 0.95;
+          bots[5].target = (bots[2].pinged ?? Offset.zero) * 0.95;
+        });
       case 4:
-        bots[1].target = const Offset(-190, -40);
-        bots[2].target = const Offset(110, 190);
-        bots[3].target = const Offset(60, -200);
-        me.target = const Offset(200, -60);
-        bots[4].target = (bots[1].pinged ?? Offset.zero) * 0.95;
-        bots[5].target = (bots[2].pinged ?? Offset.zero) * 0.95;
-      case 5:
         radius = 170;
         bots[2].target = const Offset(150, 150);
-      case 6:
+      case 5:
         bots[4].target = bots[3].pos;
         Future.delayed(const Duration(milliseconds: 1600), () {
           if (mounted) setState(() => bots[3].tagged = true);
@@ -140,19 +142,19 @@ class _DemoScreenState extends State<DemoScreen> {
   @override
   Widget build(BuildContext context) {
     final done = step >= _cards.length;
-    final hunterView = step >= 2 && !done;
-    final showHiders = !hunterView || step == 3 || step == 6;
-    final out = step >= 5 && (bots[2].pos.distance > radius);
+    final hunterView = step >= 3 && !done;
+    final showHiders = !hunterView || step == 5;
+    final out = step >= 4 && (bots[2].pos.distance > radius);
     final nextPing = step >= 3 ? 120 - (DateTime.now().second * 2 % 120) : 0;
 
     final markers = <Marker>[
       for (final b in bots.where((b) => b.hunter))
         Marker(point: at(b.pos), width: 110, height: 24, alignment: Alignment.centerRight,
             child: pin(b.name, HuntColors.hunter)),
-      if (step >= 4)
+      if (step >= 3)
         for (final h in hiders.where((h) => h.pinged != null && h != me))
           Marker(point: at(h.pinged!), width: 140, height: 24, alignment: Alignment.centerRight,
-              child: pin('${h.name} · 1 min ago', HuntColors.muted, hollow: true)),
+              child: pin('${h.name} · pinged', HuntColors.hider, hollow: true)),
       for (final h in hiders)
         if (h == me || showHiders || (out && h == bots[2]))
           Marker(
@@ -178,7 +180,7 @@ class _DemoScreenState extends State<DemoScreen> {
               userAgentPackageName: 'com.learnandearn.hunt',
               tileBuilder: mapTileBuilder,
             ),
-            if (step >= 1)
+            if (step >= 2)
               CircleLayer(circles: [
                 CircleMarker(
                   point: centre,
@@ -205,7 +207,9 @@ class _DemoScreenState extends State<DemoScreen> {
                       color: i < step ? HuntColors.text : HuntColors.text.withOpacity(0.2),
                     ),
                   ),
-                TextButton(onPressed: () => Navigator.pop(context), child: Text(done ? 'Close' : 'Skip')),
+                TextButton(
+                    onPressed: () => widget.onDone != null ? widget.onDone!() : Navigator.pop(context),
+                    child: Text(done ? 'Close' : 'Skip')),
               ]),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -213,9 +217,9 @@ class _DemoScreenState extends State<DemoScreen> {
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(step == 0 ? 'Head start' : 'Time left',
+                      Text(step <= 1 ? 'Head start' : 'Time left',
                           style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
-                      Text(step == 0 ? '3:00' : '${clock ~/ 60}:${(clock % 60).toString().padLeft(2, '0')}',
+                      Text(step <= 1 ? '3:00' : '${clock ~/ 60}:${(clock % 60).toString().padLeft(2, '0')}',
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                     ]),
                   ),
@@ -252,7 +256,33 @@ class _DemoScreenState extends State<DemoScreen> {
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(color: HuntColors.line),
                 ),
-                child: done
+                child: done && widget.onDone != null
+                    ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('THAT\'S IT',
+                            style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2)),
+                        const SizedBox(height: 6),
+                        const Text('You know the game.', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 6),
+                        const Text('Sign in, set up your profile and you are ready for the first round.',
+                            style: TextStyle(color: HuntColors.muted)),
+                        const SizedBox(height: 16),
+                        ElevatedButton(onPressed: widget.onDone, child: const Text('Continue')),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              step = 0;
+                              radius = 260;
+                              clock = 30 * 60;
+                              for (final b in bots) {
+                                b.pinged = null;
+                                b.tagged = false;
+                              }
+                            });
+                          },
+                          child: const Text('Watch again', style: TextStyle(color: HuntColors.muted)),
+                        ),
+                      ])
+                    : done
                     ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         const Text('YOUR MOVE',
                             style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2)),

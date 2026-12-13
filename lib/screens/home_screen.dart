@@ -200,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final hdx = ((u['hiderXp'] ?? 0) as num).toInt();
             final current = u['currentGame'] as String?;
             myPlan = activePlan(u);
-            if (snap.hasData) checkBadges(u);
+
             final today = dayNumber(DateTime.now());
             final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
             final streak = last >= today - 1 ? ((u['streak'] ?? 0) as num).toInt() : 0;
