@@ -15,7 +15,11 @@ import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'chat_sheet.dart';
+import 'qr_scan_screen.dart';
 import 'result_screen.dart';
+import 'safety.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class GameScreen extends StatefulWidget {
   final String code;
@@ -43,6 +47,10 @@ class _GameScreenState extends State<GameScreen> {
   int lastShake = 0;
   bool emoteOpen = false;
   int countdownEnd = 0;
+  int lastLive = 0;
+  int lastDanger = 0;
+  int sosSeen = 0;
+  bool outside = false;
 
   Player? get me {
     for (final p in players) {
@@ -76,6 +84,15 @@ class _GameScreenState extends State<GameScreen> {
       }
       prevRadar = g.radarAt;
       prevFreeze = g.freezeUntil;
+      final sos = d['sos'];
+      if (sos is Map && sos['uid'] != myUid) {
+        final ms = ((sos['ms'] ?? 0) as num).toInt();
+        if (ms > sosSeen && nowMs() - ms < 600000) {
+          sosSeen = ms;
+          HapticFeedback.heavyImpact();
+          showSosAlert(context, sos);
+        }
+      }
     });
     _pSub = playersRef(widget.code).snapshots().listen((s) {
       setState(() => players = s.docs.map((d) => Player(d.data())).toList());
@@ -184,6 +201,50 @@ class _GameScreenState extends State<GameScreen> {
     final active = !m.caught || m.isHunter;
     if (!active) return;
 
+    // Live position for teammates (and for hunters if I leave the zone).
+    if (t - lastLive > 10000) {
+      lastLive = t;
+      GameService.sendLive(widget.code, pos.latitude, pos.longitude).catchError((_) {});
+    }
+
+    // Play-area check.
+    if (g.hasZone && g.centerLat != null && g.startedAt > 0) {
+      final dist = Geolocator.distanceBetween(pos.latitude, pos.longitude, g.centerLat!, g.centerLng!);
+      final out = dist > g.zoneRadiusM(t);
+      if (out && !outside) {
+        outside = true;
+        HapticFeedback.heavyImpact();
+        GameService.setOutside(widget.code, t).catchError((_) {});
+        if (mounted) {
+          showFx(context, 'OUT OF ZONE',
+              icon: Icons.wrong_location_outlined,
+              color: HuntColors.danger,
+              sub: m.isHunter ? 'Go back inside the play area' : 'Go back! In 30 s hunters can see you live');
+        }
+      } else if (!out && outside) {
+        outside = false;
+        GameService.setOutside(widget.code, 0).catchError((_) {});
+        if (mounted) toast(context, 'Back inside the zone');
+      }
+    }
+
+    // Danger alert: a hunter is very close to me.
+    if (!m.isHunter && !m.caught && t - lastDanger > 20000) {
+      for (final h in players.where((x) => x.isHunter && x.liveLat != null && t - x.liveAt < 60000)) {
+        final dd = Geolocator.distanceBetween(pos.latitude, pos.longitude, h.liveLat!, h.liveLng!);
+        if (dd < 50) {
+          lastDanger = t;
+          HapticFeedback.heavyImpact();
+          Future.delayed(const Duration(milliseconds: 300), HapticFeedback.heavyImpact);
+          if (mounted) {
+            showFx(context, 'DANGER',
+                icon: Icons.warning_amber_rounded, color: HuntColors.danger, sub: 'A hunter is within 50 m');
+          }
+          break;
+        }
+      }
+    }
+
     final slot = g.slotAt(t);
     final radarNow = !m.isHunter && g.radarAt > lastRadarHandled && t >= g.firstPingAt;
     if ((slot >= 0 && slot > lastSlotSent) || radarNow) {
@@ -269,14 +330,46 @@ class _GameScreenState extends State<GameScreen> {
         Positioned(
           right: 16,
           top: MediaQuery.of(context).padding.top + 124,
-          child: FloatingActionButton.small(
-            heroTag: 'emote',
-            tooltip: 'Emotes',
-            backgroundColor: HuntColors.surface,
-            onPressed: openEmotes,
-            child: const Icon(Icons.chat_bubble_outline, color: HuntColors.text),
-          ),
+          child: Column(children: [
+            FloatingActionButton.small(
+              heroTag: 'sos',
+              tooltip: 'Safety / SOS',
+              backgroundColor: HuntColors.danger,
+              onPressed: () => openSafetySheet(context, g, m),
+              child: const Text('SOS',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
+            const SizedBox(height: 6),
+            FloatingActionButton.small(
+              heroTag: 'chat',
+              tooltip: 'Team chat',
+              backgroundColor: HuntColors.surface,
+              onPressed: () => openTeamChat(context, widget.code, m),
+              child: const Icon(Icons.forum_outlined, color: HuntColors.text),
+            ),
+            const SizedBox(height: 6),
+            FloatingActionButton.small(
+              heroTag: 'emote',
+              tooltip: 'Emotes',
+              backgroundColor: HuntColors.surface,
+              onPressed: openEmotes,
+              child: const Icon(Icons.emoji_emotions_outlined, color: HuntColors.text),
+            ),
+          ]),
         ),
+        if (outside && !m.isHunter && !m.caught)
+          Positioned(
+            left: 16,
+            right: 76,
+            top: MediaQuery.of(context).padding.top + 124,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: card(color: HuntColors.danger.withOpacity(0.15), border: HuntColors.danger),
+              child: Text(
+                  m.exposed ? 'Out of zone: hunters can see you LIVE. Go back!' : 'Out of zone! Go back before hunters see you',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
       ]),
     );
   }
@@ -325,9 +418,9 @@ class _TopBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(headStart ? 'Head start ends in' : 'Next location ping',
+                  Text(headStart ? 'Head start ends in' : (game.pingsOff ? 'Location pings' : 'Next location ping'),
                       style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
-                  Text(mmss(game.nextPingAt(t) - t),
+                  Text(!headStart && game.pingsOff ? 'OFF' : mmss(game.nextPingAt(t) - t),
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
                 ],
               ),
@@ -424,6 +517,13 @@ class _HunterViewState extends State<HunterView> {
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
           const Text('Who did you catch?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.qr_code_scanner),
+            title: const Text('Scan their QR'),
+            subtitle: const Text('Fastest way'),
+            onTap: () => Navigator.pop(ctx, Player({'uid': '__scan__'})),
+          ),
+          const Divider(),
           for (final p in hiders)
             ListTile(
               leading: Avatar(p.initials, color: HuntColors.hider, bg: HuntColors.hiderSoft, photo: p.photo),
@@ -434,6 +534,27 @@ class _HunterViewState extends State<HunterView> {
       ),
     );
     if (h == null || !mounted) return;
+    if (h.uid == '__scan__') {
+      final raw = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const QrScanScreen()));
+      if (raw == null || !mounted) return;
+      final parts = raw.split('|');
+      final target = parts.length == 4 && parts[1] == widget.game.code
+          ? hiders.where((p) => p.uid == parts[2]).toList()
+          : <Player>[];
+      if (target.isEmpty) {
+        toast(context, 'This QR is not from a hider in this game');
+        return;
+      }
+      final err = await GameService.catchHider(widget.game.code, widget.game, target.first, parts[3]);
+      if (!mounted) return;
+      if (err != null) {
+        toast(context, err);
+      } else {
+        HapticFeedback.heavyImpact();
+        showFx(context, 'CAUGHT!', icon: Icons.gps_fixed, color: HuntColors.hunter, sub: '${target.first.name} · +120 XP');
+      }
+      return;
+    }
     final code = await askText(context, '${h.name}\'s catch code',
         'Ask ${h.name} for the 4-digit code on their screen', keyboard: TextInputType.number);
     if (code == null || !mounted) return;
@@ -469,7 +590,7 @@ class _HunterViewState extends State<HunterView> {
               tileBuilder: darkModeTileBuilder,
             ),
             CircleLayer(circles: [
-              if (g.centerLat != null)
+              if (g.centerLat != null && g.hasZone)
                 CircleMarker(
                   point: LatLng(g.centerLat!, g.centerLng!),
                   radius: g.zoneRadiusM(t),
@@ -502,10 +623,18 @@ class _HunterViewState extends State<HunterView> {
                           label: '${h.name} · ${agoText(h.pingAt)}',
                           color: h.color != 0 ? Color(h.color) : const Color(0xFFF2F2F2)),
                     ),
-              for (final p in hunters)
-                if (p.lat != null && p.uid != myUid)
+              for (final h in hiders)
+                if (h.exposed && h.liveLat != null)
                   Marker(
-                    point: LatLng(p.lat!, p.lng!),
+                    point: LatLng(h.liveLat!, h.liveLng!),
+                    width: 150,
+                    height: 60,
+                    child: _Pin(label: '${h.name} · LIVE', color: HuntColors.danger),
+                  ),
+              for (final p in hunters)
+                if ((p.liveLat ?? p.lat) != null && p.uid != myUid)
+                  Marker(
+                    point: LatLng(p.liveLat ?? p.lat!, p.liveLng ?? p.lng!),
                     width: 120,
                     height: 60,
                     child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : const Color(0xFFF2F2F2)),
@@ -610,6 +739,35 @@ class _HunterViewState extends State<HunterView> {
                   Text('$caughtCount caught',
                       style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
                 ]),
+                Builder(builder: (_) {
+                  if (myPos == null) return const SizedBox.shrink();
+                  Player? best;
+                  double bestD = double.infinity;
+                  for (final h in hiders) {
+                    final la = h.exposed ? h.liveLat : h.lat;
+                    final lo = h.exposed ? h.liveLng : h.lng;
+                    if (la == null || lo == null) continue;
+                    final d = Geolocator.distanceBetween(myPos.latitude, myPos.longitude, la, lo);
+                    if (d < bestD) {
+                      bestD = d;
+                      best = h;
+                    }
+                  }
+                  if (best == null) return const SizedBox.shrink();
+                  final dist = bestD >= 1000 ? '${(bestD / 1000).toStringAsFixed(1)} km' : '${bestD.round()} m';
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(children: [
+                      const Icon(Icons.near_me_outlined, size: 16, color: HuntColors.hunter),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                            'Nearest: ${best.name} · $dist ${best.exposed ? '(live)' : '(${agoText(best.pingAt)})'}',
+                            style: const TextStyle(fontSize: 13)),
+                      ),
+                    ]),
+                  );
+                }),
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 34,
@@ -822,6 +980,8 @@ class HiderView extends StatelessWidget {
             );
           }),
           const SizedBox(height: 16),
+          _HiderMap(game: game, players: players, me: me),
+          const SizedBox(height: 16),
           if (near != null && near < alertM)
             Container(
               padding: const EdgeInsets.all(14),
@@ -876,15 +1036,28 @@ class HiderView extends StatelessWidget {
           ]),
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: card(),
             child: Row(children: [
-              const Expanded(
-                child: Text('If you get caught, give the hunter this code:',
-                    style: TextStyle(color: HuntColors.muted)),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                child: QrImageView(
+                  data: 'HUNT|${game.code}|${me.uid}|${me.catchCode}',
+                  size: 96,
+                  padding: EdgeInsets.zero,
+                ),
               ),
-              Text(me.catchCode,
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 4)),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Caught? Show this QR to the hunter, or tell them the code:',
+                      style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+                  const SizedBox(height: 6),
+                  Text(me.catchCode,
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 4)),
+                ]),
+              ),
             ]),
           ),
           const SizedBox(height: 12),
@@ -895,6 +1068,76 @@ class HiderView extends StatelessWidget {
             style: const TextStyle(color: HuntColors.muted, fontSize: 13),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+
+/// Hider's own map: the zone, me, and my teammates live. Hunters never show.
+class _HiderMap extends StatelessWidget {
+  final Game game;
+  final List<Player> players;
+  final Player me;
+  const _HiderMap({required this.game, required this.players, required this.me});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = nowMs();
+    final myPos = LocationService.instance.last;
+    final center = myPos != null
+        ? LatLng(myPos.latitude, myPos.longitude)
+        : (game.centerLat != null ? LatLng(game.centerLat!, game.centerLng!) : const LatLng(28.6139, 77.2090));
+    final mates = players
+        .where((p) => p.uid != myUid && !p.isHunter && !p.caught && p.team == me.team && p.liveLat != null)
+        .toList();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        height: 240,
+        child: FlutterMap(
+          options: MapOptions(initialCenter: center, initialZoom: 15.5),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.learnandearn.hunt',
+              tileBuilder: darkModeTileBuilder,
+            ),
+            if (game.hasZone && game.centerLat != null)
+              CircleLayer(circles: [
+                CircleMarker(
+                  point: LatLng(game.centerLat!, game.centerLng!),
+                  radius: game.zoneRadiusM(t),
+                  useRadiusInMeter: true,
+                  color: const Color(0xFFF2F2F2).withOpacity(0.05),
+                  borderColor: const Color(0xFFF2F2F2).withOpacity(0.7),
+                  borderStrokeWidth: 2,
+                ),
+              ]),
+            MarkerLayer(markers: [
+              for (final p in mates)
+                Marker(
+                  point: LatLng(p.liveLat!, p.liveLng!),
+                  width: 120,
+                  height: 60,
+                  child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : HuntColors.hider),
+                ),
+              if (myPos != null)
+                Marker(
+                  point: LatLng(myPos.latitude, myPos.longitude),
+                  width: 30,
+                  height: 30,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: HuntColors.hunter,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                    ),
+                  ),
+                ),
+            ]),
+          ],
+        ),
       ),
     );
   }

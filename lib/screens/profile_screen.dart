@@ -13,6 +13,8 @@ import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'admin_screen.dart';
+import 'friends.dart';
+import 'safety.dart';
 import 'subscription_screen.dart';
 import 'terms_screen.dart';
 
@@ -25,8 +27,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   int path = 0; // 0 hunter, 1 hider
   int tab = 0;
-  static const _tabs = ['Overview', 'Badges', 'History', 'Ranks', 'More'];
-  static const _tabOrder = [0, 5, 1, 2, 3, 4];
+  static const _tabs = ['Overview', 'Badges', 'History', 'Ranks', 'More', '', 'Friends', 'Style', 'Safety'];
+  static const _tabOrder = [0, 5, 6, 1, 2, 3, 7, 8, 4];
 
   Future<void> pickPhoto(Plan plan) async {
     final choice = await showModalBottomSheet<String>(
@@ -544,6 +546,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       mode: LaunchMode.externalApplication);
                 },
               ),
+            ],
+            if (tab == 6) FriendsPanel(user: u),
+            if (tab == 8) SafetyPanel(user: u),
+            if (tab == 7) ...[
+              const Text('Map and name colour', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+              const Text('How your pin and name look to other players. Looks only, no advantage.',
+                  style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+              const SizedBox(height: 14),
+              Builder(builder: (_) {
+                final mine = ((u['color'] ?? 0) as num).toInt();
+                final names = markerColors.keys.toList();
+                return Wrap(spacing: 14, runSpacing: 14, children: [
+                  for (var i = 0; i < names.length; i++)
+                    Builder(builder: (_) {
+                      final c = markerColors[names[i]]!;
+                      final open = i < colorsAllowed(plan);
+                      final on = mine == c || (mine == 0 && i == 0);
+                      return GestureDetector(
+                        onTap: () async {
+                          if (!open) {
+                            toast(context, i < 4 ? 'PRO colour' : 'VIP colour');
+                            return;
+                          }
+                          await userRef().set({'color': i == 0 ? 0 : c}, SetOptions(merge: true));
+                        },
+                        child: Column(children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: Color(c).withOpacity(open ? 1 : 0.25),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: on ? HuntColors.text : Colors.transparent, width: 3),
+                            ),
+                            child: open
+                                ? (on ? const Icon(Icons.check, color: Color(0xFF0E0E10)) : null)
+                                : const Icon(Icons.lock_outline, size: 18, color: HuntColors.text),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(names[i], style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                        ]),
+                      );
+                    }),
+                ]);
+              }),
+              const SizedBox(height: 16),
+              Text(
+                  plan == Plan.vip
+                      ? 'All colours unlocked.'
+                      : (plan == Plan.pro ? 'Go VIP for all 7 colours.' : 'PRO unlocks 3 more colours, VIP unlocks all 7.'),
+                  style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
             ],
             if (tab == 4) ...[
             if (atLeast(plan, Plan.vip)) ...[

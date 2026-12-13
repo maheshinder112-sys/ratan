@@ -79,15 +79,18 @@ int maxPlayers(Plan p) => p == Plan.vip ? 30 : (p == Plan.pro ? 15 : 8);
 List<int> pingChoices(Plan p) => p == Plan.free ? [3, 5] : [1, 2, 3, 5];
 List<double> areaChoices(Plan p) => p == Plan.free ? [0.5, 1.0, 1.5, 3.0] : [0.5, 1.0, 1.5, 3.0, 5.0];
 
-/// VIP map marker colours.
+/// Map pin and name colours. Free: White. PRO: first 4. VIP: all.
 const markerColors = <String, int>{
-  'Silver': 0xFFF2F2F2,
-  'Gold': 0xFFF2F2F2,
-  'Crimson': 0xFFF2F2F2,
-  'Emerald': 0xFFF2F2F2,
-  'Violet': 0xFFF2F2F2,
-  'Cyan': 0xFFF2F2F2,
+  'White': 0xFFF2F2F2,
+  'Ice': 0xFF8FD3FF,
+  'Mint': 0xFF7EE0B5,
+  'Rose': 0xFFFF9EB5,
+  'Gold': 0xFFE8C872,
+  'Violet': 0xFFB9A2FF,
+  'Coral': 0xFFFF9A76,
 };
+
+int colorsAllowed(Plan p) => p == Plan.free ? 1 : (p == Plan.pro ? 4 : markerColors.length);
 
 /// Suggested avatars. VIP-only ones are last.
 const freeAvatars = ['fox', 'owl', 'cat', 'bear', 'eagle', 'ninja', 'ghost', 'robot'];

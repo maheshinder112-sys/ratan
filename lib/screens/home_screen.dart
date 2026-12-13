@@ -58,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'bestStreak': streak > best ? streak : best,
       'hunterXp': FieldValue.increment(r ~/ 2),
       'hiderXp': FieldValue.increment(r - r ~/ 2),
+      ...seasonXp(r),
     }, SetOptions(merge: true));
     if (mounted) {
       setState(() => claiming = false);
@@ -160,6 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
         headStartMin: settings.headStart,
         zoneKm: settings.zoneKm,
         pingSec: settings.pingMin * 60,
+        shrink: settings.shrink,
         roomName: settings.name,
         hostPlan: myPlan.name,
       );
@@ -242,6 +244,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(color: HuntColors.muted, fontSize: 14)),
                 ),
                 const Spacer(flex: 3),
+                _Invites(onJoin: (code) async {
+                  codeCtrl.text = code;
+                  await join();
+                }),
                 if (current != null) ...[
                   _CurrentGame(code: current, onOpen: () => openLobby(current)),
                   const SizedBox(height: 12),
@@ -344,6 +350,55 @@ class _RadarPainter extends CustomPainter {
   bool shouldRepaint(_RadarPainter old) => old.t != t;
 }
 
+class _Invites extends StatelessWidget {
+  final Future<void> Function(String code) onJoin;
+  const _Invites({required this.onJoin});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: invitesRef.where('to', isEqualTo: myUid).snapshots(),
+      builder: (context, snap) {
+        final fresh = (snap.data?.docs ?? [])
+            .where((d) => nowMs() - ((d.data()['ms'] ?? 0) as num).toInt() < 30 * 60000)
+            .toList();
+        if (fresh.isEmpty) return const SizedBox.shrink();
+        return Column(children: [
+          for (final d in fresh)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: HuntColors.hunter.withOpacity(0.6)),
+              ),
+              child: Row(children: [
+                const Icon(Icons.mail_outline, color: HuntColors.hunter, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('${d.data()['fromName'] ?? 'A friend'} invited you',
+                      style: const TextStyle(fontWeight: FontWeight.w500)),
+                ),
+                TextButton(
+                  onPressed: () => d.reference.delete(),
+                  child: const Text('Later', style: TextStyle(color: HuntColors.muted)),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final code = (d.data()['code'] ?? '') as String;
+                    await d.reference.delete();
+                    await onJoin(code);
+                  },
+                  child: const Text('Join'),
+                ),
+              ]),
+            ),
+        ]);
+      },
+    );
+  }
+}
+
 class _CurrentGame extends StatelessWidget {
   final String code;
   final VoidCallback onOpen;
@@ -386,7 +441,8 @@ class _NewGame {
   final double zoneKm;
   final int pingMin;
   final String name;
-  _NewGame(this.mode, this.duration, this.headStart, this.zoneKm, this.pingMin, this.name);
+  final double shrink;
+  _NewGame(this.mode, this.duration, this.headStart, this.zoneKm, this.pingMin, this.name, this.shrink);
 }
 
 class _NewGameSheet extends StatefulWidget {
@@ -402,6 +458,7 @@ class _NewGameSheetState extends State<_NewGameSheet> {
   int headStart = 5;
   double zone = 1.5;
   int ping = 3;
+  double? shrink;
   final nameCtrl = TextEditingController();
 
   Widget chips<T>(String label, List<T> values, T selected, String Function(T) fmt,
@@ -471,14 +528,19 @@ class _NewGameSheetState extends State<_NewGameSheet> {
                 (v) => setState(() => duration = v)),
             chips<int>('Hider head start', [2, 5, 10], headStart, (v) => '$v min',
                 (v) => setState(() => headStart = v)),
-            chips<int>('Location ping every', pingChoices(widget.plan), ping, (v) => '$v min',
-                (v) => setState(() => ping = v)),
-            chips<double>('Play area', areaChoices(widget.plan), zone, (v) => '$v km',
-                (v) => setState(() => zone = v)),
+            chips<int>('Location ping every', [...pingChoices(widget.plan), 0], ping,
+                (v) => v == 0 ? 'Off' : '$v min', (v) => setState(() => ping = v)),
+            chips<double>('Play area', [...areaChoices(widget.plan), 0.0], zone,
+                (v) => v == 0 ? 'No zone' : '$v km', (v) => setState(() => zone = v)),
+            if (zone > 0)
+              chips<double>('Zone shrinks', [0.0, 0.25, 0.5, 0.75], shrink ?? (mode == 'zone' ? 0.5 : 0.0),
+                  (v) => v == 0 ? 'Never' : (v == 0.25 ? 'Slow' : (v == 0.5 ? 'Medium' : 'Fast')),
+                  (v) => setState(() => shrink = v)),
             ElevatedButton(
-              onPressed: () =>
-                  Navigator.pop(context, _NewGame(mode, duration, headStart, zone,
-                      mode == 'night' && ping == 3 ? 5 : ping, nameCtrl.text.trim())),
+              onPressed: () => Navigator.pop(
+                  context,
+                  _NewGame(mode, duration, headStart, zone, mode == 'night' && ping == 3 ? 5 : ping,
+                      nameCtrl.text.trim(), zone == 0 ? 0 : (shrink ?? (mode == 'zone' ? 0.5 : 0.0)))),
               child: const Text('Create game'),
             ),
           ]),

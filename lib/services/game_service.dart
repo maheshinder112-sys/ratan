@@ -19,6 +19,32 @@ CollectionReference<Map<String, dynamic>> playersRef(String code) =>
 
 int nowMs() => DateTime.now().millisecondsSinceEpoch;
 
+CollectionReference<Map<String, dynamic>> chatRef(String code) =>
+    gameRef(code).collection('chat');
+CollectionReference<Map<String, dynamic>> get invitesRef => _db.collection('invites');
+CollectionReference<Map<String, dynamic>> friendsRef([String? uid]) =>
+    userRef(uid).collection('friends');
+
+/// Week id like 2026w50 (resets every Monday).
+String weekKey([DateTime? d]) {
+  final n = d ?? DateTime.now();
+  final monday = DateTime(n.year, n.month, n.day).subtract(Duration(days: n.weekday - 1));
+  final jan1 = DateTime(monday.year, 1, 1);
+  final w = monday.difference(jan1).inDays ~/ 7 + 1;
+  return '${monday.year}w$w';
+}
+
+/// Season id like 2026m12 (one season per month).
+String seasonKey([DateTime? d]) {
+  final n = d ?? DateTime.now();
+  return '${n.year}m${n.month}';
+}
+
+/// Fields that add XP to this month's season score.
+Map<String, dynamic> seasonXp(int xp) => {'s_${seasonKey()}': FieldValue.increment(xp)};
+
+String friendCodeFor(String uid) => uid.substring(0, 6).toUpperCase();
+
 class GameMode {
   final String id;
   final String name;
@@ -47,6 +73,9 @@ class Game {
   String get modeId => d['mode'] ?? 'classic';
   GameMode get mode => modeById(modeId);
   int get pingMs => ((d['pingSec'] ?? 180) as num).toInt() * 1000;
+  bool get pingsOff => pingMs <= 0;
+  bool get hasZone => zoneKm > 0;
+  double get shrink => ((d['shrink'] ?? (modeId == 'zone' ? 0.5 : 0.0)) as num).toDouble();
   int get durationMin => ((d['durationMin'] ?? 60) as num).toInt();
   int get headStartMin => ((d['headStartMin'] ?? 5) as num).toInt();
   double get zoneKm => ((d['zoneKm'] ?? 1.5) as num).toDouble();
@@ -66,16 +95,20 @@ class Game {
   int get firstPingAt => startedAt + headStartMin * 60000;
 
   /// Index of the latest ping slot that has started, or -1 during head start.
-  int slotAt(int t) => t < firstPingAt ? -1 : (t - firstPingAt) ~/ pingMs;
+  int slotAt(int t) => (t < firstPingAt || pingsOff) ? -1 : (t - firstPingAt) ~/ pingMs;
 
-  int nextPingAt(int t) => firstPingAt + (slotAt(t) + 1) * pingMs;
+  int nextPingAt(int t) {
+    if (t < firstPingAt) return firstPingAt;
+    if (pingsOff) return endsAt;
+    return firstPingAt + (slotAt(t) + 1) * pingMs;
+  }
 
   /// Current zone radius in metres (shrinks to half in Shrinking Zone mode).
   double zoneRadiusM(int t) {
     final full = zoneKm * 1000;
-    if (modeId != 'zone' || startedAt == 0) return full;
+    if (shrink <= 0 || startedAt == 0) return full;
     final p = ((t - startedAt) / (endsAt - startedAt)).clamp(0.0, 1.0).toDouble();
-    return full * (1 - 0.5 * p);
+    return full * (1 - shrink * p);
   }
 }
 
@@ -100,6 +133,12 @@ class Player {
   int get emoteMs => ((d['emoteMs'] ?? 0) as num).toInt();
   bool get ghostNext => d['ghostNext'] == true;
   bool get decoyNext => d['decoyNext'] == true;
+  double? get liveLat => (d['liveLat'] as num?)?.toDouble();
+  double? get liveLng => (d['liveLng'] as num?)?.toDouble();
+  int get liveAt => ((d['liveAt'] ?? 0) as num).toInt();
+  int get outSince => ((d['outSince'] ?? 0) as num).toInt();
+  /// Outside the zone for more than 30 s: hunters can see this hider live.
+  bool get exposed => outSince > 0 && nowMs() - outSince > 30000;
   int power(String k) => ((d['p_$k'] ?? 0) as num).toInt();
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -126,8 +165,11 @@ class GameService {
           'games': 0,
           'catches': 0,
           'survived': 0,
+          'friendCode': friendCodeFor(myUid),
           'createdAt': FieldValue.serverTimestamp(),
         });
+      } else if (snap.data()?['friendCode'] == null) {
+        tx.update(ref, {'friendCode': friendCodeFor(myUid)});
       }
     });
   }
@@ -137,7 +179,7 @@ class GameService {
 
   static String _newCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return List.generate(5, (_) => chars[_rnd.nextInt(chars.length)]).join();
+    return List.generate(6, (_) => chars[_rnd.nextInt(chars.length)]).join();
   }
 
   static Future<String> createGame({
@@ -146,6 +188,7 @@ class GameService {
     required int headStartMin,
     required double zoneKm,
     int? pingSec,
+    double shrink = 0,
     String roomName = '',
     String hostPlan = 'free',
   }) async {
@@ -161,6 +204,7 @@ class GameService {
       'status': 'lobby',
       'mode': mode.id,
       'pingSec': pingSec ?? mode.pingSec,
+      'shrink': shrink,
       'roomName': roomName,
       'hostPlan': hostPlan,
       'durationMin': durationMin,
@@ -215,6 +259,7 @@ class GameService {
       'role': role,
       'photo': u['photo'] ?? '',
       'plan': activePlan(u).name,
+      'color': ((u['color'] ?? 0) as num).toInt(),
       'title': role == 'hunter'
           ? 'L${levelForXp(hunterXp)} ${hunterTitle(hunterXp)}'
           : 'L${levelForXp(hiderXp)} ${hiderTitle(hiderXp)}',
@@ -260,12 +305,13 @@ class GameService {
 
   /// Sends my location for this ping. Applies Ghost / Decoy if armed.
   static Future<void> sendPing(String code, Player me, double lat, double lng) async {
+    final step = {'a': lat, 'o': lng, 't': nowMs()};
     if (me.ghostNext) {
-      await playersRef(code).doc(myUid).update({'ghostNext': false});
+      await playersRef(code).doc(myUid).update({'ghostNext': false, 'trail': FieldValue.arrayUnion([step])});
       return;
     }
     var la = lat, ln = lng;
-    final upd = <String, dynamic>{};
+    final upd = <String, dynamic>{'trail': FieldValue.arrayUnion([step])};
     if (me.decoyNext) {
       // Fake point 250-450 m away in a random direction.
       final dist = 250 + _rnd.nextInt(200);
@@ -279,6 +325,74 @@ class GameService {
     upd['pingAt'] = nowMs();
     await playersRef(code).doc(myUid).update(upd);
   }
+
+  /// Fresh position every few seconds. Teammates see it live; hunters see a
+  /// hider's live position only while that hider is outside the zone.
+  static Future<void> sendLive(String code, double lat, double lng) =>
+      playersRef(code).doc(myUid).update({'liveLat': lat, 'liveLng': lng, 'liveAt': nowMs()});
+
+  /// Marks when I left the zone (0 = inside).
+  static Future<void> setOutside(String code, int since) =>
+      playersRef(code).doc(myUid).update({'outSince': since});
+
+  static Future<void> sendChat(String code, Player me, String text) => chatRef(code).add({
+        'uid': myUid,
+        'name': me.name,
+        'team': me.team,
+        'role': me.role,
+        'text': text.trim(),
+        'ms': nowMs(),
+      });
+
+  /// Emergency: every player sees an alert with this location.
+  static Future<void> raiseSos(String code, String name, double? lat, double? lng) =>
+      gameRef(code).update({
+        'sos': {'uid': myUid, 'name': name, 'lat': lat, 'lng': lng, 'ms': nowMs()},
+      });
+
+  static Future<void> clearSos(String code) => gameRef(code).update({'sos': FieldValue.delete()});
+
+  /// Any player can stop the game for everyone in an emergency.
+  static Future<void> emergencyStop(String code, String name) => gameRef(code).update({
+        'status': 'finished',
+        'endedAt': nowMs(),
+        'endReason': 'Stopped for safety by $name',
+      });
+
+  /// Adds a friend by their 6-letter code. Returns null or an error.
+  static Future<String?> addFriend(String code) async {
+    code = code.trim().toUpperCase();
+    if (code.length != 6) return 'Friend codes have 6 letters';
+    if (code == friendCodeFor(myUid)) return 'That is your own code';
+    final q = await _db.collection('users').where('friendCode', isEqualTo: code).limit(1).get();
+    if (q.docs.isEmpty) return 'No player found with this code';
+    final f = q.docs.first;
+    await friendsRef().doc(f.id).set({
+      'name': f.data()['name'] ?? 'Player',
+      'photo': f.data()['photo'] ?? '',
+      'addedAt': nowMs(),
+    });
+    return null;
+  }
+
+  static Future<void> removeFriend(String uid) => friendsRef().doc(uid).delete();
+
+  static Future<void> sendInvite(String toUid, String gameCode, String fromName) =>
+      invitesRef.doc('${toUid}_$gameCode').set({
+        'from': myUid,
+        'fromName': fromName,
+        'to': toUid,
+        'code': gameCode,
+        'ms': nowMs(),
+      });
+
+  /// Weekly challenge reward.
+  static Future<void> claimChallenge(String id, int xp) => userRef().update({
+        'hunterXp': FieldValue.increment(xp ~/ 2),
+        'hiderXp': FieldValue.increment(xp - xp ~/ 2),
+        'wc_${weekKey()}': FieldValue.arrayUnion([id]),
+        ...seasonXp(xp),
+      });
 
   static Future<void> sendEmote(String code, String text) =>
       playersRef(code).doc(myUid).update({'emote': text, 'emoteMs': nowMs()});
@@ -308,6 +422,8 @@ class GameService {
     await userRef().update({
       'hunterXp': FieldValue.increment(xpCatch),
       'catches': FieldValue.increment(1),
+      'w_${weekKey()}_catches': FieldValue.increment(1),
+      ...seasonXp(xpCatch),
     });
     return null;
   }
@@ -321,11 +437,15 @@ class GameService {
     final caughtNow = snap.data()?['caught'] == true;
     final wasHider = me.role == 'hider' || snap.data()?['caughtBy'] != null;
     int xp;
-    final upd = <String, dynamic>{'games': FieldValue.increment(1)};
+    final upd = <String, dynamic>{
+      'games': FieldValue.increment(1),
+      'w_${weekKey()}_games': FieldValue.increment(1),
+    };
     if (wasHider && !caughtNow) {
       xp = xpHiderSurvive;
       upd['hiderXp'] = FieldValue.increment(xp);
       upd['survived'] = FieldValue.increment(1);
+      upd['w_${weekKey()}_survived'] = FieldValue.increment(1);
     } else if (wasHider) {
       xp = xpHiderCaught;
       upd['hiderXp'] = FieldValue.increment(xp);
@@ -333,6 +453,7 @@ class GameService {
       xp = xpHunterGame;
       upd['hunterXp'] = FieldValue.increment(xp);
     }
+    upd.addAll(seasonXp(xp));
     await userRef().update(upd);
     try {
       final g = (await gameRef(code).get()).data() ?? {};

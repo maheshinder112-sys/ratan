@@ -6,6 +6,7 @@ import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'challenges.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -14,21 +15,36 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  int tab = 0; // 0 hunters, 1 hiders
+  int tab = 0; // 0 this month, 1 hunters, 2 hiders
 
   @override
   Widget build(BuildContext context) {
-    final field = tab == 0 ? 'hunterXp' : 'hiderXp';
+    final field = tab == 0 ? 's_${seasonKey()}' : (tab == 1 ? 'hunterXp' : 'hiderXp');
     final accent = tab == 0 ? const Color(0xFFF2F2F2) : const Color(0xFFF2F2F2);
     return Scaffold(
       appBar: AppBar(title: const Text('LEADERBOARD', style: TextStyle(letterSpacing: 4, fontWeight: FontWeight.w900))),
       body: Column(children: [
         Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+          child: Material(
+            color: HuntColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            child: ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Weekly challenges'),
+              subtitle: const Text('Earn bonus XP this week', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChallengesScreen())),
+            ),
+          ),
+        ),
+        Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
           child: Segmented(
-            labels: const ['Top Hunters', 'Top Hiders'],
+            labels: const ['This month', 'Hunters', 'Hiders'],
             index: tab,
-            activeColors: const [HuntColors.hunterSoft, HuntColors.hiderSoft],
+            activeColors: const [HuntColors.raised, HuntColors.hunterSoft, HuntColors.hiderSoft],
             onChanged: (i) => setState(() => tab = i),
           ),
         ),
@@ -45,8 +61,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (docs.isEmpty) {
-                return const Center(
-                    child: Text('No players yet', style: TextStyle(color: HuntColors.muted)));
+                return Center(
+                    child: Text(tab == 0 ? 'No one has scored this month yet. Play a game!' : 'No players yet',
+                        style: const TextStyle(color: HuntColors.muted)));
               }
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -102,7 +119,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                               PlanBadge(plan),
                             ]),
                             Text(
-                                'Lv ${levelForXp(xp)} · ${tab == 0 ? hunterTitle(xp) : hiderTitle(xp)}',
+                                tab == 0
+                                    ? 'Season ${seasonKey().replaceAll('m', ' · month ')}'
+                                    : 'Lv ${levelForXp(xp)} · ${tab == 1 ? hunterTitle(xp) : hiderTitle(xp)}',
                                 style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
                           ]),
                         ),

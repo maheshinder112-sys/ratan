@@ -8,6 +8,7 @@ import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'friends.dart';
 import 'game_screen.dart';
 import 'result_screen.dart';
 import 'subscription_screen.dart';
@@ -138,9 +139,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       ]),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => inviteFriendsSheet(context, widget.code),
+                    icon: const Icon(Icons.group_add_outlined),
+                    label: const Text('Invite friends in HUNT'),
+                  ),
                   const SizedBox(height: 8),
                   Text(
-                    '${g.durationMin} min · ping every ${g.pingMs ~/ 60000} min · head start ${g.headStartMin} min · area ${g.zoneKm} km',
+                    '${g.durationMin} min · ${g.pingsOff ? 'pings off' : 'ping every ${g.pingMs ~/ 60000} min'} · head start ${g.headStartMin} min · ${g.hasZone ? 'area ${g.zoneKm} km' : 'no zone'}',
                     style: const TextStyle(color: HuntColors.muted, fontSize: 13),
                   ),
                   const SizedBox(height: 4),

@@ -20,6 +20,10 @@ service cloud.firestore {
       match /history/{h} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
+
+      match /friends/{f} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     // Prices and UPI ID: everyone reads, only the admin writes.
@@ -46,6 +50,21 @@ service cloud.firestore {
         allow create, delete: if signedIn() && request.auth.uid == uid;
         allow update: if signedIn();
       }
+
+      // Team chat: only players of this game, only as yourself.
+      match /chat/{m} {
+        allow read: if signedIn() && exists(/databases/$(database)/documents/games/$(code)/players/$(request.auth.uid));
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                      && exists(/databases/$(database)/documents/games/$(code)/players/$(request.auth.uid));
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Game invites between friends.
+    match /invites/{id} {
+      allow create, update: if signedIn() && request.resource.data.from == request.auth.uid;
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
     }
   }
 }
