@@ -215,6 +215,8 @@ class GameService {
         {'name': 'Hiders', 'role': 'hider'},
       ],
       'createdAt': FieldValue.serverTimestamp(),
+      // Firestore TTL policy on this field deletes the game after 7 days.
+      'expireAt': Timestamp.fromMillisecondsSinceEpoch(nowMs() + 7 * 86400000),
     });
     await joinGame(code, team: 0);
     return code;
@@ -290,8 +292,8 @@ class GameService {
       'status': 'running',
       'startedAt': t,
       'endsAt': t + game.durationMin * 60000,
-      if (lat != null) 'centerLat': lat,
-      if (lng != null) 'centerLng': lng,
+      if (lat != null && game.d['zoneSet'] != true) 'centerLat': lat,
+      if (lng != null && game.d['zoneSet'] != true) 'centerLng': lng,
     });
   }
 
@@ -427,6 +429,37 @@ class GameService {
     });
     return null;
   }
+
+  /// The hider taps "I got tagged" and names the hunter who tagged them.
+  static Future<void> selfTag(String code, Game game, String hunterUid) async {
+    final upd = <String, dynamic>{
+      'caught': true,
+      'caughtBy': hunterUid,
+      'caughtAt': nowMs(),
+      'selfTag': true,
+    };
+    if (game.modeId == 'infection') {
+      final hunterTeam = game.teams.indexWhere((t) => t['role'] == 'hunter');
+      upd['role'] = 'hunter';
+      upd['team'] = hunterTeam < 0 ? 0 : hunterTeam;
+      upd['p_radar'] = 1;
+    }
+    await playersRef(code).doc(myUid).update(upd);
+  }
+
+  /// Hunter side: collect XP for a tag the hider reported. Runs once per tag.
+  static Future<void> creditSelfTag(String code, Player hider) async {
+    await playersRef(code).doc(hider.uid).update({'tagCredited': true});
+    await userRef().update({
+      'hunterXp': FieldValue.increment(xpCatch),
+      'catches': FieldValue.increment(1),
+      'w_${weekKey()}_catches': FieldValue.increment(1),
+      ...seasonXp(xpCatch),
+    });
+  }
+
+  static Future<void> setZone(String code, double lat, double lng, double km) =>
+      gameRef(code).update({'centerLat': lat, 'centerLng': lng, 'zoneKm': km, 'zoneSet': true});
 
   /// Gives end-of-game XP once per player per game.
   static Future<int> awardEndXp(String code, Player me) async {

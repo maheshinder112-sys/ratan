@@ -10,6 +10,7 @@ import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'how_it_works.dart';
 import 'leaderboard_screen.dart';
 import 'lobby_screen.dart';
 import 'profile_screen.dart';
@@ -201,7 +202,11 @@ class _HomeScreenState extends State<HomeScreen> {
             final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
             final streak = last >= today - 1 ? ((u['streak'] ?? 0) as num).toInt() : 0;
             final canClaim = snap.hasData && last != today;
-            return Padding(
+            return LayoutBuilder(builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
+              child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
@@ -285,8 +290,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+                Center(
+                  child: TextButton(
+                    onPressed: () =>
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const HowItWorksScreen())),
+                    child: const Text('How it works', style: TextStyle(color: HuntColors.muted)),
+                  ),
+                ),
               ]),
-            );
+            )))));
           },
         ),
       ),

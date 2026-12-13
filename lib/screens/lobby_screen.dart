@@ -12,6 +12,7 @@ import 'friends.dart';
 import 'game_screen.dart';
 import 'result_screen.dart';
 import 'subscription_screen.dart';
+import 'zone_picker.dart';
 
 class LobbyScreen extends StatefulWidget {
   final String code;
@@ -140,6 +141,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
+                  if (g.isHost) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(
+                          context, MaterialPageRoute(builder: (_) => ZonePickerScreen(game: g))),
+                      icon: const Icon(Icons.radio_button_unchecked),
+                      label: Text(g.d['zoneSet'] == true ? 'Play zone set · change' : 'Set play zone on map'),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   OutlinedButton.icon(
                     onPressed: () => inviteFriendsSheet(context, widget.code),
                     icon: const Icon(Icons.group_add_outlined),

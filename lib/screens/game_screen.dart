@@ -10,9 +10,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../fx.dart';
+import '../levels.dart';
 import '../plans.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
+import '../services/notify.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'chat_sheet.dart';
@@ -51,6 +53,10 @@ class _GameScreenState extends State<GameScreen> {
   int lastDanger = 0;
   int sosSeen = 0;
   bool outside = false;
+  bool headStartAlerted = false;
+  int shrinkStep = 0;
+  final seenPings = <String, int>{};
+  final seenCaught = <String>{};
 
   Player? get me {
     for (final p in players) {
@@ -62,6 +68,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    Notify.init();
     loc.ensurePermission().then((err) {
       if (err != null && mounted) toast(context, err);
       loc.start();
@@ -123,7 +130,32 @@ class _GameScreenState extends State<GameScreen> {
     }
     final m = me;
     if (m != null) {
+      for (final p in players) {
+        // New ping from a hider: tell the hunters.
+        if (p.role == 'hider' && !p.caught && p.lat != null) {
+          final prev = seenPings[p.uid];
+          seenPings[p.uid] = p.pingAt;
+          if (!firstPlayers && m.isHunter && prev != null && p.pingAt > prev) {
+            Notify.show('New ping', '${p.name} just showed up on the map');
+          }
+        }
+        // Someone was tagged.
+        if (p.caught && p.d['left'] != true && !seenCaught.contains(p.uid)) {
+          seenCaught.add(p.uid);
+          if (!firstPlayers && p.uid != myUid) Notify.show('Tagged!', '${p.name} was tagged');
+        }
+        // A hider said "I got tagged" by me: collect the XP.
+        if (p.d['selfTag'] == true && p.d['caughtBy'] == myUid && p.d['tagCredited'] != true) {
+          GameService.creditSelfTag(widget.code, p).then((_) {
+            if (mounted) {
+              HapticFeedback.heavyImpact();
+              showFx(context, 'TAGGED!', icon: Icons.gps_fixed, color: HuntColors.hunter, sub: '${p.name} · +$xpCatch XP');
+            }
+          }).catchError((_) {});
+        }
+      }
       if (!firstPlayers && m.caught && !wasCaught && m.d['left'] != true) {
+        Notify.show('You were tagged', m.isHunter ? 'You joined the hunters' : 'You are now a spectator');
         HapticFeedback.heavyImpact();
         showFx(context, 'CAUGHT!',
             icon: Icons.back_hand,
@@ -179,6 +211,21 @@ class _GameScreenState extends State<GameScreen> {
     if (m == null) return;
     final t = nowMs();
 
+    if (!headStartAlerted && g.startedAt > 0 && t >= g.firstPingAt && t - g.firstPingAt < 60000) {
+      headStartAlerted = true;
+      HapticFeedback.heavyImpact();
+      Notify.show('Head start is over', m.isHunter ? 'The hunt is on. Go!' : 'Hunters are coming. Stay hidden.');
+    } else if (t >= g.firstPingAt) {
+      headStartAlerted = true;
+    }
+    if (g.hasZone && g.shrink > 0 && g.startedAt > 0) {
+      final step = ((t - g.startedAt) * 4 ~/ max(1, g.endsAt - g.startedAt)).clamp(0, 4);
+      if (step > shrinkStep) {
+        if (shrinkStep > 0 || step > 1) Notify.show('Zone is shrinking', 'Check the map and stay inside');
+        shrinkStep = step;
+      }
+    }
+
     // Host ends the game when time is up or every hider is caught.
     if (g.isHost) {
       final hidersLeft = players.where((p) => p.role == 'hider' && !p.caught).length;
@@ -215,6 +262,7 @@ class _GameScreenState extends State<GameScreen> {
         outside = true;
         HapticFeedback.heavyImpact();
         GameService.setOutside(widget.code, t).catchError((_) {});
+        Notify.show('Out of zone', m.isHunter ? 'Go back inside the play area' : 'Go back! In 30 s hunters can see you live');
         if (mounted) {
           showFx(context, 'OUT OF ZONE',
               icon: Icons.wrong_location_outlined,
@@ -236,6 +284,7 @@ class _GameScreenState extends State<GameScreen> {
           lastDanger = t;
           HapticFeedback.heavyImpact();
           Future.delayed(const Duration(milliseconds: 300), HapticFeedback.heavyImpact);
+          Notify.show('Danger', 'A hunter is within 50 m');
           if (mounted) {
             showFx(context, 'DANGER',
                 icon: Icons.warning_amber_rounded, color: HuntColors.danger, sub: 'A hunter is within 50 m');
@@ -1035,6 +1084,34 @@ class HiderView extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () async {
+              final hunters = players.where((p) => p.isHunter).toList();
+              final h = await showModalBottomSheet<Player>(
+                context: context,
+                backgroundColor: HuntColors.bg,
+                builder: (ctx) => SafeArea(
+                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
+                    const Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    for (final p in hunters)
+                      ListTile(
+                        leading: Avatar(p.initials, photo: p.photo, color: HuntColors.hunter, bg: HuntColors.hunterSoft),
+                        title: Text(p.name),
+                        onTap: () => Navigator.pop(ctx, p),
+                      ),
+                  ]),
+                ),
+              );
+              if (h == null || !context.mounted) return;
+              if (!await confirm(context, 'Tagged by ${h.name}?', 'You will be out of this round.')) return;
+              await GameService.selfTag(game.code, game, h.uid);
+            },
+            icon: const Icon(Icons.back_hand_outlined),
+            label: const Text('I got tagged'),
+          ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: card(),
