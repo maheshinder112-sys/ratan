@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/app_icon.dart';
 import '../theme.dart';
 import 'home_screen.dart';
 import 'leaderboard_screen.dart';
@@ -18,7 +19,25 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Swap the launcher icon only while the app is in the background.
+    if (state == AppLifecycleState.paused) AppIcon.sync();
+  }
+
   static const _items = [
     (Icons.explore_outlined, 'Play'),
     (Icons.leaderboard_outlined, 'Ranks'),

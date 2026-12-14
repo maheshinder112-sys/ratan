@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../plans.dart';
 import '../prefs.dart';
+import '../seasons.dart';
+import '../services/app_icon.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -173,6 +175,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     await Prefs.setMapNight(i == 0);
                     setState(() {});
                   })),
+              FutureBuilder<bool>(
+                future: AppIcon.enabled,
+                builder: (context, f) => SwitchListTile(
+                  title: const Text('Festival app icon'),
+                  subtitle: Text('Home screen icon changes with the season (now: ${currentSeason.name})',
+                      style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                  value: f.data ?? true,
+                  onChanged: (v) async {
+                    await AppIcon.setEnabled(v);
+                    setState(() {});
+                    if (context.mounted) toast(context, 'Icon updates when you leave the app');
+                  },
+                ),
+              ),
             ]),
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
