@@ -454,7 +454,7 @@ class _GameScreenState extends State<GameScreen> {
             ),
             if (g.modeId != 'imposter') ...[
               SizedBox(height: 10),
-              _RadioButton(pass: m.plan == 'vip'),
+              _RadioButton(pass: m.plan == 'vip', hunterSide: m.isHunter),
             ],
           ]),
         ),
@@ -1708,7 +1708,8 @@ class _ImposterViewState extends State<ImposterView> {
 /// (handy when you are hiding close to a hunter).
 class _RadioButton extends StatelessWidget {
   final bool pass;
-  const _RadioButton({required this.pass});
+  final bool hunterSide;
+  const _RadioButton({required this.pass, this.hunterSide = true});
 
   @override
   Widget build(BuildContext context) {
@@ -1776,7 +1777,7 @@ class _RadioButton extends StatelessWidget {
         ),
       ),
       SizedBox(height: 2),
-      Text('HOLD', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: HuntColors.muted)),
+      Text(hunterSide ? 'HUNTERS' : 'HIDERS', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: HuntColors.muted)),
       SizedBox(height: 4),
       ValueListenableBuilder<bool>(
         valueListenable: r.speakerOn,
