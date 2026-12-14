@@ -70,46 +70,71 @@ class StatsBlock extends StatelessWidget {
         Text('${achDone(u)} of ${achLevels()}', style: const TextStyle(color: HuntColors.muted)),
       ]),
       const SizedBox(height: 4),
-      const Text('Tap a medal to see every level.', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+      const Text('Tap any row to see every level.', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
       const SizedBox(height: 12),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.74,
-        children: [
-          for (final a in achievements)
-            GestureDetector(
-              onTap: () => openAchievement(context, a, u),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-                decoration: BoxDecoration(
-                  color: HuntColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                      color: a.tier(u) > 0 ? tierColors[a.tier(u) - 1].withOpacity(0.45) : Colors.transparent),
+      Container(
+        decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(20)),
+        child: Column(children: [
+          for (var i = 0; i < achievements.length; i++) ...[
+            Builder(builder: (_) {
+              final a = achievements[i];
+              final t = a.tier(u);
+              final val = a.value(u);
+              final maxed = t == a.tiers.length;
+              final next = maxed ? a.tiers.last : a.tiers[t];
+              final col = t > 0 ? tierColors[t - 1] : HuntColors.muted;
+              return InkWell(
+                onTap: () => openAchievement(context, a, u),
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Row(children: [
+                    Medal(a, t, size: 48),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Flexible(
+                            child: Text(a.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                          ),
+                          if (t > 0) ...[
+                            const SizedBox(width: 8),
+                            Text(tierNames[t - 1],
+                                style: TextStyle(color: col, fontSize: 12, fontWeight: FontWeight.w800)),
+                          ],
+                        ]),
+                        Text(a.about,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                        const SizedBox(height: 7),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(
+                            value: maxed ? 1 : (val / next).clamp(0.0, 1.0).toDouble(),
+                            minHeight: 5,
+                            color: maxed ? col : tierColors[t],
+                            backgroundColor: HuntColors.raised,
+                          ),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text(maxed ? 'MAX' : '${_fmt(val)}/$next',
+                          style: TextStyle(fontWeight: FontWeight.w800, color: maxed ? col : HuntColors.text)),
+                      if (a.unit.isNotEmpty)
+                        Text(a.unit, style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
+                    ]),
+                  ]),
                 ),
-                child: Column(children: [
-                  Medal(a, a.tier(u), size: 64),
-                  const Spacer(),
-                  Text(a.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                  const SizedBox(height: 2),
-                  Text(
-                      a.tier(u) == a.tiers.length
-                          ? 'Maxed'
-                          : '${_fmt(a.value(u))} / ${a.tiers[a.tier(u)]}${a.unit.isEmpty ? '' : ' ${a.unit}'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
-                ]),
-              ),
-            ),
-        ],
+              );
+            }),
+            if (i < achievements.length - 1) const Divider(height: 1, indent: 76, color: HuntColors.line),
+          ],
+        ]),
       ),
       const SizedBox(height: 22),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
