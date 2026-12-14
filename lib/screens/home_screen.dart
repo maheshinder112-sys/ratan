@@ -21,6 +21,7 @@ import 'lobby_screen.dart';
 import 'profile_screen.dart';
 import 'splash_screen.dart';
 import 'subscription_screen.dart';
+import 'mode_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -598,9 +599,11 @@ class _NewGameSheetState extends State<_NewGameSheet> {
             ],
             for (final m in gameModes)
               Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                padding: EdgeInsets.only(bottom: 10),
+                child: ModeCard(
+                  m,
+                  selected: mode == m.id,
+                  locked: proModes.contains(m.id) && !atLeast(widget.plan, Plan.pro),
                   onTap: () {
                     if (proModes.contains(m.id) && !atLeast(widget.plan, Plan.pro)) {
                       Navigator.pop(context);
@@ -610,18 +613,6 @@ class _NewGameSheetState extends State<_NewGameSheet> {
                     }
                     setState(() => mode = m.id);
                   },
-                  child: Container(
-                    padding: EdgeInsets.all(14),
-                    decoration: card(border: mode == m.id ? HuntColors.hunter : null),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Text(m.name, style: TextStyle(fontWeight: FontWeight.w700)),
-                        if (proModes.contains(m.id) && !atLeast(widget.plan, Plan.pro))
-                          PlanBadge('pro'),
-                      ]),
-                      Text(m.info, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-                    ]),
-                  ),
                 ),
               ),
             SizedBox(height: 8),

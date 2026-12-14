@@ -17,6 +17,7 @@ import 'game_screen.dart';
 import 'result_screen.dart';
 import 'subscription_screen.dart';
 import 'zone_picker.dart';
+import 'mode_card.dart';
 
 class LobbyScreen extends StatefulWidget {
   final String code;
@@ -28,6 +29,27 @@ class LobbyScreen extends StatefulWidget {
 class _LobbyScreenState extends State<LobbyScreen> {
   bool moved = false;
   bool starting = false;
+  String fixing = '';
+
+  /// After the host changes the mode, the teams change too. Move me to a
+  /// team that still exists (and matches my role).
+  void fixMyTeam(Game g, List<Player> players) {
+    final me = players.where((p) => p.uid == myUid).firstOrNull;
+    if (me == null || g.teams.isEmpty) return;
+    final ok = me.team < g.teams.length && g.teams[me.team]['role'] == me.role;
+    final key = '${g.modeId}-${g.teams.length}';
+    if (ok || fixing == key) return;
+    fixing = key;
+    final t = g.teams.length > 1 ? (g.isHost ? 0 : 1) : 0;
+    GameService.switchTeam(widget.code, g, t).catchError((_) {});
+  }
+
+  Future<void> changeMode(Game g, Plan plan) async {
+    final id = await pickModeSheet(context, current: g.modeId, plan: plan);
+    if (id == null || id == g.modeId) return;
+    await GameService.setMode(widget.code, g, id);
+    if (mounted) toast(context, 'Mode changed to ${modeById(id).name}');
+  }
 
   @override
   void initState() {
@@ -98,6 +120,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
             final hostPlan = planFromString(
                 players.where((p) => p.uid == g.hostId).map((p) => p.plan).firstOrNull);
             final canAddTeam = g.teams.length < maxTeams(hostPlan);
+            fixMyTeam(g, players);
             return Scaffold(
               appBar: AppBar(
                 title: Text(g.roomName.isNotEmpty ? g.roomName : g.mode.name),
@@ -169,34 +192,19 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     ),
                   ]),
                   SizedBox(height: 14),
-                  Container(
-                    padding: EdgeInsets.all(16),
-                    decoration: card(),
-                    child: Row(children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(14)),
-                        child: Icon(
-                            {
-                                  'classic': Icons.travel_explore,
-                                  'zone': Icons.radio_button_checked,
-                                  'night': Icons.nightlight_outlined,
-                                  'infection': Icons.coronavirus_outlined,
-                                  'imposter': Icons.theater_comedy_outlined,
-                                }[g.modeId] ??
-                                Icons.travel_explore),
-                      ),
-                      SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('GAME MODE',
-                              style: TextStyle(color: HuntColors.muted, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w700)),
-                          Text(g.mode.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                          Text(g.mode.info, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-                        ]),
-                      ),
-                    ]),
+                  ModeCard(
+                    g.mode,
+                    height: 140,
+                    onTap: g.isHost ? () => changeMode(g, hostPlan) : null,
+                    trailing: g.isHost
+                        ? Container(
+                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                                color: HuntColors.hunter, borderRadius: BorderRadius.circular(20)),
+                            child: Text('Change',
+                                style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 13)),
+                          )
+                        : null,
                   ),
                   SizedBox(height: 18),
                   _HouseRules(game: g, host: g.isHost),

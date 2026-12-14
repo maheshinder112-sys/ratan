@@ -35,6 +35,7 @@ flutter:
   assets:
     - assets/logo.png
     - assets/avatars/
+    - assets/modes/
 
 flutter_launcher_icons:
   android: true

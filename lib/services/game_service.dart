@@ -378,6 +378,28 @@ class GameService {
     }, SetOptions(merge: true));
   }
 
+  /// Host changes the game mode in the lobby.
+  static Future<void> setMode(String code, Game game, String modeId) async {
+    final mode = modeById(modeId);
+    final wasImp = game.modeId == 'imposter', isImp = mode.id == 'imposter';
+    final upd = <String, dynamic>{
+      'mode': mode.id,
+      'pingSec': mode.id == 'night' ? 300 : (game.modeId == 'night' ? 180 : game.pingMs ~/ 1000),
+      'shrink': mode.id == 'zone' ? (game.shrink > 0 ? game.shrink : 0.5) : 0,
+    };
+    if (isImp) {
+      upd['teams'] = [
+        {'name': 'Crew', 'role': 'hider'},
+      ];
+    } else if (wasImp) {
+      upd['teams'] = [
+        {'name': 'Hunters', 'role': 'hunter'},
+        {'name': 'Hiders', 'role': 'hider'},
+      ];
+    }
+    await gameRef(code).update(upd);
+  }
+
   static Future<void> switchTeam(String code, Game game, int team) async {
     final u = (await userRef().get()).data() ?? {};
     await _writePlayer(code, game, u, team);
