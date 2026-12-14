@@ -255,3 +255,80 @@ Future<bool> confirm(BuildContext context, String title, String body) async {
   );
   return r == true;
 }
+
+/// Map marker: the player's chosen avatar in a coloured ring, a small pointer,
+/// and a name tag above. Use with Marker(alignment: Alignment.topCenter).
+class MapPin extends StatelessWidget {
+  final String name;
+  final String? photo;
+  final String? sub;
+  final Color ring;
+  final bool faded;
+  final bool glow;
+  final double size;
+  const MapPin({
+    super.key,
+    required this.name,
+    this.photo,
+    this.sub,
+    this.ring = HuntColors.text,
+    this.faded = false,
+    this.glow = false,
+    this.size = 40,
+  });
+
+  static const width = 170.0;
+  double get height => size + 34;
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = name.isEmpty ? '?' : name.trim().split(RegExp(r'\s+')).map((w) => w[0]).take(2).join().toUpperCase();
+    return Opacity(
+      opacity: faded ? 0.5 : 1,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          constraints: const BoxConstraints(maxWidth: width),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(color: Colors.black.withOpacity(0.82), borderRadius: BorderRadius.circular(8)),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (sub != null) TextSpan(text: '  $sub', style: TextStyle(color: ring == HuntColors.danger ? HuntColors.danger : const Color(0xFFB8B8BE))),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: Colors.white),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Container(
+          padding: const EdgeInsets.all(2.5),
+          decoration: BoxDecoration(
+            color: ring,
+            shape: BoxShape.circle,
+            boxShadow: glow ? [BoxShadow(color: ring.withOpacity(0.7), blurRadius: 14, spreadRadius: 2)] : null,
+          ),
+          child: Avatar(initials, photo: photo, size: size - 5, color: HuntColors.text, bg: HuntColors.raised),
+        ),
+        CustomPaint(size: const Size(10, 6), painter: _PinTip(ring)),
+      ]),
+    );
+  }
+}
+
+class _PinTip extends CustomPainter {
+  final Color c;
+  _PinTip(this.c);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Path()
+      ..moveTo(0, 0)
+      ..lineTo(s.width, 0)
+      ..lineTo(s.width / 2, s.height)
+      ..close();
+    canvas.drawPath(p, Paint()..color = c);
+  }
+
+  @override
+  bool shouldRepaint(_PinTip o) => o.c != c;
+}

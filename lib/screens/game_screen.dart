@@ -668,45 +668,46 @@ class _HunterViewState extends State<HunterView> {
                   if (h.lat != null)
                     Marker(
                       point: LatLng(h.lat!, h.lng!),
-                      width: 140,
-                      height: 60,
-                      child: _Pin(
-                          label: '${h.name} · ${agoText(h.pingAt)}',
-                          color: h.color != 0 ? Color(h.color) : const Color(0xFFF2F2F2)),
+                      width: MapPin.width,
+                      height: 74,
+                      alignment: Alignment.topCenter,
+                      child: MapPin(
+                        name: h.name,
+                        photo: h.photo,
+                        sub: agoText(h.pingAt),
+                        faded: nowMs() - h.pingAt > 90000,
+                        ring: h.color != 0 ? Color(h.color) : const Color(0xFFF2F2F2),
+                      ),
                     ),
               for (final h in hiders)
                 if (h.exposed && h.liveLat != null)
                   Marker(
                     point: LatLng(h.liveLat!, h.liveLng!),
-                    width: 150,
-                    height: 60,
-                    child: _Pin(label: '${h.name} · LIVE', color: HuntColors.danger),
+                    width: MapPin.width,
+                    height: 74,
+                    alignment: Alignment.topCenter,
+                    child: MapPin(name: h.name, photo: h.photo, sub: 'LIVE · out of zone', ring: HuntColors.danger, glow: true),
                   ),
               for (final p in hunters)
                 if ((p.liveLat ?? p.lat) != null && p.uid != myUid)
                   Marker(
                     point: LatLng(p.liveLat ?? p.lat!, p.liveLng ?? p.lng!),
-                    width: 120,
-                    height: 60,
-                    child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : const Color(0xFFF2F2F2)),
+                    width: MapPin.width,
+                    height: 74,
+                    alignment: Alignment.topCenter,
+                    child: MapPin(
+                        name: p.name,
+                        photo: p.photo,
+                        sub: 'hunter',
+                        ring: p.color != 0 ? Color(p.color) : HuntColors.hunter),
                   ),
               if (myPos != null)
                 Marker(
                   point: LatLng(myPos.latitude, myPos.longitude),
-                  width: 64,
-                  height: 64,
-                  child: Center(
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF2F2F2),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 4),
-                        boxShadow: [BoxShadow(color: const Color(0xFFF2F2F2).withOpacity(0.7), blurRadius: 18, spreadRadius: 6)],
-                      ),
-                    ),
-                  ),
+                  width: MapPin.width,
+                  height: 84,
+                  alignment: Alignment.topCenter,
+                  child: MapPin(name: 'You', photo: widget.me.photo, ring: HuntColors.hunter, glow: true, size: 48),
                 ),
             ]),
             RichAttributionWidget(
@@ -1197,22 +1198,19 @@ class _HiderMap extends StatelessWidget {
               for (final p in mates)
                 Marker(
                   point: LatLng(p.liveLat!, p.liveLng!),
-                  width: 120,
-                  height: 60,
-                  child: _Pin(label: p.name, color: p.color != 0 ? Color(p.color) : HuntColors.hider),
+                  width: MapPin.width,
+                  height: 74,
+                  alignment: Alignment.topCenter,
+                  child: MapPin(
+                      name: p.name, photo: p.photo, sub: 'teammate', ring: p.color != 0 ? Color(p.color) : HuntColors.hider),
                 ),
               if (myPos != null)
                 Marker(
                   point: LatLng(myPos.latitude, myPos.longitude),
-                  width: 30,
-                  height: 30,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: HuntColors.hunter,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                    ),
-                  ),
+                  width: MapPin.width,
+                  height: 84,
+                  alignment: Alignment.topCenter,
+                  child: MapPin(name: 'You', photo: me.photo, ring: HuntColors.hunter, glow: true, size: 48),
                 ),
             ]),
           ],

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../prefs.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 /// After the game: everyone's path drawn on one map.
 class ReplayMap extends StatelessWidget {
@@ -60,15 +61,10 @@ class ReplayMap extends StatelessWidget {
                 for (final e in paths.entries)
                   Marker(
                     point: e.value.last,
-                    width: 16,
-                    height: 16,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: colorOf(e.key),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: HuntColors.bg, width: 3),
-                      ),
-                    ),
+                    width: MapPin.width,
+                    height: 64,
+                    alignment: Alignment.topCenter,
+                    child: MapPin(name: e.key.name, photo: e.key.photo, ring: colorOf(e.key), size: 30),
                   ),
               ]),
             ],
