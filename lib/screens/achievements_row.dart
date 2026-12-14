@@ -9,6 +9,8 @@ import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
+String _fmt(double v) => v >= 10 || v == v.roundToDouble() ? v.floor().toString() : v.toStringAsFixed(1);
+
 /// Stats grid, tiered achievements and the distance card for the profile.
 class StatsBlock extends StatelessWidget {
   final Map<String, dynamic> u;
