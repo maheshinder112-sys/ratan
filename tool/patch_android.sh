@@ -129,3 +129,32 @@ KT
   echo "Wrote $MAIN_KT"
 fi
 grep -c "activity-alias" "$MANIFEST" || true
+
+# ---- Keep the APK small ---------------------------------------------------
+# The voice SDK ships x86 builds and many video/AI extensions we never use.
+G=android/app/build.gradle
+if [ -f "$G" ] && ! grep -q "libagora_" "$G"; then
+  cat >> "$G" <<'GR'
+
+android {
+    packagingOptions {
+        jniLibs {
+            excludes += ['lib/x86/**', 'lib/x86_64/**', 'lib/**/libagora_*_extension.so', 'lib/**/libagora-fdkaac.so']
+        }
+    }
+}
+GR
+fi
+K=android/app/build.gradle.kts
+if [ -f "$K" ] && ! grep -q "libagora_" "$K"; then
+  cat >> "$K" <<'KT'
+
+android {
+    packaging {
+        jniLibs {
+            excludes += listOf("lib/x86/**", "lib/x86_64/**", "lib/**/libagora_*_extension.so", "lib/**/libagora-fdkaac.so")
+        }
+    }
+}
+KT
+fi
