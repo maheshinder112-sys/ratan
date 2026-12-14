@@ -228,8 +228,25 @@ class _GameScreenState extends State<GameScreen> {
       }
     }
 
-    // Host ends the game when time is up or every hider is caught.
-    if (g.isHost) {
+    // Imposter mode: host closes meetings and checks who has won.
+    if (g.isHost && g.modeId == 'imposter') {
+      final mt = g.d['meeting'];
+      if (mt is Map && t >= ((mt['endsAt'] ?? 0) as num).toInt()) {
+        await GameService.closeMeeting(widget.code, g, players);
+        return;
+      }
+      final imp = g.d['imposterUid'];
+      final crewLeft = players.where((p) => !p.caught && p.uid != imp).length;
+      if (players.isNotEmpty && (t >= g.endsAt || crewLeft <= 1)) {
+        await gameRef(widget.code).update({
+          'status': 'finished',
+          'endedAt': t,
+          'winner': 'imposter',
+          'endReason': crewLeft <= 1 ? 'The imposter tagged the crew' : 'Time ran out. The imposter got away',
+        });
+        return;
+      }
+    } else if (g.isHost) {
       final hidersLeft = players.where((p) => p.role == 'hider' && !p.caught).length;
       if (t >= g.endsAt || (players.isNotEmpty && hidersLeft == 0)) {
         await GameService.endGame(widget.code);
@@ -249,6 +266,7 @@ class _GameScreenState extends State<GameScreen> {
     if (pos == null) return;
     final active = !m.caught || m.isHunter;
     if (!active) return;
+    if (g.startedAt > 0 && t >= g.startedAt) RoundStats.track(widget.code, pos.latitude, pos.longitude, t);
 
     // Live position for teammates (and for hunters if I leave the zone).
     if (t - lastLive > 10000) {
@@ -344,9 +362,11 @@ class _GameScreenState extends State<GameScreen> {
     if (g == null || m == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final view = (m.isHunter || m.caught)
-        ? HunterView(game: g, players: players, me: m, onExit: exitGame, spectator: !m.isHunter)
-        : HiderView(game: g, players: players, me: m, onExit: exitGame);
+    final Widget view = g.modeId == 'imposter'
+        ? ImposterView(game: g, players: players, me: m, onExit: exitGame)
+        : ((m.isHunter || m.caught)
+            ? HunterView(game: g, players: players, me: m, onExit: exitGame, spectator: !m.isHunter)
+            : HiderView(game: g, players: players, me: m, onExit: exitGame));
     final cdLeft = countdownEnd - nowMs();
     return PopScope(
       canPop: false,
@@ -1217,5 +1237,336 @@ class _HiderMap extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// ---------------------------------------------------------------- IMPOSTER
+
+/// Imposter mode: one secret tagger among the crew. Meetings to talk and vote.
+class ImposterView extends StatefulWidget {
+  final Game game;
+  final List<Player> players;
+  final Player me;
+  final VoidCallback onExit;
+  const ImposterView({super.key, required this.game, required this.players, required this.me, required this.onExit});
+  @override
+  State<ImposterView> createState() => _ImposterViewState();
+}
+
+class _ImposterViewState extends State<ImposterView> {
+  final chat = TextEditingController();
+
+  Game get g => widget.game;
+  bool get iAmImp => g.d['imposterUid'] == myUid;
+  Map? get meeting => g.d['meeting'] as Map?;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = meeting;
+    if (m != null) return _meeting(m);
+    final t = nowMs();
+    final alive = widget.players.where((p) => !p.caught).toList();
+    final out = widget.players.where((p) => p.caught).toList();
+    final me = widget.me;
+    final myPos = LocationService.instance.last;
+    final centre = myPos != null
+        ? LatLng(myPos.latitude, myPos.longitude)
+        : (g.centerLat != null ? LatLng(g.centerLat!, g.centerLng!) : const LatLng(30.9010, 75.8573));
+    final last = g.d['lastMeeting'] as Map?;
+    return Stack(children: [
+      FlutterMap(
+        options: MapOptions(initialCenter: centre, initialZoom: 15.6),
+        children: [
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'com.learnandearn.hunt',
+            tileBuilder: mapTileBuilder,
+          ),
+          if (g.hasZone && g.centerLat != null)
+            CircleLayer(circles: [
+              CircleMarker(
+                point: LatLng(g.centerLat!, g.centerLng!),
+                radius: g.zoneRadiusM(t),
+                useRadiusInMeter: true,
+                color: HuntColors.hunter.withOpacity(0.05),
+                borderColor: HuntColors.hunter,
+                borderStrokeWidth: 2,
+              ),
+            ]),
+          MarkerLayer(markers: [
+            for (final p in alive)
+              if (p.uid != myUid && p.lat != null)
+                Marker(
+                  point: LatLng(p.lat!, p.lng!),
+                  width: MapPin.width,
+                  height: 74,
+                  alignment: Alignment.topCenter,
+                  child: MapPin(name: p.name, photo: p.photo, sub: agoText(p.pingAt), faded: t - p.pingAt > 90000),
+                ),
+            if (myPos != null)
+              Marker(
+                point: LatLng(myPos.latitude, myPos.longitude),
+                width: MapPin.width,
+                height: 84,
+                alignment: Alignment.topCenter,
+                child: MapPin(
+                    name: 'You', photo: me.photo, ring: iAmImp ? HuntColors.danger : HuntColors.hunter, glow: true, size: 48),
+              ),
+          ]),
+        ],
+      ),
+      SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(children: [
+            _TopBar(game: g, color: iAmImp ? HuntColors.danger : HuntColors.hunter, onExit: widget.onExit),
+            if (last != null && last['out'] != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: card(),
+                child: Text('${last['outName']} was voted out.', style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ]),
+        ),
+      ),
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: HuntColors.surface,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: iAmImp ? HuntColors.danger.withOpacity(0.6) : HuntColors.line),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(me.caught ? 'YOU ARE OUT' : (iAmImp ? 'YOU ARE THE IMPOSTER' : 'YOU ARE CREW'),
+                  style: TextStyle(
+                      color: iAmImp ? HuntColors.danger : HuntColors.hunter,
+                      letterSpacing: 2,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(
+                  me.caught
+                      ? 'Watch the rest play out.'
+                      : (iAmImp
+                          ? 'Tag the crew in person. Don\'t get voted out.'
+                          : 'Someone here is tagging people. Find them.'),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text('${alive.length} still in · ${out.length} out',
+                  style: const TextStyle(color: HuntColors.muted)),
+              if (!me.caught) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        if (!await confirm(context, 'Call a meeting?', 'Everyone stops, talks and votes for 75 seconds.')) return;
+                        HapticFeedback.heavyImpact();
+                        await GameService.callMeeting(g.code, g, me.name);
+                      },
+                      icon: const Icon(Icons.campaign_outlined),
+                      label: const Text('Meeting'),
+                    ),
+                  ),
+                  if (!iAmImp) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          if (!await confirm(context, 'You got tagged?', 'You will be out. Your crew will know.')) return;
+                          await GameService.selfTag(g.code, g, (g.d['imposterUid'] ?? '') as String);
+                        },
+                        icon: const Icon(Icons.back_hand_outlined),
+                        label: const Text('I got tagged'),
+                      ),
+                    ),
+                  ],
+                ]),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _meeting(Map m) {
+    final t = nowMs();
+    final n = (m['n'] as num).toInt();
+    final left = max(0, ((m['endsAt'] as num).toInt() - t) ~/ 1000);
+    final alive = widget.players.where((p) => !p.caught).toList();
+    final outNow = widget.players.where((p) => p.caught && p.d['votedOut'] != true).toList();
+    final myVote = (widget.me.d['vote'] is Map && (widget.me.d['vote']['n'] as num?)?.toInt() == n)
+        ? widget.me.d['vote']['t'] as String
+        : null;
+    final votes = <String, List<String>>{};
+    for (final p in alive) {
+      final v = p.d['vote'];
+      if (v is Map && (v['n'] as num?)?.toInt() == n) (votes[v['t'] as String] ??= []).add(p.name);
+    }
+    final voted = votes.values.fold<int>(0, (a, b) => a + b.length);
+
+    Widget choice(String id, String label) {
+      final mine = myVote == id;
+      final who = votes[id] ?? const [];
+      return GestureDetector(
+        onTap: widget.me.caught
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                GameService.vote(g.code, n, id);
+              },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: mine ? HuntColors.text : HuntColors.surface,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: mine ? HuntColors.bg : HuntColors.text)),
+                if (who.isNotEmpty)
+                  Text(who.join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: mine ? HuntColors.bg : HuntColors.muted)),
+              ]),
+            ),
+            Text('${who.length}', style: TextStyle(fontWeight: FontWeight.w800, color: mine ? HuntColors.bg : HuntColors.muted)),
+          ]),
+        ),
+      );
+    }
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: HuntColors.text, borderRadius: BorderRadius.circular(20)),
+              child: const Text('MEETING', style: TextStyle(color: Color(0xFF0E0E10), fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(color: HuntColors.danger, borderRadius: BorderRadius.circular(20)),
+              child: Text('0:${left.toString().padLeft(2, '0')}',
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text('${m['byName']} called a meeting', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          const Text('Stay where you are. Talk it out, then vote.', style: TextStyle(color: HuntColors.muted)),
+          if (outNow.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: card(color: HuntColors.danger.withOpacity(0.1), border: HuntColors.danger.withOpacity(0.5)),
+              child: Text('Tagged so far: ${outNow.map((p) => p.name).join(', ')}',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: chatRef(g.code).orderBy('ms', descending: true).limit(60).snapshots(),
+              builder: (context, snap) {
+                final msgs = (snap.data?.docs ?? []).map((d) => d.data()).where((x) => x['meeting'] == n).toList();
+                if (msgs.isEmpty) {
+                  return const Center(child: Text('Say where you were.', style: TextStyle(color: HuntColors.muted)));
+                }
+                return ListView.builder(
+                  reverse: true,
+                  itemCount: msgs.length,
+                  itemBuilder: (_, i) {
+                    final x = msgs[i];
+                    final mine = x['uid'] == myUid;
+                    return Align(
+                      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        constraints: const BoxConstraints(maxWidth: 270),
+                        decoration: BoxDecoration(
+                          color: mine ? HuntColors.text : HuntColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          if (!mine) Text('${x['name']}', style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
+                          Text('${x['text']}', style: TextStyle(color: mine ? HuntColors.bg : HuntColors.text)),
+                        ]),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          if (!widget.me.caught)
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: chat,
+                  textInputAction: TextInputAction.send,
+                  decoration: const InputDecoration(hintText: 'Message everyone', isDense: true),
+                  onSubmitted: (v) => _send(v, n),
+                ),
+              ),
+              IconButton(onPressed: () => _send(chat.text, n), icon: const Icon(Icons.send)),
+            ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            const Text('Who is the imposter?', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Spacer(),
+            Text('$voted of ${alive.length} voted', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+          ]),
+          const SizedBox(height: 8),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 3.2,
+            children: [
+              for (final p in alive) choice(p.uid, p.uid == myUid ? '${p.name} (you)' : p.name),
+              choice('skip', 'Skip vote'),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text('Most votes is out. A tie puts nobody out.',
+              textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 11)),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _send(String text, int n) async {
+    if (text.trim().isEmpty) return;
+    chat.clear();
+    try {
+      await chatRef(g.code).add({
+        'uid': myUid,
+        'name': widget.me.name,
+        'team': 0,
+        'role': 'all',
+        'meeting': n,
+        'text': text.trim(),
+        'ms': nowMs(),
+      });
+    } catch (_) {}
   }
 }

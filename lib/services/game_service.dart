@@ -56,7 +56,46 @@ const gameModes = [
   GameMode('zone', 'Shrinking Zone', 'The play area shrinks over time.', 180),
   GameMode('night', 'Night Hunt', 'Ping every 5 min. Made for night games.', 300),
   GameMode('infection', 'Infection', 'Caught hiders join the hunters.', 180),
+  GameMode('imposter', 'Imposter', 'One of you is secretly tagging the rest. Find them.', 180),
 ];
+
+/// Distance, speed and hiding time for the round on this phone.
+class RoundStats {
+  static String code = '';
+  static double distM = 0, topKmh = 0;
+  static double? _la, _lo;
+  static int _t = 0;
+
+  static double metres(double la1, double lo1, double la2, double lo2) {
+    const r = 6371000.0;
+    final p1 = la1 * pi / 180, p2 = la2 * pi / 180;
+    final dp = (la2 - la1) * pi / 180, dl = (lo2 - lo1) * pi / 180;
+    final a = sin(dp / 2) * sin(dp / 2) + cos(p1) * cos(p2) * sin(dl / 2) * sin(dl / 2);
+    return 2 * r * atan2(sqrt(a), sqrt(1 - a));
+  }
+
+  static void track(String c, double la, double lo, int t) {
+    if (c != code) {
+      code = c;
+      distM = 0;
+      topKmh = 0;
+      _la = null;
+    }
+    if (_la != null) {
+      final d = metres(_la!, _lo!, la, lo);
+      final dt = (t - _t) / 1000;
+      if (d < 4 || dt <= 0) return; // GPS noise: keep the last point
+      final kmh = d / dt * 3.6;
+      if (kmh < 45) {
+        distM += d;
+        if (dt >= 3 && kmh > topKmh) topKmh = kmh;
+      }
+    }
+    _la = la;
+    _lo = lo;
+    _t = t;
+  }
+}
 
 GameMode modeById(String? id) =>
     gameModes.firstWhere((m) => m.id == id, orElse: () => gameModes.first);
@@ -208,16 +247,83 @@ class GameService {
       'durationMin': durationMin,
       'headStartMin': headStartMin,
       'zoneKm': zoneKm,
-      'teams': [
-        {'name': 'Hunters', 'role': 'hunter'},
-        {'name': 'Hiders', 'role': 'hider'},
-      ],
+      'teams': mode.id == 'imposter'
+          ? [
+              {'name': 'Crew', 'role': 'hider'},
+            ]
+          : [
+              {'name': 'Hunters', 'role': 'hunter'},
+              {'name': 'Hiders', 'role': 'hider'},
+            ],
       'createdAt': FieldValue.serverTimestamp(),
       // Firestore TTL policy on this field deletes the game after 7 days.
       'expireAt': Timestamp.fromMillisecondsSinceEpoch(nowMs() + 7 * 86400000),
     });
     await joinGame(code, team: 0);
     return code;
+  }
+
+  // ------------------------------------------------------------ IMPOSTER
+
+  /// Any player still in can call a meeting. 75 seconds to talk and vote.
+  static Future<void> callMeeting(String code, Game g, String byName, {String? reported}) =>
+      gameRef(code).update({
+        'meeting': {
+          'n': ((g.d['meetingN'] ?? 0) as num).toInt() + 1,
+          'by': myUid,
+          'byName': byName,
+          'reported': reported,
+          'at': nowMs(),
+          'endsAt': nowMs() + 75000,
+        },
+        'meetingN': FieldValue.increment(1),
+      });
+
+  static Future<void> vote(String code, int n, String target) =>
+      playersRef(code).doc(myUid).update({'vote': {'n': n, 't': target}});
+
+  /// Host closes the meeting: most votes is out, a tie or skip puts nobody out.
+  static Future<void> closeMeeting(String code, Game g, List<Player> players) async {
+    final m = Map<String, dynamic>.from(g.d['meeting'] as Map);
+    final n = (m['n'] as num).toInt();
+    final alive = players.where((p) => !p.caught).toList();
+    final count = <String, int>{};
+    for (final p in alive) {
+      final v = p.d['vote'];
+      if (v is Map && (v['n'] as num?)?.toInt() == n) {
+        final t = v['t'] as String;
+        count[t] = (count[t] ?? 0) + 1;
+      }
+    }
+    String? out;
+    if (count.isNotEmpty) {
+      final best = count.values.reduce(max);
+      final top = count.entries.where((e) => e.value == best).toList();
+      if (top.length == 1 && top.first.key != 'skip') out = top.first.key;
+    }
+    final imp = g.d['imposterUid'] as String?;
+    final upd = <String, dynamic>{
+      'meeting': FieldValue.delete(),
+      'lastMeeting': {'n': n, 'out': out, 'outName': out == null ? null : alive.firstWhere((p) => p.uid == out).name},
+    };
+    if (out != null) {
+      await playersRef(code).doc(out).update({'caught': true, 'caughtAt': nowMs(), 'votedOut': true});
+      if (out == imp) {
+        upd['status'] = 'finished';
+        upd['endedAt'] = nowMs();
+        upd['winner'] = 'crew';
+        upd['endReason'] = 'The crew found the imposter';
+      } else {
+        final crewLeft = alive.where((p) => p.uid != out && p.uid != imp).length;
+        if (crewLeft <= 1) {
+          upd['status'] = 'finished';
+          upd['endedAt'] = nowMs();
+          upd['winner'] = 'imposter';
+          upd['endReason'] = 'The imposter outlasted the crew';
+        }
+      }
+    }
+    await gameRef(code).update(upd);
   }
 
   /// Returns null on success, or an error message.
@@ -235,7 +341,7 @@ class GameService {
     if (count >= limit) return 'This game is full ($limit players)';
 
     final u = (await userRef().get()).data() ?? {};
-    final t = team ?? 1;
+    final t = team ?? (game.teams.length > 1 ? 1 : 0);
     await _writePlayer(code, game, u, t);
     return null;
   }
@@ -286,7 +392,17 @@ class GameService {
 
   static Future<void> startGame(String code, Game game, {double? lat, double? lng}) async {
     final t = nowMs();
+    String? imp;
+    if (game.modeId == 'imposter') {
+      final ps = (await playersRef(code).get()).docs;
+      for (final d in ps) {
+        await d.reference.update({'role': 'hider', 'team': 0});
+      }
+      if (ps.isNotEmpty) imp = ps[_rnd.nextInt(ps.length)].id;
+    }
     await gameRef(code).update({
+      if (imp != null) 'imposterUid': imp,
+      if (imp != null) 'meetingN': 0,
       'status': 'running',
       'startedAt': t,
       'endsAt': t + game.durationMin * 60000,
@@ -464,7 +580,26 @@ class GameService {
     final ref = playersRef(code).doc(myUid);
     final snap = await ref.get();
     if ((snap.data() ?? {})['awarded'] == true) return 0;
-    await ref.update({'awarded': true});
+    final g0 = (await gameRef(code).get()).data() ?? {};
+    final start = ((g0['startedAt'] ?? 0) as num).toInt();
+    final end = ((g0['endedAt'] ?? g0['endsAt'] ?? nowMs()) as num).toInt();
+    final caughtAt = ((snap.data()?['caughtAt'] ?? 0) as num).toInt();
+    final timeMs = max(0, (caughtAt > 0 ? caughtAt : end) - start);
+    final dist = RoundStats.code == code ? RoundStats.distM : 0.0;
+    final top = RoundStats.code == code ? RoundStats.topKmh : 0.0;
+    final imposter = g0['mode'] == 'imposter';
+    final iAmImp = imposter && g0['imposterUid'] == myUid;
+    bool win;
+    if (imposter) {
+      final crewWon = g0['winner'] == 'crew';
+      win = iAmImp ? !crewWon : crewWon;
+    } else if (me.role == 'hider' && snap.data()?['caughtBy'] == null) {
+      win = snap.data()?['caught'] != true;
+    } else {
+      final ps = await playersRef(code).get();
+      win = ps.docs.every((d) => d.data()['role'] != 'hider' || d.data()['caught'] == true);
+    }
+    await ref.update({'awarded': true, 'distM': dist, 'topKmh': top});
     final caughtNow = snap.data()?['caught'] == true;
     final wasHider = me.role == 'hider' || snap.data()?['caughtBy'] != null;
     int xp;
@@ -485,6 +620,13 @@ class GameService {
       upd['hunterXp'] = FieldValue.increment(xp);
     }
     upd.addAll(seasonXp(xp));
+    final u0 = (await userRef().get()).data() ?? {};
+    double f(String k) => ((u0[k] ?? 0) as num).toDouble();
+    upd['totalM'] = FieldValue.increment(dist.round());
+    if (win) upd['wins'] = FieldValue.increment(1);
+    if (dist > f('farthestM')) upd['farthestM'] = dist.round();
+    if (top > f('topKmh')) upd['topKmh'] = double.parse(top.toStringAsFixed(1));
+    if (wasHider && !caughtNow && timeMs > f('bestEscapeMs')) upd['bestEscapeMs'] = timeMs;
     await userRef().update(upd);
     try {
       final g = (await gameRef(code).get()).data() ?? {};
@@ -493,8 +635,15 @@ class GameService {
         'mode': g['mode'] ?? 'classic',
         'roomName': g['roomName'] ?? '',
         'role': wasHider ? 'hider' : 'hunter',
-        'result': wasHider ? (caughtNow ? 'Caught' : 'Survived') : 'Hunted',
+        'result': imposter
+            ? (win ? 'Won' : 'Lost')
+            : (wasHider ? (caughtNow ? 'Caught' : 'Survived') : 'Hunted'),
         'xp': xp,
+        'win': win,
+        'distM': dist.round(),
+        'topKmh': double.parse(top.toStringAsFixed(1)),
+        'timeMs': timeMs,
+        'trail': snap.data()?['trail'] ?? const [],
         'ms': nowMs(),
       });
     } catch (_) {}

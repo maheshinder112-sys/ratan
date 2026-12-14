@@ -10,6 +10,7 @@ import '../seasons.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'achievements_row.dart';
 import 'friends.dart';
 import 'safety.dart';
 import 'main_shell.dart';
@@ -241,14 +242,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: const TextStyle(color: HuntColors.muted, letterSpacing: 0.5)),
               ),
               const SizedBox(height: 22),
-              Row(children: [
-                tile('$games', 'Games'),
-                const SizedBox(width: 10),
-                tile('$catches', 'Catches'),
-                const SizedBox(width: 10),
-                tile('$survived', 'Escapes'),
-              ]),
-              const SizedBox(height: 10),
+              StatsBlock(u: u),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(18)),

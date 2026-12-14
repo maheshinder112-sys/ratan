@@ -69,7 +69,7 @@ const freePerks = [
 ];
 
 /// Game modes and limits by plan.
-const proModes = {'zone', 'infection'};
+const proModes = {'zone', 'infection', 'imposter'};
 int maxTeams(Plan p) => p == Plan.free ? 2 : 6;
 int maxMinutes(Plan p) => p == Plan.free ? 60 : 90;
 int maxPlayers(Plan p) => p == Plan.vip ? 30 : (p == Plan.pro ? 15 : 8);

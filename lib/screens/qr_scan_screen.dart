@@ -6,7 +6,9 @@ import '../theme.dart';
 /// Opens the camera and returns the first HUNT catch QR it sees.
 /// The QR text looks like HUNT|<game code>|<hider uid>|<catch code>.
 class QrScanScreen extends StatefulWidget {
-  const QrScanScreen({super.key});
+  final String prefix;
+  final String hint;
+  const QrScanScreen({super.key, this.prefix = 'HUNT|', this.hint = 'Point at the QR on the hider\'s phone'});
   @override
   State<QrScanScreen> createState() => _QrScanScreenState();
 }
@@ -24,7 +26,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
             if (done) return;
             for (final b in cap.barcodes) {
               final v = b.rawValue ?? '';
-              if (v.startsWith('HUNT|')) {
+              if (v.startsWith(widget.prefix)) {
                 done = true;
                 Navigator.pop(context, v);
                 return;
@@ -42,12 +44,11 @@ class _QrScanScreenState extends State<QrScanScreen> {
             ),
           ),
         ),
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           bottom: 60,
-          child: Text('Point at the QR on the hider\'s phone',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 15)),
+          child: Text(widget.hint, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
         ),
       ]),
     );

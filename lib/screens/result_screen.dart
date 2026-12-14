@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +11,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'lobby_screen.dart';
 import 'replay_map.dart';
+import 'share_card.dart';
 
 class ResultScreen extends StatefulWidget {
   final String code;
@@ -67,7 +70,8 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final survivors = players.where((p) => p.role == 'hider' && !p.caught).toList();
-    final hidersWin = survivors.isNotEmpty;
+    final imp = game['mode'] == 'imposter';
+    final hidersWin = imp ? game['winner'] == 'crew' : survivors.isNotEmpty;
     return Scaffold(
       body: Stack(children: [
         Positioned.fill(child: Sparks(color: hidersWin ? HuntColors.hider : HuntColors.hunter)),
@@ -83,7 +87,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 size: 72, color: hidersWin ? HuntColors.hider : HuntColors.hunter),
           ),
           const SizedBox(height: 16),
-          Text(hidersWin ? 'Hiders win!' : 'Hunters win!',
+          Text(imp ? (hidersWin ? 'The crew wins!' : 'The imposter wins!') : (hidersWin ? 'Hiders win!' : 'Hunters win!'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
@@ -103,6 +107,44 @@ class _ResultScreenState extends State<ResultScreen> {
             Text('${game['endReason']}',
                 textAlign: TextAlign.center, style: const TextStyle(color: HuntColors.danger)),
           ],
+          const SizedBox(height: 18),
+          if (players.any((p) => p.uid == myUid))
+            OutlinedButton.icon(
+              onPressed: () {
+                final me = players.firstWhere((p) => p.uid == myUid);
+                final imp = game['mode'] == 'imposter';
+                final start = ((game['startedAt'] ?? 0) as num).toInt();
+                final end = ((game['endedAt'] ?? game['endsAt'] ?? nowMs()) as num).toInt();
+                final caughtAt = ((me.d['caughtAt'] ?? 0) as num).toInt();
+                final timeMs = max(0, (caughtAt > 0 ? caughtAt : end) - start);
+                final iAmImp = imp && game['imposterUid'] == myUid;
+                final role = imp ? (iAmImp ? 'Imposter' : 'Crew') : (me.isHunter && me.d['caughtBy'] == null ? 'Hunter' : 'Hider');
+                final String headline;
+                if (imp) {
+                  final crewWon = game['winner'] == 'crew';
+                  headline = (iAmImp ? !crewWon : crewWon) ? 'Won the round.' : 'Lost this one.';
+                } else if (role == 'Hider') {
+                  headline = me.caught ? 'Caught at ${clockText(timeMs)}.' : 'Survived ${clockText(timeMs)}.';
+                } else {
+                  final n = players.where((p) => p.d['caughtBy'] == myUid).length;
+                  headline = n == 0 ? 'Hunted for ${clockText(timeMs)}.' : 'Tagged $n in ${clockText(timeMs)}.';
+                }
+                final trail = ReplayMap.trailOf(me).map((l) => Offset(l.longitude, l.latitude)).toList();
+                openShareRound(
+                  context,
+                  RoundShare(
+                      me.name,
+                      role,
+                      headline,
+                      ((me.d['distM'] ?? (RoundStats.code == widget.code ? RoundStats.distM : 0)) as num).toDouble(),
+                      timeMs,
+                      ((me.d['topKmh'] ?? (RoundStats.code == widget.code ? RoundStats.topKmh : 0)) as num).toDouble(),
+                      trail),
+                );
+              },
+              icon: const Icon(Icons.ios_share),
+              label: const Text('Share this round'),
+            ),
           const SizedBox(height: 28),
           const Text('Replay', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),

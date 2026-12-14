@@ -11,6 +11,7 @@ import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'demo_screen.dart';
+import 'qr_scan_screen.dart';
 import 'how_it_works.dart';
 import 'main_shell.dart';
 import '../seasons.dart';
@@ -182,7 +183,42 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> joinDialog() async {
-    final code = await askText(context, 'Join a game', 'Game code');
+    final how = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: HuntColors.bg,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 6),
+            child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Join a game', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          ),
+          ListTile(
+            leading: const Icon(Icons.keyboard_outlined),
+            title: const Text('Enter the code'),
+            onTap: () => Navigator.pop(ctx, 'code'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.qr_code_scanner),
+            title: const Text('Scan the host\'s QR'),
+            onTap: () => Navigator.pop(ctx, 'qr'),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (!mounted || how == null) return;
+    String? code;
+    if (how == 'qr') {
+      final raw = await Navigator.push<String>(
+          context,
+          MaterialPageRoute(
+              builder: (_) => const QrScanScreen(prefix: 'HUNTJOIN|', hint: 'Point at the QR in the host\'s lobby')));
+      code = raw?.split('|').last;
+    } else {
+      code = await askText(context, 'Join a game', 'Game code');
+    }
     if (code == null || code.trim().isEmpty) return;
     codeCtrl.text = code;
     await join();
