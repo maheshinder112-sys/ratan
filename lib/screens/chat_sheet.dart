@@ -8,14 +8,14 @@ import 'subscription_screen.dart';
 
 /// Quick messages, different for each side.
 const hunterQuick = [
-  'Ping spotted 📍', 'Surround them', 'You go left', "I'll cut them off", 'Check the park',
-  'Going north', 'Lost them', 'Got one! 🎯', 'Need backup',
+  '📍 Ping spotted', '🫂 Surround them', '⬅️ You go left', '➡️ I go right', '✂️ I\'ll cut them off',
+  '🌳 Check the park', '⬆️ Going north', '👀 I see one!', '🤷 Lost them', '🎯 Got one!', '🆘 Need backup',
 ];
 const hiderQuick = [
-  'Hunter near me ⚠️', "I'm hidden 🤫", 'Run!', 'Stay still', 'Split up',
-  'Ping soon, move!', 'Meet at the gate', 'I got tagged 😭', 'Need help',
+  '⚠️ Hunter near me', '🤫 I\'m hidden', '🏃 Run!', '🧊 Stay still', '🔀 Split up',
+  '⏰ Ping soon, move!', '🚪 Meet at the gate', '👻 Using Ghost', '😭 I got tagged', '🆘 Need help',
 ];
-const everyoneQuick = ['GG 🔥', "Can't find me 😎", 'Coming for you 👀', 'Good luck!', 'Close one!'];
+const everyoneQuick = ['🔥 GG', '😎 Can\'t find me', '👀 Coming for you', '🍀 Good luck!', '😅 Close one!', '😂 LOL'];
 
 const hiderGreen = Color(0xFF3DD68C);
 

@@ -259,6 +259,31 @@ Future<bool> confirm(BuildContext context, String title, String body) async {
   return r == true;
 }
 
+/// Red warning dialog (for things like leaving a running game).
+Future<bool> confirmDanger(BuildContext context,
+    {required String title, required String body, required String yes, String no = 'Stay'}) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      icon: Icon(Icons.warning_amber_rounded, color: HuntColors.danger, size: 40),
+      title: Text(title, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900)),
+      content: Text(body, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, height: 1.4)),
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, false), child: Text(no)),
+          SizedBox(height: 6),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(yes, style: TextStyle(color: HuntColors.danger, fontWeight: FontWeight.w900)),
+          ),
+        ]),
+      ],
+    ),
+  );
+  return r == true;
+}
+
 /// Map marker shaped like a map location pin, with the player's avatar inside
 /// and a name tag above. Use with Marker(alignment: Alignment.topCenter,
 /// width: MapPin.width, height: MapPin.h(size)).

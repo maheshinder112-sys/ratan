@@ -609,6 +609,11 @@ class GameService {
     final ref = playersRef(code).doc(myUid);
     final snap = await ref.get();
     if ((snap.data() ?? {})['awarded'] == true) return 0;
+    // Left a running game: no XP, no stats.
+    if ((snap.data() ?? {})['left'] == true) {
+      await ref.update({'awarded': true});
+      return 0;
+    }
     final g0 = (await gameRef(code).get()).data() ?? {};
     final start = ((g0['startedAt'] ?? 0) as num).toInt();
     final end = ((g0['endedAt'] ?? g0['endsAt'] ?? nowMs()) as num).toInt();

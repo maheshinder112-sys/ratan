@@ -361,10 +361,21 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> exitGame() async {
-    final ok = await confirm(context, 'Exit the game?',
-        'Your location will stop being shared. In an emergency, call 112 right away.');
+    final running = game?.status == 'running';
+    final ok = running
+        ? await confirmDanger(context,
+            title: 'Leave this game?',
+            body: 'You get 0 XP for this round and it won\'t count in your stats. '
+                'You will count as out and your team plays on without you.\n\n'
+                'In an emergency, use SOS or call 112.',
+            yes: 'Leave anyway, 0 XP',
+            no: 'Keep playing')
+        : await confirm(context, 'Exit the game?', 'Your location will stop being shared.');
     if (!ok) return;
-    await playersRef(widget.code).doc(myUid).update({'caught': true, 'left': true});
+    await playersRef(widget.code).doc(myUid).update({'caught': true, 'left': true, 'awarded': true});
+    if (running) {
+      await userRef().set({'leftGames': FieldValue.increment(1)}, SetOptions(merge: true));
+    }
     await userRef().set({'currentGame': FieldValue.delete()}, SetOptions(merge: true));
     await loc.stop();
     finished = true;
