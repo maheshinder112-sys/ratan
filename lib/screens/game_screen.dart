@@ -438,7 +438,7 @@ class _GameScreenState extends State<GameScreen> {
               decoration: card(color: HuntColors.danger.withOpacity(0.15), border: HuntColors.danger),
               child: Text(
                   m.exposed ? 'Out of zone: hunters can see you LIVE. Go back!' : 'Out of zone! Go back before hunters see you',
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
       ]),
@@ -925,7 +925,7 @@ class _Pin extends StatelessWidget {
         child: Text(label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
       ),
     ]);
   }
@@ -1046,7 +1046,7 @@ class HiderView extends StatelessWidget {
                       ok
                           ? 'GPS OK · your last ping: ${agoText(me.pingAt)}'
                           : 'Waiting for GPS... keep Location ON and HUNT open',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 ),
               ]),
             );
@@ -1070,7 +1070,7 @@ class HiderView extends StatelessWidget {
           const SizedBox(height: 16),
           const Text('POWER-UPS',
               style: TextStyle(
-                  color: HuntColors.muted, fontWeight: FontWeight.w600, letterSpacing: 1)),
+                  color: HuntColors.muted, fontWeight: FontWeight.w700, letterSpacing: 1)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
@@ -1116,7 +1116,7 @@ class HiderView extends StatelessWidget {
                 backgroundColor: HuntColors.bg,
                 builder: (ctx) => SafeArea(
                   child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-                    const Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                    const Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     for (final p in hunters)
                       ListTile(
@@ -1326,7 +1326,7 @@ class _ImposterViewState extends State<ImposterView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: card(),
-                child: Text('${last['outName']} was voted out.', style: const TextStyle(fontWeight: FontWeight.w600)),
+                child: Text('${last['outName']} was voted out.', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ],
           ]),
@@ -1476,7 +1476,7 @@ class _ImposterViewState extends State<ImposterView> {
               padding: const EdgeInsets.all(10),
               decoration: card(color: HuntColors.danger.withOpacity(0.1), border: HuntColors.danger.withOpacity(0.5)),
               child: Text('Tagged so far: ${outNow.map((p) => p.name).join(', ')}',
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
           const SizedBox(height: 10),

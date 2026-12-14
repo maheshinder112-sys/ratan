@@ -58,7 +58,7 @@ Future<void> openSafetySheet(BuildContext context, Game game, Player me) {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Safety', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          const Text('Safety', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const Text('Your safety comes before the game.', style: TextStyle(color: HuntColors.muted)),
           const SizedBox(height: 16),
           SizedBox(
@@ -210,7 +210,7 @@ class _SafetyPanelState extends State<SafetyPanel> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Emergency contact', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text('Emergency contact', style: TextStyle(fontWeight: FontWeight.w700)),
               Text(cPhone.isEmpty ? 'Not set. Add a parent or a friend.' : '$cName · $cPhone',
                   style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
             ]),
@@ -222,14 +222,14 @@ class _SafetyPanelState extends State<SafetyPanel> {
       const Text('In a game, the red SOS button lets you call 112, send your location to this contact, alert every player, or stop the game.',
           style: TextStyle(color: HuntColors.muted, fontSize: 13)),
       const SizedBox(height: 22),
-      const Text('Helplines', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+      const Text('Helplines', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       Container(
         decoration: card(),
         child: Column(children: [
           for (final h in helplines)
             ListTile(
-              title: Text(h.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(h.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(h.$2, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
               trailing: const Icon(Icons.call_outlined),
               onTap: () => callNumber(h.$1),
@@ -237,7 +237,7 @@ class _SafetyPanelState extends State<SafetyPanel> {
         ]),
       ),
       const SizedBox(height: 22),
-      const Text('Play safe', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+      const Text('Play safe', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       for (final r in safetyRules)
         Padding(
@@ -247,7 +247,7 @@ class _SafetyPanelState extends State<SafetyPanel> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text(r.$2, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
               ]),
             ),

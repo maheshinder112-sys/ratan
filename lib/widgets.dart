@@ -74,7 +74,7 @@ class Segmented extends StatelessWidget {
                   ),
                   child: Text(labels[i],
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: i == index ? HuntColors.text : HuntColors.muted,
                       )),
                 ),
@@ -204,7 +204,7 @@ class PowerButton extends StatelessWidget {
                 Icon(icon, color: color, size: 22),
                 const SizedBox(height: 4),
                 Text('$label · $count',
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 Text(sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

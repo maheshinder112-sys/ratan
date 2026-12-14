@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/game_service.dart';
+import '../seasons.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -86,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
           children: [
             const Text('H U N T',
-                style: TextStyle(color: HuntColors.muted, fontSize: 16, letterSpacing: 6, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: HuntColors.muted, fontSize: 16, letterSpacing: 6, fontWeight: FontWeight.w700)),
             const SizedBox(height: 28),
             Center(
               child: Container(
@@ -97,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   border: Border.all(color: HuntColors.line),
                   boxShadow: [BoxShadow(color: Colors.white.withOpacity(0.12), blurRadius: 40, spreadRadius: 2)],
                 ),
-                child: const Image(image: AssetImage('assets/logo.png'), height: 78),
+                child: const SeasonLogo(height: 78),
               ),
             ),
             const SizedBox(height: 26),

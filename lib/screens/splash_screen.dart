@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../seasons.dart';
 import '../theme.dart';
 
 /// Opening animation: the wolf glows in, HUNT spreads out, then the app starts.
@@ -64,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                             spreadRadius: 10),
                       ],
                     ),
-                    child: const Image(image: AssetImage('assets/logo.png'), height: 130),
+                    child: const SeasonLogo(height: 130),
                   ),
                 ),
               ),
@@ -147,7 +148,7 @@ class _ExitFadeState extends State<_ExitFade> with SingleTickerProviderStateMixi
             opacity: (t < 0.5 ? t * 2 : 1 - (t - 0.5) * 2).clamp(0.0, 1.0),
             child: Transform.scale(
               scale: 1 - 0.4 * t,
-              child: const Image(image: AssetImage('assets/logo.png'), height: 110),
+              child: const SeasonLogo(height: 110, emblem: false),
             ),
           ),
         );

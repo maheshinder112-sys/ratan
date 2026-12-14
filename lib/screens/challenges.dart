@@ -54,7 +54,7 @@ class ChallengesScreen extends StatelessWidget {
                   decoration: card(),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text(c.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16))),
+                      Expanded(child: Text(c.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
                       Text('+${c.xp} XP', style: const TextStyle(color: HuntColors.muted)),
                     ]),
                     const SizedBox(height: 10),

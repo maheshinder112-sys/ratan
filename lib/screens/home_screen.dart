@@ -268,8 +268,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   Avatar(name.isEmpty ? 'P' : name[0].toUpperCase(),
                       photo: u['photo'] as String?, color: HuntColors.text, bg: HuntColors.raised, size: 40),
                   const Spacer(),
+                  const SeasonLogo(height: 30, emblem: false),
+                  const SizedBox(width: 8),
                   const Text('HUNT',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: 6)),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 6)),
                   const Spacer(),
                   GestureDetector(
                     onTap: canClaim && !claiming ? () => claimBonus(u) : null,
@@ -284,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             height: 6,
                             decoration: const BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle),
                           ),
-                        Text('$streak', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                        Text('$streak', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                         const SizedBox(width: 4),
                         const Icon(Icons.local_fire_department_outlined, size: 18),
                       ]),
@@ -293,9 +295,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
                 const SizedBox(height: 28),
                 const Text('Find them.',
-                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.1)),
+                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1)),
                 const Text('Or stay hidden.',
-                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.1, color: Color(0xFF6E7078))),
+                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1, color: Color(0xFF6E7078))),
                 const Spacer(flex: 2),
                 GestureDetector(
                   onTap: () => shellTab.value = 2,
@@ -309,7 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('FESTIVAL SEASON',
                                 style: TextStyle(
-                                    color: currentSeason.a, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w600)),
+                                    color: currentSeason.a, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w700)),
                             const Spacer(),
                             Text(currentSeason.name,
                                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
@@ -336,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       shape: const StadiumBorder(),
-                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
                     onPressed: busy ? null : create,
                     child: Text(busy ? 'Please wait...' : 'Create game'),
@@ -354,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Join game', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                            Text('Join game', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             SizedBox(height: 2),
                             Text('Enter a code', style: TextStyle(color: Color(0xFF6E7078), fontSize: 13)),
                           ]),
@@ -473,7 +475,7 @@ class _Invites extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text('${d.data()['fromName'] ?? 'A friend'} invited you',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
                 TextButton(
                   onPressed: () => d.reference.delete(),
@@ -520,7 +522,7 @@ class _CurrentGame extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text('Game $code · ${live ? 'live now' : 'lobby'}',
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
             TextButton(onPressed: onOpen, child: const Text('Rejoin')),
           ]),

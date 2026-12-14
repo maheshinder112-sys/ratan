@@ -160,7 +160,7 @@ class _RoundCard extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         Row(children: [
-          Text(s.name, style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w600)),
+          Text(s.name, style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700)),
           const Spacer(),
           const Text('HUNT', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 5)),
         ]),

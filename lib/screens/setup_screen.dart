@@ -86,7 +86,7 @@ class _SetupScreenState extends State<SetupScreen> {
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: 8),
+          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: 8),
           decoration: InputDecoration(hintText: 'YYYY', errorText: error),
           onChanged: (_) {
             if (error != null) setState(() => error = null);
@@ -131,7 +131,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                    Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     const SizedBox(height: 2),
                     Text(r.$3, style: const TextStyle(color: HuntColors.muted)),
                   ]),

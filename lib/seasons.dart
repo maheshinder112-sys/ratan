@@ -216,3 +216,54 @@ class _FxPainter extends CustomPainter {
   @override
   bool shouldRepaint(_FxPainter o) => o.t != t;
 }
+
+/// The HUNT wolf, dressed for the current festival: tinted in the season's
+/// colours, with a soft glow and the season's emblem.
+class SeasonLogo extends StatelessWidget {
+  final double height;
+  final bool emblem;
+  const SeasonLogo({super.key, this.height = 110, this.emblem = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = currentSeason;
+    return SizedBox(
+      width: height * 0.9,
+      height: height,
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+        Container(
+          width: height * 0.7,
+          height: height * 0.7,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: s.a.withOpacity(0.35), blurRadius: height * 0.45, spreadRadius: height * 0.05)],
+          ),
+        ),
+        ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Color.lerp(Colors.white, s.a, 0.55)!, s.a],
+            stops: const [0.15, 0.55, 1],
+          ).createShader(r),
+          child: Image(image: const AssetImage('assets/logo.png'), height: height),
+        ),
+        if (emblem)
+          Positioned(
+            right: -height * 0.06,
+            top: height * 0.02,
+            child: Container(
+              padding: EdgeInsets.all(height * 0.05),
+              decoration: BoxDecoration(
+                color: const Color(0xFF111114),
+                shape: BoxShape.circle,
+                border: Border.all(color: s.a, width: max(1.5, height * 0.018)),
+              ),
+              child: Icon(s.icon, size: height * 0.16, color: s.a),
+            ),
+          ),
+      ]),
+    );
+  }
+}

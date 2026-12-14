@@ -32,7 +32,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             const Text('Ranks', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
             const Spacer(),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(currentSeason.name, style: TextStyle(color: currentSeason.a, fontWeight: FontWeight.w600)),
+              Text(currentSeason.name, style: TextStyle(color: currentSeason.a, fontWeight: FontWeight.w700)),
               Text('ends in ${countdown(seasonEnd().difference(DateTime.now()))}',
                   style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
             ]),

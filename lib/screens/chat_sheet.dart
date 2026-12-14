@@ -47,7 +47,7 @@ class _ChatSheetState extends State<_ChatSheet> {
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
             child: Row(children: [
               Text(role == 'hunter' ? 'Hunter chat' : 'Hider chat',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const Spacer(),
               const Text('Only your side sees this', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
             ]),

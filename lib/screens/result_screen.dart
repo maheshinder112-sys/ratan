@@ -146,7 +146,7 @@ class _ResultScreenState extends State<ResultScreen> {
               label: const Text('Share this round'),
             ),
           const SizedBox(height: 28),
-          const Text('Replay', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          const Text('Replay', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           const Text('Everyone\'s route in this game', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
           const SizedBox(height: 12),
@@ -162,7 +162,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     color: p.isHunter ? HuntColors.hunter : HuntColors.hider,
                     bg: p.isHunter ? HuntColors.hunterSoft : HuntColors.hiderSoft),
                 const SizedBox(width: 12),
-                Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700))),
                 Text(
                   p.role == 'hider' ? (p.caught ? 'Caught' : 'Survived') : 'Hunter',
                   style: const TextStyle(color: HuntColors.muted),

@@ -96,7 +96,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 2),
               Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
             ]),
@@ -123,7 +123,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 120), children: [
                   const Text('HUNT PASS',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, letterSpacing: 6, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: 13, letterSpacing: 6, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 14),
                   SeasonArt(
                     season: s,
@@ -138,7 +138,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text('Festival season',
-                              style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w600)),
+                              style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                         const Spacer(),
                         FittedBox(
@@ -154,19 +154,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         Row(children: [
                           const Icon(Icons.timer_outlined, size: 16),
                           const SizedBox(width: 6),
-                          Text('${countdown(left)} left', style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text('${countdown(left)} left', style: const TextStyle(fontWeight: FontWeight.w700)),
                         ]),
                       ]),
                     ),
                   ),
                   const SizedBox(height: 22),
-                  const Text('In this Pass', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  const Text('In this Pass', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   unlock(Icons.palette_outlined, 'Season colour', 'Your pin and name glow in ${s.name} colours', s),
                   unlock(Icons.emoji_emotions_outlined, '3 festival emotes', s.emotes.map((e) => '"$e"').join(' · '), s),
                   unlock(Icons.military_tech_outlined, 'Season badge', 'Proof you played ${s.name}. Yours forever.', s),
                   const SizedBox(height: 18),
-                  const Text('Plus, all season long', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  const Text('Plus, all season long', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   for (final t in const [
                     'Every game mode, including Shrinking Zone and Infection',
@@ -205,7 +205,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       child: Text(
                           'Your Pass is on${until > 0 ? ' until ${DateTime.fromMillisecondsSinceEpoch(until).day}/${DateTime.fromMillisecondsSinceEpoch(until).month}' : ''}. Have fun!',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
                     )
                   else
                     SizedBox(
@@ -218,7 +218,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         ),
                         onPressed: busy ? null : () => pay(cfg, s),
                         child: Text('Get the Pass · ₹${price(cfg)}',
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                       ),
                     ),
                   const SizedBox(height: 10),

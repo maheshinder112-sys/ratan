@@ -324,7 +324,7 @@ class _TeamCard extends StatelessWidget {
                     child: Text(p.uid == myUid ? '${p.name} (you)' : p.name,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                             color: p.plan == 'vip' ? HuntColors.gold : HuntColors.text)),
                   ),
                   PlanBadge(p.plan),

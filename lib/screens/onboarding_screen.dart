@@ -86,7 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
             padding: const EdgeInsets.fromLTRB(28, 20, 16, 0),
             child: Row(children: [
               const Text('H U N T',
-                  style: TextStyle(color: HuntColors.muted, fontSize: 16, letterSpacing: 6, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: HuntColors.muted, fontSize: 16, letterSpacing: 6, fontWeight: FontWeight.w700)),
               const Spacer(),
               if (!last)
                 TextButton(

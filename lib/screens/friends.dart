@@ -97,7 +97,7 @@ Future<void> inviteFriendsSheet(BuildContext context, String gameCode) async {
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-          const Text('Invite friends', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          const Text('Invite friends', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const Text('They see the invite on their home screen', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
           const SizedBox(height: 8),
           for (final f in friends)

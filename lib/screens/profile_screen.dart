@@ -114,7 +114,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget navRow(IconData icon, String title, String sub, VoidCallback onTap) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         leading: Icon(icon),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
         trailing: const Icon(Icons.chevron_right, color: HuntColors.muted),
         onTap: onTap,
@@ -152,7 +152,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Text('$role · Lv $lv', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text('$role · Lv $lv', style: const TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(width: 8),
                         Text(role == 'Hunter' ? hunterTitle(xp) : hiderTitle(xp),
                             style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
@@ -270,7 +270,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(plan == Plan.vip ? 'Your Pass is on' : 'HUNT Pass',
-                                  style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w600)),
+                                  style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w700)),
                               Text(s.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                             ]),
                       ),
@@ -280,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text('Recent games', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              const Text('Recent games', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               if (!atLeast(plan, Plan.pro))
                 Container(

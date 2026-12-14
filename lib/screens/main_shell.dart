@@ -81,7 +81,7 @@ class _MainShellState extends State<MainShell> {
                           Text(_items[i].$2,
                               style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                   color: i == index ? HuntColors.bg : const Color(0xFF8A8D96))),
                         ]),
                       ),

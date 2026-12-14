@@ -382,7 +382,7 @@ class _DemoScreenState extends State<DemoScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(step == 0 ? 'Head start' : 'Time left',
-                    style: const TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(step == 0 ? mmss(headClock) : mmss(clock),
                     style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1)),
@@ -395,7 +395,7 @@ class _DemoScreenState extends State<DemoScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Text('Next ping', style: TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w600)),
+                  const Text('Next ping', style: TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
                   const Spacer(),
                   Text(step < 2 ? '-' : mmss(pingClock), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ]),
@@ -411,7 +411,7 @@ class _DemoScreenState extends State<DemoScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text('Hunters see every hider',
-                    style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700)),
               ]),
             ),
           ),
@@ -484,7 +484,7 @@ class _DemoScreenState extends State<DemoScreen> {
         const SizedBox(height: 8),
         Text(s.$3, style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
         const SizedBox(height: 10),
-        const Text('Tap to skip ahead ›', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w600)),
+        const Text('Tap to skip ahead ›', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
       ]);
     }
     return GestureDetector(
