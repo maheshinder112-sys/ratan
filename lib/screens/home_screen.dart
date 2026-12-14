@@ -167,10 +167,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> create() async {
-    final settings = await showModalBottomSheet<_NewGame>(
+    final settings = await showGlassSheet<_NewGame>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: HuntColors.bg,
       builder: (_) => _NewGameSheet(plan: myPlan),
     );
     if (settings == null) return;
@@ -199,9 +198,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> joinDialog() async {
-    final how = await showModalBottomSheet<String>(
+    final how = await showGlassSheet<String>(
       context: context,
-      backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
@@ -309,21 +307,33 @@ class _HomeScreenState extends State<HomeScreen> {
                     season: currentSeason,
                     height: 130,
                     child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('FESTIVAL SEASON',
-                                style: TextStyle(
-                                    color: currentSeason.a, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w700)),
-                            Spacer(),
-                            Text(currentSeason.name,
-                                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-                            Text('Ends in ${countdown(seasonEnd().difference(DateTime.now()))}',
-                                style: TextStyle(color: Color(0xFFDADADA), fontSize: 12)),
+                      padding: EdgeInsets.all(12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Padding(
+                          padding: EdgeInsets.only(left: 4, top: 2),
+                          child: Text('FESTIVAL SEASON',
+                              style: TextStyle(
+                                  color: currentSeason.a, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w700)),
+                        ),
+                        Spacer(),
+                        Glass(
+                          padding: EdgeInsets.fromLTRB(14, 8, 8, 8),
+                          radius: BorderRadius.circular(16),
+                          tint: Colors.black,
+                          opacity: 0.25,
+                          blur: 12,
+                          child: Row(children: [
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(currentSeason.name,
+                                    style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                                Text('Ends in ${countdown(seasonEnd().difference(DateTime.now()))}',
+                                    style: TextStyle(color: Color(0xFFDADADA), fontSize: 12)),
+                              ]),
+                            ),
+                            Icon(Icons.chevron_right, color: Colors.white),
                           ]),
                         ),
-                        Icon(Icons.chevron_right),
                       ]),
                     ),
                   ),

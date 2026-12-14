@@ -184,6 +184,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     await Prefs.setMapNight(i == 0);
                     setState(() {});
                   })),
+              SwitchListTile(
+                title: Text('Glass effect'),
+                subtitle: Text('Frosted glass over the map. Turn off if your phone feels slow',
+                    style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+                value: Prefs.glass,
+                onChanged: (v) async {
+                  await Prefs.setFlag('glass', v);
+                  setState(() {});
+                  appearance.value++;
+                },
+              ),
               FutureBuilder<bool>(
                 future: AppIcon.enabled,
                 builder: (context, f) => SwitchListTile(

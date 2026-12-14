@@ -291,9 +291,8 @@ class _ShieldPainter extends CustomPainter {
 Future<void> openAchievement(BuildContext context, Ach a, Map<String, dynamic> u) {
   final t = a.tier(u);
   final val = a.value(u);
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
-    backgroundColor: HuntColors.bg,
     isScrollControlled: true,
     builder: (ctx) => SafeArea(
       child: Padding(

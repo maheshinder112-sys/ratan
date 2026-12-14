@@ -45,10 +45,9 @@ Future<void> openShareRound(BuildContext context, RoundShare r) {
   final text = '${r.name} · ${r.role} · ${r.headline}. ${distText(r.distM)} moved, top speed '
       '${r.topKmh.toStringAsFixed(1)} km/h. Play HUNT with me!';
 
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: HuntColors.bg,
     builder: (ctx) => SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20, 14, 20, 16),

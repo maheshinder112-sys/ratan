@@ -25,10 +25,9 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> pickPhoto(Plan plan) async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showGlassSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: EdgeInsets.all(16),

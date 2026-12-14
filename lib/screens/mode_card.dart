@@ -92,11 +92,9 @@ class ModeCard extends StatelessWidget {
 
 /// Bottom sheet to pick a mode. Returns the mode id, or null.
 Future<String?> pickModeSheet(BuildContext context, {required String current, required Plan plan}) {
-  return showModalBottomSheet<String>(
+  return showGlassSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: HuntColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (ctx) => DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.8,

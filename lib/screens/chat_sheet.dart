@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 
 import '../services/game_service.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'subscription_screen.dart';
 
 const quickMessages = ['On my way', 'Hunter near me', 'Split up', 'Go left', 'Go right', 'Hide now', 'Need help'];
 
 /// Game chat: your team, or everyone (Pass players can send to everyone).
 Future<void> openTeamChat(BuildContext context, String code, Player me) {
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: HuntColors.bg,
     builder: (_) => _ChatSheet(code: code, me: me),
   );
 }

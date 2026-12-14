@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../services/app_icon.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'home_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
@@ -69,14 +70,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           body: IndexedStack(index: index, children: _pages),
           bottomNavigationBar: SafeArea(
             top: false,
-            child: Container(
+            child: Glass(
               margin: EdgeInsets.fromLTRB(16, 0, 16, 10),
               padding: EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: Color(0xFF1B1B1F),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: HuntColors.line),
-              ),
+              radius: BorderRadius.circular(24),
+              opacity: 0.6,
+              blur: 20,
               child: Row(children: [
                 for (var i = 0; i < _items.length; i++)
                   Expanded(

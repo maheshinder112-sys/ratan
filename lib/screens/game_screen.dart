@@ -177,9 +177,8 @@ class _GameScreenState extends State<GameScreen> {
     if (m == null || emoteOpen || !mounted) return;
     emoteOpen = true;
     final vip = m.plan == 'vip';
-    final pick = await showModalBottomSheet<String>(
+    final pick = await showGlassSheet<String>(
       context: context,
-      backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: EdgeInsets.all(16),
@@ -437,7 +436,7 @@ class _GameScreenState extends State<GameScreen> {
                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
             ),
             SizedBox(height: 6),
-            FloatingActionButton.small(
+            GlassFab(
               heroTag: 'chat',
               tooltip: 'Team chat',
               backgroundColor: HuntColors.surface,
@@ -445,7 +444,7 @@ class _GameScreenState extends State<GameScreen> {
               child: Icon(Icons.forum_outlined, color: HuntColors.text),
             ),
             SizedBox(height: 6),
-            FloatingActionButton.small(
+            GlassFab(
               heroTag: 'emote',
               tooltip: 'Emotes',
               backgroundColor: HuntColors.surface,
@@ -468,14 +467,11 @@ class _GameScreenState extends State<GameScreen> {
                 duration: Duration(milliseconds: 200),
                 child: ids.isEmpty
                     ? SizedBox.shrink()
-                    : Container(
+                    : Glass(
                         key: ValueKey(ids.length),
                         padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: HuntColors.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: HuntColors.hunter),
-                        ),
+                        radius: BorderRadius.circular(20),
+                        border: Border.all(color: HuntColors.hunter),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(Icons.graphic_eq, size: 16, color: HuntColors.hunter),
                           SizedBox(width: 6),
@@ -495,9 +491,12 @@ class _GameScreenState extends State<GameScreen> {
             left: 16,
             right: 76,
             top: MediaQuery.of(context).padding.top + 124,
-            child: Container(
+            child: Glass(
               padding: EdgeInsets.all(12),
-              decoration: card(color: HuntColors.danger.withOpacity(0.15), border: HuntColors.danger),
+              radius: BorderRadius.circular(16),
+              tint: HuntColors.danger,
+              opacity: 0.25,
+              border: Border.all(color: HuntColors.danger),
               child: Text(
                   m.exposed ? 'Out of zone: hunters can see you LIVE. Go back!' : 'Out of zone! Go back before hunters see you',
                   style: TextStyle(fontWeight: FontWeight.w700)),
@@ -526,9 +525,8 @@ class _TopBar extends StatelessWidget {
     final t = nowMs();
     final headStart = t < game.firstPingAt;
     return Row(children: [
-      Material(
-        color: HuntColors.bg.withOpacity(0.92),
-        borderRadius: BorderRadius.circular(14),
+      Glass(
+        radius: BorderRadius.circular(14),
         child: IconButton(
           tooltip: 'Exit / SOS',
           onPressed: onExit,
@@ -537,14 +535,10 @@ class _TopBar extends StatelessWidget {
       ),
       SizedBox(width: 10),
       Expanded(
-        child: Container(
+        child: Glass(
           height: 56,
           padding: EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: HuntColors.bg.withOpacity(0.92),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: HuntColors.line),
-          ),
+          radius: BorderRadius.circular(14),
           child: Row(children: [
             Expanded(
               child: Column(
@@ -674,9 +668,8 @@ class _HunterViewState extends State<HunterView> {
 
   Future<void> catchFlow(List<Player> hiders) async {
     if (hiders.isEmpty) return;
-    final h = await showModalBottomSheet<Player>(
+    final h = await showGlassSheet<Player>(
       context: context,
-      backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [
           Text('Who did you catch?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -850,13 +843,10 @@ class _HunterViewState extends State<HunterView> {
             left: 16,
             right: 76,
             top: MediaQuery.of(context).padding.top + 124,
-            child: Container(
+            child: Glass(
               padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
-              decoration: BoxDecoration(
-                color: HuntColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: HuntColors.hunter),
-              ),
+              radius: BorderRadius.circular(14),
+              border: Border.all(color: HuntColors.hunter),
               child: Row(children: [
                 Icon(Icons.directions_walk, color: HuntColors.hunter, size: 20),
                 const SizedBox(width: 8),
@@ -916,7 +906,7 @@ class _HunterViewState extends State<HunterView> {
         Positioned(
           right: 16,
           bottom: widget.spectator ? 176 : 306,
-          child: FloatingActionButton.small(
+          child: GlassFab(
             heroTag: 'fit',
             tooltip: 'Show everyone',
             backgroundColor: HuntColors.surface,
@@ -927,7 +917,7 @@ class _HunterViewState extends State<HunterView> {
         Positioned(
           right: 16,
           bottom: widget.spectator ? 120 : 250,
-          child: FloatingActionButton.small(
+          child: GlassFab(
             heroTag: 'me',
             backgroundColor: HuntColors.surface,
             onPressed: () {
@@ -939,13 +929,12 @@ class _HunterViewState extends State<HunterView> {
         ),
         Align(
           alignment: Alignment.bottomCenter,
-          child: Container(
+          child: Glass(
             padding: EdgeInsets.fromLTRB(16, 14, 16, 24),
-            decoration: BoxDecoration(
-              color: HuntColors.bg,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-              border: Border(top: BorderSide(color: HuntColors.line)),
-            ),
+            radius: BorderRadius.vertical(top: Radius.circular(22)),
+            border: Border(top: BorderSide(color: HuntColors.line)),
+            tint: HuntColors.bg,
+            opacity: 0.62,
             child: SafeArea(
               top: false,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1257,9 +1246,8 @@ class HiderView extends StatelessWidget {
             style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
             onPressed: () async {
               final hunters = players.where((p) => p.isHunter).toList();
-              final h = await showModalBottomSheet<Player>(
+              final h = await showGlassSheet<Player>(
                 context: context,
-                backgroundColor: HuntColors.bg,
                 builder: (ctx) => SafeArea(
                   child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [
                     Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -1481,14 +1469,11 @@ class _ImposterViewState extends State<ImposterView> {
       Align(
         alignment: Alignment.bottomCenter,
         child: SafeArea(
-          child: Container(
+          child: Glass(
             margin: EdgeInsets.all(12),
             padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: HuntColors.surface,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: iAmImp ? HuntColors.danger.withOpacity(0.6) : HuntColors.line),
-            ),
+            radius: BorderRadius.circular(22),
+            border: iAmImp ? Border.all(color: HuntColors.danger.withOpacity(0.6)) : null,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(me.caught ? 'YOU ARE OUT' : (iAmImp ? 'YOU ARE THE IMPOSTER' : 'YOU ARE CREW'),
                   style: TextStyle(
@@ -1749,7 +1734,7 @@ class _RadioButton extends StatelessWidget {
               height: on ? 58 : 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: on ? HuntColors.hunter : HuntColors.surface,
+                color: on ? HuntColors.hunter : HuntColors.surface.withOpacity(Prefs.glass ? 0.6 : 1),
                 border: Border.all(color: ready ? HuntColors.hunter : HuntColors.line, width: 2),
                 boxShadow: on
                     ? [BoxShadow(color: HuntColors.hunter.withOpacity(0.6), blurRadius: 18, spreadRadius: 2)]

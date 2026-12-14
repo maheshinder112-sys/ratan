@@ -1,3 +1,6 @@
+import 'prefs.dart';
+import 'package:flutter/services.dart';
+import 'dart:ui' show ImageFilter;
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -353,4 +356,133 @@ class _PinShape extends CustomPainter {
 
   @override
   bool shouldRepaint(_PinShape o) => o.c != c || o.glow != glow;
+}
+
+// ---------------------------------------------------------------- GLASS
+
+/// Frosted glass panel. Used for things that float over the map, the tab
+/// bar and bottom sheets. Falls back to a solid panel when the glass effect
+/// is turned off in Settings (faster on older phones).
+class Glass extends StatelessWidget {
+  final Widget? child;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final BorderRadius radius;
+  final BoxBorder? border;
+  final Color? tint;
+  final double? width, height;
+  final double blur;
+  final double opacity;
+  final AlignmentGeometry? alignment;
+  final BoxShape shape;
+  const Glass({
+    super.key,
+    this.child,
+    this.padding,
+    this.margin,
+    this.radius = const BorderRadius.all(Radius.circular(18)),
+    this.border,
+    this.tint,
+    this.width,
+    this.height,
+    this.blur = 16,
+    this.opacity = 0.55,
+    this.alignment,
+    this.shape = BoxShape.rectangle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final on = Prefs.glass;
+    final base = tint ?? HuntColors.surface;
+    final circle = shape == BoxShape.circle;
+    final edge = border ??
+        Border.all(
+            color: on
+                ? (HuntColors.light ? Colors.white.withOpacity(0.8) : Colors.white.withOpacity(0.14))
+                : HuntColors.line);
+    final box = Container(
+      width: width,
+      height: height,
+      padding: padding,
+      alignment: alignment,
+      decoration: BoxDecoration(
+        shape: shape,
+        borderRadius: circle ? null : radius,
+        border: edge,
+        gradient: on
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(base, Colors.white, HuntColors.light ? 0.3 : 0.08)!.withOpacity(opacity + 0.12),
+                  base.withOpacity(opacity),
+                ],
+              )
+            : null,
+        color: on ? null : base,
+      ),
+      child: child,
+    );
+    final Widget out = on
+        ? (circle
+            ? ClipOval(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: box))
+            : ClipRRect(
+                borderRadius: radius,
+                child: BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: box)))
+        : box;
+    return margin == null ? out : Padding(padding: margin!, child: out);
+  }
+}
+
+/// Round glass button that floats over the map (same size as a small FAB).
+class GlassFab extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget child;
+  final String? tooltip;
+  final Object? heroTag;
+  final Color? backgroundColor;
+  const GlassFab({super.key, this.onPressed, required this.child, this.tooltip, this.heroTag, this.backgroundColor});
+
+  @override
+  Widget build(BuildContext context) {
+    final b = GestureDetector(
+      onTap: onPressed == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onPressed!();
+            },
+      child: Glass(
+        width: 44,
+        height: 44,
+        shape: BoxShape.circle,
+        alignment: Alignment.center,
+        opacity: 0.5,
+        child: IconTheme.merge(data: IconThemeData(size: 22), child: child),
+      ),
+    );
+    return tooltip == null ? b : Tooltip(message: tooltip!, child: b);
+  }
+}
+
+/// A bottom sheet with a frosted glass background.
+Future<T?> showGlassSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (ctx) => Glass(
+      radius: BorderRadius.vertical(top: Radius.circular(26)),
+      tint: HuntColors.bg,
+      opacity: 0.78,
+      blur: 22,
+      child: Material(type: MaterialType.transparency, child: builder(ctx)),
+    ),
+  );
 }

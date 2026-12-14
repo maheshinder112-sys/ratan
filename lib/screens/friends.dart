@@ -91,9 +91,8 @@ Future<void> inviteFriendsSheet(BuildContext context, String gameCode) async {
     return;
   }
   final sent = <String>{};
-  await showModalBottomSheet<void>(
+  await showGlassSheet<void>(
     context: context,
-    backgroundColor: HuntColors.bg,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => SafeArea(
         child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [

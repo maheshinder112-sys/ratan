@@ -50,10 +50,9 @@ Future<void> shareWithContact(BuildContext context, String myName) async {
 
 /// In-game safety menu (red SOS button).
 Future<void> openSafetySheet(BuildContext context, Game game, Player me) {
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: HuntColors.bg,
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 18, 20, 10),

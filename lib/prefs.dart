@@ -11,6 +11,7 @@ class Prefs {
   static bool locSeen = false;
   static bool demoSeen = false;
   static bool light = false;
+  static bool glass = true;
 
   static Future<void> load() async {
     try {
@@ -23,6 +24,7 @@ class Prefs {
       locSeen = p.getBool('locSeen') ?? false;
       demoSeen = p.getBool('onboarded') ?? false;
       light = p.getBool('light') ?? false;
+      glass = p.getBool('glass') ?? true;
     } catch (_) {}
   }
 
@@ -41,6 +43,7 @@ class Prefs {
     if (key == 'locSeen') locSeen = v;
     if (key == 'onboarded') demoSeen = v;
     if (key == 'light') light = v;
+    if (key == 'glass') glass = v;
     (await SharedPreferences.getInstance()).setBool(key, v);
   }
 
