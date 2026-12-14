@@ -12,8 +12,10 @@ class AppIcon {
       (await SharedPreferences.getInstance()).getBool('festivalIcon') ?? true;
 
   static Future<void> setEnabled(bool v) async {
-    (await SharedPreferences.getInstance()).setBool('festivalIcon', v);
-    await sync(force: true);
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('festivalIcon', v);
+    await p.remove('appIcon'); // switch on the next trip to the background
+
   }
 
   static Future<void> sync({bool force = false}) async {
