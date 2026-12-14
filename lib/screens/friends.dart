@@ -16,10 +16,10 @@ class FriendsPanel extends StatelessWidget {
     final myCode = (user['friendCode'] ?? friendCodeFor(myUid)) as String;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         decoration: card(),
         child: Row(children: [
-          const Expanded(
+          Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Your friend code', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
             ]),
@@ -29,11 +29,11 @@ class FriendsPanel extends StatelessWidget {
               Clipboard.setData(ClipboardData(text: myCode));
               toast(context, 'Code copied');
             },
-            child: Text(myCode, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 3)),
+            child: Text(myCode, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 3)),
           ),
         ]),
       ),
-      const SizedBox(height: 12),
+      SizedBox(height: 12),
       OutlinedButton.icon(
         onPressed: () async {
           final code = await askText(context, 'Add a friend', 'Their 6-letter friend code');
@@ -41,16 +41,16 @@ class FriendsPanel extends StatelessWidget {
           final err = await GameService.addFriend(code);
           if (context.mounted) toast(context, err ?? 'Friend added');
         },
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text('Add friend'),
+        icon: Icon(Icons.person_add_alt),
+        label: Text('Add friend'),
       ),
-      const SizedBox(height: 20),
+      SizedBox(height: 20),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: friendsRef().snapshots(),
         builder: (context, snap) {
           final docs = snap.data?.docs ?? [];
           if (docs.isEmpty) {
-            return const Padding(
+            return Padding(
               padding: EdgeInsets.all(20),
               child: Text('No friends yet. Share your code so friends can add you, and add theirs.',
                   textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted)),
@@ -65,7 +65,7 @@ class FriendsPanel extends StatelessWidget {
                       photo: d.data()['photo'] as String?, color: HuntColors.text, bg: HuntColors.raised),
                   title: Text('${d.data()['name'] ?? 'Player'}'),
                   trailing: IconButton(
-                    icon: const Icon(Icons.close, color: HuntColors.muted),
+                    icon: Icon(Icons.close, color: HuntColors.muted),
                     onPressed: () async {
                       if (await confirm(context, 'Remove friend?', '${d.data()['name']} will be removed.')) {
                         await GameService.removeFriend(d.id);
@@ -96,21 +96,21 @@ Future<void> inviteFriendsSheet(BuildContext context, String gameCode) async {
     backgroundColor: HuntColors.bg,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => SafeArea(
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-          const Text('Invite friends', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const Text('They see the invite on their home screen', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-          const SizedBox(height: 8),
+        child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [
+          Text('Invite friends', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text('They see the invite on their home screen', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+          SizedBox(height: 8),
           for (final f in friends)
             ListTile(
               title: Text('${f.data()['name'] ?? 'Player'}'),
               trailing: sent.contains(f.id)
-                  ? const Text('Sent', style: TextStyle(color: HuntColors.muted))
+                  ? Text('Sent', style: TextStyle(color: HuntColors.muted))
                   : TextButton(
                       onPressed: () async {
                         await GameService.sendInvite(f.id, gameCode, (me['name'] ?? 'A friend') as String);
                         setS(() => sent.add(f.id));
                       },
-                      child: const Text('Invite'),
+                      child: Text('Invite'),
                     ),
             ),
         ]),

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'firebase_config.dart';
 import 'prefs.dart';
@@ -30,8 +31,12 @@ Future<void> main() async {
     error = 'Firebase setup is pending (lib/firebase_config.dart).';
   }
   await Prefs.load();
+  HuntColors.light = Prefs.light;
   runApp(HuntApp(error: error));
 }
+
+/// Bumped when the look changes (dark / light); rebuilds the whole app.
+final appearance = ValueNotifier<int>(0);
 
 class HuntApp extends StatelessWidget {
   final String? error;
@@ -39,7 +44,16 @@ class HuntApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: appearance,
+      builder: (context, n, _) => _app(n),
+    );
+  }
+
+  Widget _app(int n) {
+    SystemChrome.setSystemUIOverlayStyle(HuntColors.light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light);
     return MaterialApp(
+      key: ValueKey(n),
       title: 'Hunt',
       debugShowCheckedModeBanner: false,
       theme: huntTheme(),

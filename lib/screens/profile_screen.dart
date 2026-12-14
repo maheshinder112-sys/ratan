@@ -31,18 +31,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Profile picture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
+            Text('Profile picture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => Navigator.pop(ctx, 'gallery'),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('Upload from gallery'),
+              icon: Icon(Icons.photo_library_outlined),
+              label: Text('Upload from gallery'),
             ),
-            const SizedBox(height: 16),
-            const Text('Suggested', style: TextStyle(color: HuntColors.muted)),
-            const SizedBox(height: 10),
+            SizedBox(height: 16),
+            Text('Suggested', style: TextStyle(color: HuntColors.muted)),
+            SizedBox(height: 10),
             Wrap(spacing: 12, runSpacing: 12, children: [
               for (final a in [...freeAvatars, ...vipAvatars])
                 InkWell(
@@ -55,17 +55,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         right: 0,
                         bottom: 0,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                           decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(4)),
-                          child: const Text('PASS',
-                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF0E0E10))),
+                          child: Text('PASS',
+                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: HuntColors.bg)),
                         ),
                       ),
                   ]),
                 ),
             ]),
-            const SizedBox(height: 12),
-            TextButton(onPressed: () => Navigator.pop(ctx, 'remove'), child: const Text('Remove picture')),
+            SizedBox(height: 12),
+            TextButton(onPressed: () => Navigator.pop(ctx, 'remove'), child: Text('Remove picture')),
           ]),
         ),
       ),
@@ -102,21 +102,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget statCell(String v, String l) => Expanded(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: EdgeInsets.symmetric(vertical: 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(v, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Text(l, style: const TextStyle(color: HuntColors.muted, fontSize: 12, letterSpacing: 1.2)),
+            Text(v, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+            SizedBox(height: 2),
+            Text(l, style: TextStyle(color: HuntColors.muted, fontSize: 12, letterSpacing: 1.2)),
           ]),
         ),
       );
 
   Widget navRow(IconData icon, String title, String sub, VoidCallback onTap) => ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         leading: Icon(icon),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-        trailing: const Icon(Icons.chevron_right, color: HuntColors.muted),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(sub, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+        trailing: Icon(Icons.chevron_right, color: HuntColors.muted),
         onTap: onTap,
       );
 
@@ -145,21 +145,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               final lo = xpForLevel(lv), hi = xpForLevel(lv + 1);
               final f = ((xp - lo) / (hi - lo)).clamp(0.0, 1.0).toDouble();
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: EdgeInsets.symmetric(vertical: 10),
                 child: Row(children: [
                   Icon(icon, size: 20, color: HuntColors.muted),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Text('$role · Lv $lv', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 8),
+                        Text('$role · Lv $lv', style: TextStyle(fontWeight: FontWeight.w700)),
+                        SizedBox(width: 8),
                         Text(role == 'Hunter' ? hunterTitle(xp) : hiderTitle(xp),
-                            style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
-                        const Spacer(),
-                        Text('$xp / $hi XP', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                            style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+                        Spacer(),
+                        Text('$xp / $hi XP', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                       ]),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(3),
                         child: LinearProgressIndicator(
@@ -177,33 +177,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             Widget tile(String v, String l) => Expanded(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+                    padding: EdgeInsets.symmetric(vertical: 16, horizontal: 14),
                     decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(18)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(v, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text(l, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                      Text(v, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                      SizedBox(height: 2),
+                      Text(l, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                     ]),
                   ),
                 );
 
-            return ListView(padding: const EdgeInsets.fromLTRB(20, 10, 20, 120), children: [
+            return ListView(padding: EdgeInsets.fromLTRB(20, 10, 20, 120), children: [
               Row(children: [
-                const Text('Profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-                const Spacer(),
+                Text('Profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+                Spacer(),
                 IconButton(
                   tooltip: 'Settings',
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen())),
+                  icon: Icon(Icons.settings_outlined),
                 ),
               ]),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
               Center(
                 child: GestureDetector(
                   onTap: () => pickPhoto(plan),
                   child: Stack(children: [
                     Container(
-                      padding: const EdgeInsets.all(3),
+                      padding: EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: plan == Plan.vip ? s.a : HuntColors.line, width: 2),
@@ -215,55 +215,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       right: 2,
                       bottom: 2,
                       child: Container(
-                        padding: const EdgeInsets.all(6),
+                        padding: EdgeInsets.all(6),
                         decoration: BoxDecoration(
                           color: HuntColors.text,
                           shape: BoxShape.circle,
                           border: Border.all(color: HuntColors.bg, width: 2),
                         ),
-                        child: const Icon(Icons.edit, size: 14, color: HuntColors.bg),
+                        child: Icon(Icons.edit, size: 14, color: HuntColors.bg),
                       ),
                     ),
                   ]),
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Flexible(
                   child: Text(name,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                 ),
                 PlanBadge(plan.name),
               ]),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Center(
                 child: Text('${u['username'] != null ? '@${u['username']}  ·  ' : ''}#$code',
-                    style: const TextStyle(color: HuntColors.muted, letterSpacing: 0.5)),
+                    style: TextStyle(color: HuntColors.muted, letterSpacing: 0.5)),
               ),
-              const SizedBox(height: 22),
+              SizedBox(height: 22),
               StatsBlock(u: u),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(18)),
                 child: Column(children: [
                   levelRow('Hunter', hx, Icons.gps_fixed),
-                  const Divider(height: 1, color: HuntColors.line),
+                  Divider(height: 1, color: HuntColors.line),
                   levelRow('Hider', hdx, Icons.visibility_off_outlined),
                 ]),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               GestureDetector(
                 onTap: () => shellTab.value = 2,
                 child: SeasonArt(
                   season: s,
                   height: 92,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    padding: EdgeInsets.symmetric(horizontal: 18),
                     child: Row(children: [
                       Icon(s.icon, color: s.a),
-                      const SizedBox(width: 14),
+                      SizedBox(width: 14),
                       Expanded(
                         child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -271,22 +271,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             children: [
                               Text(plan == Plan.vip ? 'Your Pass is on' : 'HUNT Pass',
                                   style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w700)),
-                              Text(s.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                              Text(s.name, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                             ]),
                       ),
-                      const Icon(Icons.chevron_right),
+                      Icon(Icons.chevron_right),
                     ]),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              const Text('Recent games', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
+              SizedBox(height: 24),
+              Text('Recent games', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              SizedBox(height: 10),
               if (!atLeast(plan, Plan.pro))
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16),
                   decoration: card(),
-                  child: const Row(children: [
+                  child: Row(children: [
                     Icon(Icons.lock_outline, color: HuntColors.muted),
                     SizedBox(width: 12),
                     Expanded(
@@ -300,7 +300,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   builder: (context, hs) {
                     final docs = hs.data?.docs ?? [];
                     if (docs.isEmpty) {
-                      return const Text('No games yet. Your next round shows up here.',
+                      return Text('No games yet. Your next round shows up here.',
                           style: TextStyle(color: HuntColors.muted));
                     }
                     return Container(
@@ -319,7 +319,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       : modeById(h['mode'] as String?).name,
                                   overflow: TextOverflow.ellipsis),
                               subtitle: Text('${hunter ? 'Hunter' : 'Hider'} · ${dt.day}/${dt.month} · ${h['result']}',
-                                  style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                                  style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                               trailing: Text('+${h['xp']} XP'),
                             );
                           }),
@@ -327,14 +327,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     );
                   },
                 ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
               Container(
                 decoration: card(),
                 child: Column(children: [
                   navRow(Icons.group_outlined, 'Friends', 'Add friends and invite them to games',
                       () => Navigator.push(context, _page('Friends', FriendsPanel(user: u)))),
                   navRow(Icons.palette_outlined, 'Style', 'Your pin and name colour',
-                      () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StyleScreen()))),
+                      () => Navigator.push(context, MaterialPageRoute(builder: (_) => StyleScreen()))),
                   navRow(Icons.shield_outlined, 'Safety', 'Emergency contact and helplines',
                       () => Navigator.push(context, _page('Safety', SafetyPanel(user: u)))),
                 ]),
@@ -350,7 +350,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 MaterialPageRoute _page(String title, Widget child) => MaterialPageRoute(
       builder: (_) => Scaffold(
         appBar: AppBar(title: Text(title)),
-        body: ListView(padding: const EdgeInsets.all(20), children: [child]),
+        body: ListView(padding: EdgeInsets.all(20), children: [child]),
       ),
     );
 
@@ -361,7 +361,7 @@ class StyleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Style')),
+      appBar: AppBar(title: Text('Style')),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: userRef().snapshots(),
         builder: (context, snap) {
@@ -369,10 +369,10 @@ class StyleScreen extends StatelessWidget {
           final plan = activePlan(u);
           final mine = ((u['color'] ?? 0) as num).toInt();
           final names = markerColors.keys.toList();
-          return ListView(padding: const EdgeInsets.all(20), children: [
-            const Text('How your pin and name look to other players. Looks only, no advantage.',
+          return ListView(padding: EdgeInsets.all(20), children: [
+            Text('How your pin and name look to other players. Looks only, no advantage.',
                 style: TextStyle(color: HuntColors.muted)),
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
             Wrap(spacing: 16, runSpacing: 16, children: [
               for (var i = 0; i < names.length; i++)
                 Builder(builder: (_) {
@@ -397,11 +397,11 @@ class StyleScreen extends StatelessWidget {
                           border: Border.all(color: on ? HuntColors.text : Colors.transparent, width: 3),
                         ),
                         child: open
-                            ? (on ? const Icon(Icons.check, color: Color(0xFF0E0E10)) : null)
-                            : const Icon(Icons.lock_outline, size: 18),
+                            ? (on ? Icon(Icons.check, color: HuntColors.bg) : null)
+                            : Icon(Icons.lock_outline, size: 18),
                       ),
-                      const SizedBox(height: 6),
-                      Text(names[i], style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                      SizedBox(height: 6),
+                      Text(names[i], style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                     ]),
                   );
                 }),

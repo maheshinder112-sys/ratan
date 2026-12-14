@@ -45,7 +45,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     (Icons.person_outline, 'You'),
   ];
 
-  final _pages = const [HomeScreen(), LeaderboardScreen(), SubscriptionScreen(), ProfileScreen()];
+  final _pages = [HomeScreen(), LeaderboardScreen(), SubscriptionScreen(), ProfileScreen()];
 
   @override
   Widget build(BuildContext context) {
@@ -70,10 +70,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           bottomNavigationBar: SafeArea(
             top: false,
             child: Container(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              padding: const EdgeInsets.all(6),
+              margin: EdgeInsets.fromLTRB(16, 0, 16, 10),
+              padding: EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFF1B1B1F),
+                color: Color(0xFF1B1B1F),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: HuntColors.line),
               ),
@@ -87,7 +87,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                         shellTab.value = i;
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: Duration(milliseconds: 200),
                         height: 54,
                         decoration: BoxDecoration(
                           color: i == index ? HuntColors.text : Colors.transparent,
@@ -95,13 +95,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                         ),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           Icon(_items[i].$1,
-                              size: 22, color: i == index ? HuntColors.bg : const Color(0xFF8A8D96)),
-                          const SizedBox(height: 2),
+                              size: 22, color: i == index ? HuntColors.bg : HuntColors.muted),
+                          SizedBox(height: 2),
                           Text(_items[i].$2,
                               style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: i == index ? HuntColors.bg : const Color(0xFF8A8D96))),
+                                  color: i == index ? HuntColors.bg : HuntColors.muted)),
                         ]),
                       ),
                     ),

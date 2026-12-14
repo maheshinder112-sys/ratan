@@ -51,16 +51,16 @@ Future<void> openShareRound(BuildContext context, RoundShare r) {
     backgroundColor: HuntColors.bg,
     builder: (ctx) => SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Expanded(
+            Expanded(
                 child: Text('Share this round', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-            IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+            IconButton(onPressed: () => Navigator.pop(ctx), icon: Icon(Icons.close)),
           ]),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           RepaintBoundary(key: key, child: _RoundCard(r)),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _round(Icons.copy, 'Copy text', () {
               Clipboard.setData(ClipboardData(text: text));
@@ -74,7 +74,7 @@ Future<void> openShareRound(BuildContext context, RoundShare r) {
             }),
             _round(Icons.share_outlined, 'More', () => Share.share(text)),
           ]),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           SizedBox(
             height: 54,
             child: ElevatedButton.icon(
@@ -87,8 +87,8 @@ Future<void> openShareRound(BuildContext context, RoundShare r) {
                 await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'image/png', name: 'hunt-round.png')],
                     text: text);
               },
-              icon: const Icon(Icons.camera_alt_outlined),
-              label: const Text('Share to Stories'),
+              icon: Icon(Icons.camera_alt_outlined),
+              label: Text('Share to Stories'),
             ),
           ),
         ]),
@@ -103,11 +103,11 @@ Widget _round(IconData i, String label, VoidCallback onTap) => GestureDetector(
         Container(
           width: 52,
           height: 52,
-          decoration: const BoxDecoration(color: HuntColors.surface, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: HuntColors.surface, shape: BoxShape.circle),
           child: Icon(i),
         ),
-        const SizedBox(height: 6),
-        Text(label, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+        SizedBox(height: 6),
+        Text(label, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
       ]),
     );
 
@@ -122,21 +122,21 @@ class _RoundCard extends StatelessWidget {
     Widget stat(String v, String unit, String l) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text.rich(TextSpan(children: [
-              TextSpan(text: v, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+              TextSpan(text: v, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
               TextSpan(text: unit, style: TextStyle(fontSize: 12, color: s.a, fontWeight: FontWeight.w700)),
             ])),
-            Text(l, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+            Text(l, style: TextStyle(color: Colors.white60, fontSize: 11)),
           ]),
         );
     final d = Prefs.useMiles ? r.distM / 1609.34 : r.distM / 1000;
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color.lerp(const Color(0xFF111114), s.a, 0.35)!, const Color(0xFF0B0B0D), Color.lerp(const Color(0xFF111114), s.b, 0.25)!],
+          colors: [Color.lerp(Color(0xFF111114), s.a, 0.35)!, Color(0xFF0B0B0D), Color.lerp(Color(0xFF111114), s.b, 0.25)!],
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -147,22 +147,22 @@ class _RoundCard extends StatelessWidget {
             child: CustomPaint(painter: _TrailPainter(r.trail, s.a)),
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         Text('${r.name} · ${r.role} · ${now.day}/${now.month}',
             style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 2),
-        Text(r.headline, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.1)),
-        const SizedBox(height: 14),
+        SizedBox(height: 2),
+        Text(r.headline, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.1)),
+        SizedBox(height: 14),
         Row(children: [
           stat(d.toStringAsFixed(1), Prefs.useMiles ? ' mi' : ' km', 'moved'),
           stat(clockText(r.timeMs), '', 'in the round'),
           stat(r.topKmh.toStringAsFixed(1), ' km/h', 'top speed'),
         ]),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         Row(children: [
-          Text(s.name, style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700)),
-          const Spacer(),
-          const Text('HUNT', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 5)),
+          Text(s.name, style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700)),
+          Spacer(),
+          Text('HUNT', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 5)),
         ]),
       ]),
     );
@@ -190,7 +190,7 @@ class _TrailPainter extends CustomPainter {
     }
     if (pts.length < 2) {
       final tp = TextPainter(
-        text: const TextSpan(text: 'Route shows after a few pings', style: TextStyle(color: Colors.white54, fontSize: 12)),
+        text: TextSpan(text: 'Route shows after a few pings', style: TextStyle(color: Colors.white54, fontSize: 12)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));

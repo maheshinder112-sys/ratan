@@ -56,21 +56,21 @@ Future<void> openSafetySheet(BuildContext context, Game game, Player me) {
     backgroundColor: HuntColors.bg,
     builder: (ctx) => SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+        padding: EdgeInsets.fromLTRB(20, 18, 20, 10),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Safety', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-          const Text('Your safety comes before the game.', style: TextStyle(color: HuntColors.muted)),
-          const SizedBox(height: 16),
+          Text('Safety', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          Text('Your safety comes before the game.', style: TextStyle(color: HuntColors.muted)),
+          SizedBox(height: 16),
           SizedBox(
             height: 56,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(backgroundColor: HuntColors.danger, foregroundColor: Colors.white),
               onPressed: () => callNumber('112'),
-              icon: const Icon(Icons.call),
-              label: const Text('Call 112'),
+              icon: Icon(Icons.call),
+              label: Text('Call 112'),
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           _SheetRow(Icons.share_location, 'Send my location to my contact', 'Opens WhatsApp with a map link',
               () => shareWithContact(ctx, me.name)),
           _SheetRow(Icons.campaign_outlined, 'Alert all players', 'Everyone in this game sees where you are',
@@ -92,18 +92,18 @@ Future<void> openSafetySheet(BuildContext context, Game game, Player me) {
               () => showDialog<void>(
                     context: ctx,
                     builder: (d) => AlertDialog(
-                      title: const Text('Helplines'),
+                      title: Text('Helplines'),
                       content: Column(mainAxisSize: MainAxisSize.min, children: [
                         for (final h in helplines)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(h.$1),
                             subtitle: Text(h.$2),
-                            trailing: const Icon(Icons.call),
+                            trailing: Icon(Icons.call),
                             onTap: () => callNumber(h.$1),
                           ),
                       ]),
-                      actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Close'))],
+                      actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text('Close'))],
                     ),
                   )),
         ]),
@@ -121,10 +121,10 @@ class _SheetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        contentPadding: EdgeInsets.symmetric(horizontal: 4),
         leading: Icon(icon, color: HuntColors.text),
         title: Text(title),
-        subtitle: Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+        subtitle: Text(sub, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
         onTap: onTap,
       );
 }
@@ -136,17 +136,17 @@ Future<void> showSosAlert(BuildContext context, Map sos) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.warning_amber_rounded, color: HuntColors.danger, size: 36),
+      icon: Icon(Icons.warning_amber_rounded, color: HuntColors.danger, size: 36),
       title: Text('${sos['name']} needs help'),
-      content: const Text('Stop playing and go to them, or call 112 if it looks serious.'),
+      content: Text('Stop playing and go to them, or call 112 if it looks serious.'),
       actions: [
-        TextButton(onPressed: () => callNumber('112'), child: const Text('Call 112')),
+        TextButton(onPressed: () => callNumber('112'), child: Text('Call 112')),
         if (lat != null && lng != null)
           TextButton(
             onPressed: () => launchUrl(Uri.parse(mapsLink(lat, lng)), mode: LaunchMode.externalApplication),
-            child: const Text('Open map'),
+            child: Text('Open map'),
           ),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('OK')),
       ],
     ),
   );
@@ -167,18 +167,18 @@ class _SafetyPanelState extends State<SafetyPanel> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Emergency contact'),
+        title: Text('Emergency contact'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-          const SizedBox(height: 10),
+          TextField(controller: name, decoration: InputDecoration(labelText: 'Name')),
+          SizedBox(height: 10),
           TextField(
               controller: phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'WhatsApp number')),
+              decoration: InputDecoration(labelText: 'WhatsApp number')),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Save')),
         ],
       ),
     );
@@ -197,58 +197,58 @@ class _SafetyPanelState extends State<SafetyPanel> {
         child: ElevatedButton.icon(
           style: ElevatedButton.styleFrom(backgroundColor: HuntColors.danger, foregroundColor: Colors.white),
           onPressed: () => callNumber('112'),
-          icon: const Icon(Icons.call),
-          label: const Text('Call 112'),
+          icon: Icon(Icons.call),
+          label: Text('Call 112'),
         ),
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: 16),
       Container(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         decoration: card(),
         child: Row(children: [
-          const Icon(Icons.contact_emergency_outlined),
-          const SizedBox(width: 14),
+          Icon(Icons.contact_emergency_outlined),
+          SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Emergency contact', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('Emergency contact', style: TextStyle(fontWeight: FontWeight.w700)),
               Text(cPhone.isEmpty ? 'Not set. Add a parent or a friend.' : '$cName · $cPhone',
-                  style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                  style: TextStyle(color: HuntColors.muted, fontSize: 13)),
             ]),
           ),
           TextButton(onPressed: editContact, child: Text(cPhone.isEmpty ? 'Add' : 'Edit')),
         ]),
       ),
-      const SizedBox(height: 10),
-      const Text('In a game, the red SOS button lets you call 112, send your location to this contact, alert every player, or stop the game.',
+      SizedBox(height: 10),
+      Text('In a game, the red SOS button lets you call 112, send your location to this contact, alert every player, or stop the game.',
           style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-      const SizedBox(height: 22),
-      const Text('Helplines', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 8),
+      SizedBox(height: 22),
+      Text('Helplines', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+      SizedBox(height: 8),
       Container(
         decoration: card(),
         child: Column(children: [
           for (final h in helplines)
             ListTile(
-              title: Text(h.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(h.$2, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-              trailing: const Icon(Icons.call_outlined),
+              title: Text(h.$1, style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(h.$2, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+              trailing: Icon(Icons.call_outlined),
               onTap: () => callNumber(h.$1),
             ),
         ]),
       ),
-      const SizedBox(height: 22),
-      const Text('Play safe', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 8),
+      SizedBox(height: 22),
+      Text('Play safe', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+      SizedBox(height: 8),
       for (final r in safetyRules)
         Padding(
-          padding: const EdgeInsets.only(bottom: 14),
+          padding: EdgeInsets.only(bottom: 14),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(padding: EdgeInsets.only(top: 3), child: Icon(Icons.check, size: 16)),
-            const SizedBox(width: 12),
+            Padding(padding: EdgeInsets.only(top: 3), child: Icon(Icons.check, size: 16)),
+            SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(r.$2, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                Text(r.$1, style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(r.$2, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
               ]),
             ),
           ]),

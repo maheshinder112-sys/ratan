@@ -40,9 +40,9 @@ class _ZonePickerScreenState extends State<ZonePickerScreen> {
   Widget build(BuildContext context) {
     final c = center;
     return Scaffold(
-      appBar: AppBar(title: const Text('Play zone')),
+      appBar: AppBar(title: Text('Play zone')),
       body: c == null
-          ? const Center(child: Text('Finding your location...', style: TextStyle(color: HuntColors.muted)))
+          ? Center(child: Text('Finding your location...', style: TextStyle(color: HuntColors.muted)))
           : Stack(children: [
               FlutterMap(
                 options: MapOptions(
@@ -85,18 +85,18 @@ class _ZonePickerScreenState extends State<ZonePickerScreen> {
               Align(
                 alignment: Alignment.bottomCenter,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                  decoration: const BoxDecoration(
+                  padding: EdgeInsets.fromLTRB(20, 16, 20, 20),
+                  decoration: BoxDecoration(
                     color: HuntColors.bg,
                     borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
                   ),
                   child: SafeArea(
                     top: false,
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const Text('Tap the map to move the centre', style: TextStyle(color: HuntColors.muted)),
-                      const SizedBox(height: 8),
+                      Text('Tap the map to move the centre', style: TextStyle(color: HuntColors.muted)),
+                      SizedBox(height: 8),
                       Row(children: [
-                        const Text('Radius'),
+                        Text('Radius'),
                         Expanded(
                           child: Slider(
                             value: km,
@@ -108,7 +108,7 @@ class _ZonePickerScreenState extends State<ZonePickerScreen> {
                         ),
                         Text('$km km'),
                       ]),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       ElevatedButton(
                         onPressed: saving
                             ? null
@@ -122,7 +122,7 @@ class _ZonePickerScreenState extends State<ZonePickerScreen> {
                                 }
                                 if (mounted) setState(() => saving = false);
                               },
-                        child: const Text('Save zone'),
+                        child: Text('Save zone'),
                       ),
                     ]),
                   ),

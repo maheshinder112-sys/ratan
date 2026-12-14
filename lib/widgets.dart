@@ -19,13 +19,13 @@ void toast(BuildContext context, String msg) {
     context: context,
     useRootNavigator: true,
     builder: (ctx) => AlertDialog(
-      content: Text(msg, style: const TextStyle(fontSize: 16, height: 1.4)),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      content: Text(msg, style: TextStyle(fontSize: 16, height: 1.4)),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('OK'))],
     ),
   ).then((_) {
     if (id == _toastId) _toastOpen = false;
   });
-  Future.delayed(const Duration(milliseconds: 2600), () {
+  Future.delayed(Duration(milliseconds: 2600), () {
     if (id == _toastId && _toastOpen && nav.mounted) {
       _toastOpen = false;
       nav.pop();
@@ -38,7 +38,7 @@ Future<T?> huntDialog<T>(BuildContext context, Widget Function(BuildContext ctx)
   return showDialog<T>(
     context: context,
     builder: (ctx) => Dialog(
-      child: Padding(padding: const EdgeInsets.fromLTRB(24, 24, 24, 12), child: body(ctx)),
+      child: Padding(padding: EdgeInsets.fromLTRB(24, 24, 24, 12), child: body(ctx)),
     ),
   );
 }
@@ -48,13 +48,13 @@ class Segmented extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
   final List<Color>? activeColors;
-  const Segmented(
+  Segmented(
       {super.key, required this.labels, required this.index, required this.onChanged, this.activeColors});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(4),
       decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
@@ -143,11 +143,11 @@ class PlanBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (plan != 'pro' && plan != 'vip') return const SizedBox.shrink();
+    if (plan != 'pro' && plan != 'vip') return SizedBox.shrink();
     final vip = plan == 'vip';
     return Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      margin: EdgeInsets.only(left: 6),
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: vip ? HuntColors.text : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
@@ -193,7 +193,7 @@ class PowerButton extends StatelessWidget {
           onTap: enabled ? onTap : null,
           child: Container(
             height: 84,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: HuntColors.line),
@@ -202,13 +202,13 @@ class PowerButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, color: color, size: 22),
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 Text('$label · $count',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 Text(sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
+                    style: TextStyle(fontSize: 11, color: HuntColors.muted)),
               ],
             ),
           ),
@@ -234,8 +234,8 @@ Future<String?> askText(BuildContext context, String title, String hint,
         onSubmitted: (v) => Navigator.pop(ctx, v),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('OK')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text('OK')),
       ],
     ),
   );
@@ -248,8 +248,8 @@ Future<bool> confirm(BuildContext context, String title, String body) async {
       title: Text(title),
       content: Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('OK')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('OK')),
       ],
     ),
   );
@@ -262,7 +262,8 @@ class MapPin extends StatelessWidget {
   final String name;
   final String? photo;
   final String? sub;
-  final Color ring;
+  final Color? ring0;
+  Color get ring => ring0 ?? HuntColors.text;
   final bool faded;
   final bool glow;
   final double size;
@@ -271,11 +272,11 @@ class MapPin extends StatelessWidget {
     required this.name,
     this.photo,
     this.sub,
-    this.ring = HuntColors.text,
+    Color? ring,
     this.faded = false,
     this.glow = false,
     this.size = 40,
-  });
+  }) : ring0 = ring;
 
   static const width = 170.0;
   double get height => size + 34;
@@ -287,22 +288,22 @@ class MapPin extends StatelessWidget {
       opacity: faded ? 0.5 : 1,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
-          constraints: const BoxConstraints(maxWidth: width),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          constraints: BoxConstraints(maxWidth: width),
+          padding: EdgeInsets.symmetric(horizontal: 7, vertical: 2),
           decoration: BoxDecoration(color: Colors.black.withOpacity(0.82), borderRadius: BorderRadius.circular(8)),
           child: Text.rich(
             TextSpan(children: [
-              TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (sub != null) TextSpan(text: '  $sub', style: TextStyle(color: ring == HuntColors.danger ? HuntColors.danger : const Color(0xFFB8B8BE))),
+              TextSpan(text: name, style: TextStyle(fontWeight: FontWeight.w700)),
+              if (sub != null) TextSpan(text: '  $sub', style: TextStyle(color: ring == HuntColors.danger ? HuntColors.danger : Color(0xFFB8B8BE))),
             ]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: Colors.white),
+            style: TextStyle(fontSize: 11, color: Colors.white),
           ),
         ),
-        const SizedBox(height: 3),
+        SizedBox(height: 3),
         Container(
-          padding: const EdgeInsets.all(2.5),
+          padding: EdgeInsets.all(2.5),
           decoration: BoxDecoration(
             color: ring,
             shape: BoxShape.circle,
@@ -310,7 +311,7 @@ class MapPin extends StatelessWidget {
           ),
           child: Avatar(initials, photo: photo, size: size - 5, color: HuntColors.text, bg: HuntColors.raised),
         ),
-        CustomPaint(size: const Size(10, 6), painter: _PinTip(ring)),
+        CustomPaint(size: Size(10, 6), painter: _PinTip(ring)),
       ]),
     );
   }

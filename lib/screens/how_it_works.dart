@@ -38,8 +38,8 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
   void initState() {
     super.initState();
     final p = LocationService.instance.last;
-    c = p != null ? LatLng(p.latitude, p.longitude) : const LatLng(30.9010, 75.8573);
-    tick = Timer.periodic(const Duration(milliseconds: 50), (_) {
+    c = p != null ? LatLng(p.latitude, p.longitude) : LatLng(30.9010, 75.8573);
+    tick = Timer.periodic(Duration(milliseconds: 50), (_) {
       final drift = t / 1000.0;
       try {
         map.move(LatLng(c.latitude + sin(drift / 9) * 0.0012, c.longitude + drift * 0.00006), 15.8);
@@ -164,7 +164,7 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
             ),
           ),
           // Darken towards the bottom so the words read clearly.
-          const IgnorePointer(
+          IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -178,30 +178,30 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: EdgeInsets.fromLTRB(24, 12, 24, 24),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   for (var k = 0; k < _steps.length; k++)
                     Expanded(
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
+                        duration: Duration(milliseconds: 250),
                         height: 4,
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        margin: EdgeInsets.symmetric(horizontal: 2),
                         decoration: BoxDecoration(
                           color: k <= i ? Colors.white : Colors.white24,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
-                  TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text('Close')),
                 ]),
-                const Spacer(),
+                Spacer(),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: Duration(milliseconds: 350),
                   transitionBuilder: (ch, a) => FadeTransition(
                     opacity: a,
                     child: SlideTransition(
-                      position: Tween(begin: const Offset(0, 0.15), end: Offset.zero)
+                      position: Tween(begin: Offset(0, 0.15), end: Offset.zero)
                           .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
                       child: ch,
                     ),
@@ -212,17 +212,17 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
                             color: i == 4 ? HuntColors.danger : HuntColors.hunter,
                             letterSpacing: 3,
                             fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 10),
-                    Text(s.$2, style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.05)),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 10),
+                    Text(s.$2, style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.05)),
+                    SizedBox(height: 14),
                     Text(s.$3,
-                        style: const TextStyle(fontSize: 19, height: 1.45, fontWeight: FontWeight.w700, color: Color(0xFFD8D8DC))),
+                        style: TextStyle(fontSize: 19, height: 1.45, fontWeight: FontWeight.w700, color: Color(0xFFD8D8DC))),
                   ]),
                 ),
-                const SizedBox(height: 28),
+                SizedBox(height: 28),
                 Text(last ? 'Tap to start playing' : 'Tap anywhere to continue',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: Colors.white60, fontWeight: FontWeight.w700)),
               ]),
             ),
           ),

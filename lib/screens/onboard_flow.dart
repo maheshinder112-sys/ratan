@@ -17,17 +17,17 @@ class StepBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
         if (onBack != null)
-          IconButton(onPressed: onBack, icon: const Icon(Icons.arrow_back), visualDensity: VisualDensity.compact)
+          IconButton(onPressed: onBack, icon: Icon(Icons.arrow_back), visualDensity: VisualDensity.compact)
         else
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
         Expanded(
           child: Row(children: [
             for (var i = 1; i <= of; i++)
               Expanded(
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
+                  duration: Duration(milliseconds: 250),
                   height: 4,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  margin: EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
                     color: i <= step ? HuntColors.hunter : HuntColors.raised,
                     borderRadius: BorderRadius.circular(2),
@@ -36,15 +36,15 @@ class StepBar extends StatelessWidget {
               ),
           ]),
         ),
-        const SizedBox(width: 12),
-        Text('$step of $of', style: const TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
+        SizedBox(width: 12),
+        Text('$step of $of', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
       ]);
 }
 
-Widget _title(String t) => Text(t, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1));
+Widget _title(String t) => Text(t, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1));
 Widget _sub(String t) => Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Text(t, style: const TextStyle(color: HuntColors.muted, fontSize: 16, height: 1.4)),
+      padding: EdgeInsets.only(top: 10),
+      child: Text(t, style: TextStyle(color: HuntColors.muted, fontSize: 16, height: 1.4)),
     );
 
 // ------------------------------------------------------------------ NAME
@@ -74,30 +74,30 @@ class _NameScreenState extends State<NameScreen> {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const StepBar(1, 2),
-              const SizedBox(height: 30),
+              StepBar(1, 2),
+              SizedBox(height: 30),
               _title('What should we call you?'),
               _sub('This is the name your crew sees on the map and in chat.'),
-              const SizedBox(height: 26),
+              SizedBox(height: 26),
               TextField(
                 controller: c,
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 decoration: InputDecoration(hintText: 'First name', errorText: err),
                 onChanged: (_) => err == null ? null : setState(() => err = null),
                 onSubmitted: (_) => go(),
               ),
-              const Spacer(),
-              SizedBox(height: 56, child: ElevatedButton(onPressed: go, child: const Text('Continue'))),
+              Spacer(),
+              SizedBox(height: 56, child: ElevatedButton(onPressed: go, child: Text('Continue'))),
               TextButton(
                 onPressed: () async {
                   await Prefs.setFlag('haveAccount', true);
                   widget.onDone();
                 },
-                child: const Text('I already have an account', style: TextStyle(color: HuntColors.muted)),
+                child: Text('I already have an account', style: TextStyle(color: HuntColors.muted)),
               ),
             ]),
           ),
@@ -137,7 +137,7 @@ class _UsernameScreenState extends State<UsernameScreen> {
       return;
     }
     setState(() => status = 'checking');
-    await Future.delayed(const Duration(milliseconds: 350));
+    await Future.delayed(Duration(milliseconds: 350));
     if (my != seq) return;
     try {
       final d = await FirebaseFirestore.instance.collection('usernames').doc(v).get();
@@ -198,13 +198,13 @@ class _UsernameScreenState extends State<UsernameScreen> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const StepBar(1, 3),
-            const SizedBox(height: 30),
+            StepBar(1, 3),
+            SizedBox(height: 30),
             _title('Pick a username'),
             _sub('Your name on the leaderboards. Nobody else can have it.'),
-            const SizedBox(height: 26),
+            SizedBox(height: 26),
             TextField(
               controller: c,
               autofocus: true,
@@ -213,21 +213,21 @@ class _UsernameScreenState extends State<UsernameScreen> {
                 LengthLimitingTextInputFormatter(15),
                 TextInputFormatter.withFunction((o, n) => n.copyWith(text: n.text.toLowerCase())),
               ],
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               decoration: InputDecoration(
                 prefixText: '@',
-                suffixIcon: status == 'free' ? const Icon(Icons.check_circle, color: HuntColors.hunter) : null,
+                suffixIcon: status == 'free' ? Icon(Icons.check_circle, color: HuntColors.hunter) : null,
               ),
               onChanged: (_) => check(),
               onSubmitted: (_) => save(),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(msg, style: TextStyle(color: col, fontWeight: FontWeight.w700)),
-            const Spacer(),
+            Spacer(),
             SizedBox(
               height: 56,
               child: ElevatedButton(
-                  onPressed: status == 'free' && !saving ? save : null, child: const Text('Continue')),
+                  onPressed: status == 'free' && !saving ? save : null, child: Text('Continue')),
             ),
           ]),
         ),
@@ -243,17 +243,17 @@ class LocationIntroScreen extends StatelessWidget {
   const LocationIntroScreen({super.key, required this.onDone});
 
   Widget point(IconData i, String t, String s) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
+        margin: EdgeInsets.only(bottom: 12),
+        padding: EdgeInsets.all(16),
         decoration: card(),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(i, color: HuntColors.hunter),
-          const SizedBox(width: 14),
+          SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              const SizedBox(height: 4),
-              Text(s, style: const TextStyle(color: HuntColors.muted, height: 1.4)),
+              Text(t, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              SizedBox(height: 4),
+              Text(s, style: TextStyle(color: HuntColors.muted, height: 1.4)),
             ]),
           ),
         ]),
@@ -263,13 +263,13 @@ class LocationIntroScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const StepBar(2, 3),
-              const SizedBox(height: 24),
+              StepBar(2, 3),
+              SizedBox(height: 24),
               _title('Your location, your rules'),
               _sub('HUNT is played on real streets. Here is exactly who sees you, and when.'),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
               Container(
                 height: 120,
                 decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(20)),
@@ -286,7 +286,7 @@ class LocationIntroScreen extends StatelessWidget {
                   MapPin(name: Prefs.name ?? 'You', ring: HuntColors.hunter, glow: true, size: 36),
                 ]),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               Expanded(
                 child: ListView(children: [
                   point(Icons.radar, 'Hunters only see pings',
@@ -305,7 +305,7 @@ class LocationIntroScreen extends StatelessWidget {
                     await Prefs.setFlag('locSeen', true);
                     onDone();
                   },
-                  child: const Text('Continue'),
+                  child: Text('Continue'),
                 ),
               ),
             ]),

@@ -32,24 +32,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
   final page = PageController();
   int index = 0;
   late final AnimationController anim =
-      AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+      AnimationController(vsync: this, duration: Duration(seconds: 4))..repeat();
 
   static final slides = [
     _Slide('REAL-WORLD\nHIDE & SEEK',
         'HUNT turns your streets, parks and campus into a live game. Hide, chase and outsmart your friends outdoors.',
-        const Color(0xFFF2F2F2), (t, c) => _RadarPainter(t, c)),
+        HuntColors.text, (t, c) => _RadarPainter(t, c)),
     _Slide('HUNTERS\nVS HIDERS',
         'Hiders get a head start. Every few minutes their location pings on the hunters\' map. Catch them before time runs out.',
-        const Color(0xFFF2F2F2), (t, c) => _ChasePainter(t, c)),
+        HuntColors.text, (t, c) => _ChasePainter(t, c)),
     _Slide('ONE PLAYER\nHOSTS',
         'The host creates a game, picks the mode and play area, and shares a 5-letter code. Friends join with the code.',
-        const Color(0xFFF2F2F2), (t, c) => _ZonePainter(t, c)),
+        HuntColors.text, (t, c) => _ZonePainter(t, c)),
     _Slide('LEVEL UP',
         'Earn XP for every catch and every escape. Climb from Rookie to Super Hunter and Super Hider. Power-ups are the same for everyone.',
-        const Color(0xFFF2F2F2), (t, c) => _LevelPainter(t, c)),
+        HuntColors.text, (t, c) => _LevelPainter(t, c)),
     _Slide('LOCATION\nACCESS',
         'HUNT uses your location only during a game you join, so other players in that game can see your pings. It keeps working while your screen is locked, with a notification showing. It stops the moment the game ends.',
-        Color(0xFFF2F2F2), (t, c) => _PinPainter(t, c)),
+        HuntColors.text, (t, c) => _PinPainter(t, c)),
   ];
 
   @override
@@ -67,7 +67,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
 
   Future<void> next() async {
     if (index < slides.length - 1) {
-      page.nextPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      page.nextPage(duration: Duration(milliseconds: 380), curve: Curves.easeOutCubic);
       return;
     }
     await LocationService.instance.ensurePermission();
@@ -79,19 +79,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
     final s = slides[index];
     final last = index == slides.length - 1;
     return Scaffold(
-      backgroundColor: const Color(0xFF0E0E10),
+      backgroundColor: HuntColors.bg,
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(28, 20, 16, 0),
+            padding: EdgeInsets.fromLTRB(28, 20, 16, 0),
             child: Row(children: [
-              const Text('H U N T',
+              Text('H U N T',
                   style: TextStyle(color: HuntColors.muted, fontSize: 16, letterSpacing: 6, fontWeight: FontWeight.w700)),
-              const Spacer(),
+              Spacer(),
               if (!last)
                 TextButton(
                   onPressed: finish,
-                  child: const Text('SKIP',
+                  child: Text('SKIP',
                       style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w800, letterSpacing: 2)),
                 ),
             ]),
@@ -104,7 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
               itemBuilder: (_, i) {
                 final sl = slides[i];
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  padding: EdgeInsets.symmetric(horizontal: 28),
                   child: Column(children: [
                     Expanded(
                       child: Center(
@@ -120,13 +120,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                     ),
                     Text(sl.title,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 4, height: 1.25)),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     Text(sl.body,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: HuntColors.muted, fontSize: 15.5, height: 1.5, letterSpacing: 0.4)),
-                    const SizedBox(height: 24),
+                        style: TextStyle(color: HuntColors.muted, fontSize: 15.5, height: 1.5, letterSpacing: 0.4)),
+                    SizedBox(height: 24),
                   ]),
                 );
               },
@@ -135,21 +135,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 0; i < slides.length; i++)
               AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
+                duration: Duration(milliseconds: 250),
+                margin: EdgeInsets.symmetric(horizontal: 4),
                 width: i == index ? 30 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: i == index ? s.color : const Color(0xFF222226),
+                  color: i == index ? s.color : HuntColors.raised,
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: i == index ? [BoxShadow(color: s.color.withOpacity(0.6), blurRadius: 10)] : null,
                 ),
               ),
           ]),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+            padding: EdgeInsets.fromLTRB(24, 24, 24, 24),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
+              duration: Duration(milliseconds: 300),
               height: 60,
               width: double.infinity,
               decoration: BoxDecoration(
@@ -165,7 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                   child: Center(
                     child: Text(last ? 'ALLOW & LET\'S GO' : 'NEXT',
                         style: TextStyle(
-                            color: s.color.computeLuminance() > 0.5 ? const Color(0xFF0E0E10) : Colors.white,
+                            color: s.color.computeLuminance() > 0.5 ? HuntColors.bg : Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 4)),
@@ -204,7 +204,7 @@ class _RadarPainter extends CustomPainter {
         startAngle: 0,
         endAngle: 2 * pi,
         colors: [c.withOpacity(0), c.withOpacity(0.45)],
-        stops: const [0.75, 1.0],
+        stops: [0.75, 1.0],
         transform: GradientRotation(a - 2 * pi),
       ).createShader(Rect.fromCircle(center: o, radius: r));
     canvas.drawCircle(o, r, sweep);
@@ -215,7 +215,7 @@ class _RadarPainter extends CustomPainter {
       final glow = (1 - diff / (2 * pi)).clamp(0.2, 1.0);
       canvas.drawCircle(o + Offset(cos(ang) * d, sin(ang) * d), 6, _fill(c, glow));
     }
-    canvas.drawCircle(o, r * 0.2, _fill(const Color(0xFF0E0E10)));
+    canvas.drawCircle(o, r * 0.2, _fill(HuntColors.bg));
     canvas.drawCircle(o, r * 0.2, _stroke(c, 3));
     canvas.drawCircle(o, r * 0.06, _fill(c));
   }
@@ -237,8 +237,8 @@ class _ChasePainter extends CustomPainter {
     final a = t * 2 * pi;
     // hider (blue) runs ahead, hunter (green) chases
     final hider = o + Offset(cos(a) * r, sin(a) * r);
-    canvas.drawCircle(hider, 26, _fill(const Color(0xFFF2F2F2), 0.18));
-    canvas.drawCircle(hider, 11, _fill(const Color(0xFFF2F2F2)));
+    canvas.drawCircle(hider, 26, _fill(HuntColors.text, 0.18));
+    canvas.drawCircle(hider, 11, _fill(HuntColors.text));
     for (var k = 1; k <= 4; k++) {
       final b = a - 0.18 * k - 0.55;
       canvas.drawCircle(o + Offset(cos(b) * r, sin(b) * r), 9.0 - k, _fill(c, 0.25 * (5 - k) / 4));
@@ -276,8 +276,8 @@ class _ZonePainter extends CustomPainter {
       final a1 = i / 24 * 2 * pi + t * 2 * pi * 0.25;
       canvas.drawArc(Rect.fromCircle(center: o, radius: r2), a1, 2 * pi / 24, false, dash);
     }
-    canvas.drawLine(o - const Offset(14, 0), o + const Offset(14, 0), _stroke(c, 3));
-    canvas.drawLine(o - const Offset(0, 14), o + const Offset(0, 14), _stroke(c, 3));
+    canvas.drawLine(o - Offset(14, 0), o + Offset(14, 0), _stroke(c, 3));
+    canvas.drawLine(o - Offset(0, 14), o + Offset(0, 14), _stroke(c, 3));
     canvas.drawCircle(o, 5, _fill(c));
   }
 
@@ -298,7 +298,7 @@ class _LevelPainter extends CustomPainter {
       final h = s.height * (0.18 + 0.12 * i) * Curves.easeOutBack.transform(grow);
       final x = s.width * 0.08 + i * w * 1.6;
       final rect = RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, s.height * 0.92 - h, w, h), const Radius.circular(6));
+          Rect.fromLTWH(x, s.height * 0.92 - h, w, h), Radius.circular(6));
       canvas.drawRRect(rect, _fill(c, 0.25 + 0.12 * i));
     }
     final star = Path();
@@ -338,11 +338,11 @@ class _PinPainter extends CustomPainter {
     final pin = Path()
       ..moveTo(o.dx, o.dy + 34)
       ..quadraticBezierTo(o.dx - 30, o.dy, o.dx - 24, o.dy - 14)
-      ..arcToPoint(Offset(o.dx + 24, o.dy - 14), radius: const Radius.circular(26))
+      ..arcToPoint(Offset(o.dx + 24, o.dy - 14), radius: Radius.circular(26))
       ..quadraticBezierTo(o.dx + 30, o.dy, o.dx, o.dy + 34)
       ..close();
     canvas.drawPath(pin, _stroke(c, 5));
-    canvas.drawCircle(o + const Offset(0, -12), 8, _fill(c));
+    canvas.drawCircle(o + Offset(0, -12), 8, _fill(c));
   }
 
   @override

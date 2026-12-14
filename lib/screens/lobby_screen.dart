@@ -85,7 +85,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       builder: (context, gs) {
         final gd = gs.data?.data();
         if (gd == null) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         final g = Game(widget.code, gd);
         if (g.status == 'running') goTo(GameScreen(code: widget.code));
@@ -102,24 +102,24 @@ class _LobbyScreenState extends State<LobbyScreen> {
               appBar: AppBar(
                 title: Text(g.roomName.isNotEmpty ? g.roomName : g.mode.name),
                 actions: [
-                  TextButton(onPressed: leave, child: const Text('Leave')),
+                  TextButton(onPressed: leave, child: Text('Leave')),
                 ],
               ),
               body: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
                 children: [
                   Container(
-                    padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+                    padding: EdgeInsets.fromLTRB(18, 14, 10, 14),
                     decoration: card(),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(g.isHost ? 'Game code · you are hosting' : 'Game code',
-                              style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                              style: TextStyle(color: HuntColors.muted, fontSize: 13)),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(widget.code,
-                                style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 4)),
+                                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 4)),
                           ),
                         ]),
                       ),
@@ -128,49 +128,49 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           Clipboard.setData(ClipboardData(text: widget.code));
                           toast(context, 'Code copied');
                         },
-                        child: const Text('Copy'),
+                        child: Text('Copy'),
                       ),
                     ]),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Row(children: [
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => showDialog<void>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('Scan to join'),
+                            title: Text('Scan to join'),
                             content: Column(mainAxisSize: MainAxisSize.min, children: [
                               Container(
-                                padding: const EdgeInsets.all(12),
+                                padding: EdgeInsets.all(12),
                                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                                 child: QrImageView(data: 'HUNTJOIN|${widget.code}', size: 220, padding: EdgeInsets.zero),
                               ),
-                              const SizedBox(height: 12),
+                              SizedBox(height: 12),
                               Text(widget.code,
-                                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 4)),
-                              const Text('Friends tap Join, then Scan QR', style: TextStyle(color: HuntColors.muted)),
+                                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 4)),
+                              Text('Friends tap Join, then Scan QR', style: TextStyle(color: HuntColors.muted)),
                             ]),
-                            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
+                            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Done'))],
                           ),
                         ),
-                        icon: const Icon(Icons.qr_code_2),
-                        label: const Text('Show QR'),
+                        icon: Icon(Icons.qr_code_2),
+                        label: Text('Show QR'),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => Share.share(
                             'Join my HUNT game${g.roomName.isNotEmpty ? ' "${g.roomName}"' : ''}! Open HUNT, tap Join and use code ${widget.code}'),
-                        icon: const Icon(Icons.ios_share),
-                        label: const Text('Invite'),
+                        icon: Icon(Icons.ios_share),
+                        label: Text('Invite'),
                       ),
                     ),
                   ]),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     decoration: card(),
                     child: Row(children: [
                       Container(
@@ -178,7 +178,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         height: 46,
                         decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(14)),
                         child: Icon(
-                            const {
+                            {
                                   'classic': Icons.travel_explore,
                                   'zone': Icons.radio_button_checked,
                                   'night': Icons.nightlight_outlined,
@@ -187,39 +187,39 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 }[g.modeId] ??
                                 Icons.travel_explore),
                       ),
-                      const SizedBox(width: 14),
+                      SizedBox(width: 14),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('GAME MODE',
+                          Text('GAME MODE',
                               style: TextStyle(color: HuntColors.muted, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w700)),
-                          Text(g.mode.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                          Text(g.mode.info, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                          Text(g.mode.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                          Text(g.mode.info, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
                         ]),
                       ),
                     ]),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   _HouseRules(game: g, host: g.isHost),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   if (g.isHost) ...[
                     OutlinedButton.icon(
                       onPressed: () => Navigator.push(
                           context, MaterialPageRoute(builder: (_) => ZonePickerScreen(game: g))),
-                      icon: const Icon(Icons.radio_button_unchecked),
+                      icon: Icon(Icons.radio_button_unchecked),
                       label: Text(g.d['zoneSet'] == true ? 'Play zone set · change' : 'Set play zone on map'),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                   ],
                   OutlinedButton.icon(
                     onPressed: () => inviteFriendsSheet(context, widget.code),
-                    icon: const Icon(Icons.group_add_outlined),
-                    label: const Text('Invite friends in HUNT'),
+                    icon: Icon(Icons.group_add_outlined),
+                    label: Text('Invite friends in HUNT'),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
 
                   Text('${players.length} / ${maxPlayers(planFromString(g.hostPlan))} players · ${g.mode.name}',
-                      style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
-                  const SizedBox(height: 16),
+                      style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+                  SizedBox(height: 16),
                   for (var i = 0; i < g.teams.length; i++)
                     _TeamCard(
                       name: g.teams[i]['name'] as String,
@@ -231,33 +231,33 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   if (g.isHost && !canAddTeam && g.teams.length < 6 && g.modeId != 'imposter')
                     OutlinedButton(
                       onPressed: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
-                      child: const Text('More teams — PRO'),
+                          MaterialPageRoute(builder: (_) => SubscriptionScreen())),
+                      child: Text('More teams — PRO'),
                     ),
                   if (g.isHost && canAddTeam && g.modeId != 'imposter')
                     Row(children: [
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => GameService.addTeam(widget.code, g, 'hider'),
-                          child: const Text('+ Hider team'),
+                          child: Text('+ Hider team'),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => GameService.addTeam(widget.code, g, 'hunter'),
-                          child: const Text('+ Hunter team'),
+                          child: Text('+ Hunter team'),
                         ),
                       ),
                     ]),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
                   if (g.isHost)
                     ElevatedButton(
                       onPressed: starting ? null : () => start(g, players),
                       child: Text(starting ? 'Starting...' : 'Start game'),
                     )
                   else
-                    const Center(
+                    Center(
                       child: Text('Waiting for the host to start the game...',
                           style: TextStyle(color: HuntColors.muted)),
                     ),
@@ -290,34 +290,34 @@ class _TeamCard extends StatelessWidget {
     final c = hunter ? HuntColors.hunter : HuntColors.hider;
     final soft = hunter ? HuntColors.hunterSoft : HuntColors.hiderSoft;
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      margin: EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.all(16),
       decoration: card(
-        color: hunter ? const Color(0xFF1A0E12) : const Color(0xFF1A1D26),
-        border: hunter ? const Color(0xFF3A404C) : const Color(0xFF3A404C),
+        color: hunter ? Color(0xFF1A0E12) : Color(0xFF1A1D26),
+        border: hunter ? Color(0xFF3A404C) : Color(0xFF3A404C),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(hunter ? Icons.gps_fixed : Icons.visibility_off, color: c, size: 20),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Expanded(
             child: Text(name,
                 style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 16)),
           ),
           if (!mine)
-            TextButton(onPressed: onJoin, child: const Text('Join this team'))
+            TextButton(onPressed: onJoin, child: Text('Join this team'))
           else
-            const Text('Your team', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+            Text('Your team', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
         ]),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         if (players.isEmpty)
-          const Text('No one yet', style: TextStyle(color: HuntColors.muted)),
+          Text('No one yet', style: TextStyle(color: HuntColors.muted)),
         for (final p in players)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+            padding: EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
               Avatar(p.initials, color: c, bg: soft, photo: p.photo),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 child: Row(children: [
                   Flexible(
@@ -330,7 +330,7 @@ class _TeamCard extends StatelessWidget {
                   PlanBadge(p.plan),
                 ]),
               ),
-              Text(p.title, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+              Text(p.title, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
             ]),
           ),
       ]),
@@ -363,21 +363,21 @@ class _HouseRules extends StatelessWidget {
         p.$2 == game.durationMin && p.$3 == game.headStartMin && p.$4 == game.pingMs ~/ 1000 && p.$5 == game.zoneKm);
 
     Widget stepper(String label, String value, VoidCallback? minus, VoidCallback? plus) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.symmetric(vertical: 8),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
-                Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(label, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+                Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               ]),
             ),
             if (host)
               Container(
                 decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
-                  IconButton(onPressed: minus, icon: const Icon(Icons.remove), visualDensity: VisualDensity.compact),
+                  IconButton(onPressed: minus, icon: Icon(Icons.remove), visualDensity: VisualDensity.compact),
                   Container(width: 1, height: 22, color: HuntColors.line),
-                  IconButton(onPressed: plus, icon: const Icon(Icons.add), visualDensity: VisualDensity.compact),
+                  IconButton(onPressed: plus, icon: Icon(Icons.add), visualDensity: VisualDensity.compact),
                 ]),
               ),
           ]),
@@ -385,12 +385,12 @@ class _HouseRules extends StatelessWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Text('House rules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        const Spacer(),
-        if (!host) const Text('Set by the host', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+        Text('House rules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Spacer(),
+        if (!host) Text('Set by the host', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
       ]),
       if (host) ...[
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Wrap(spacing: 8, children: [
           for (var i = 0; i < presets.length; i++)
             ChoiceChip(
@@ -408,9 +408,9 @@ class _HouseRules extends StatelessWidget {
             ),
         ]),
       ],
-      const SizedBox(height: 6),
+      SizedBox(height: 6),
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         decoration: card(),
         child: Column(children: [
           stepper(
@@ -419,21 +419,21 @@ class _HouseRules extends StatelessWidget {
             game.durationMin > 5 ? () => set({'durationMin': game.durationMin - 5}) : null,
             game.durationMin + 5 <= maxMinutes(plan) ? () => set({'durationMin': game.durationMin + 5}) : null,
           ),
-          const Divider(height: 1, color: HuntColors.line),
+          Divider(height: 1, color: HuntColors.line),
           stepper(
             'Head start',
             game.headStartMin == 0 ? 'None' : '${game.headStartMin} min',
             game.headStartMin > 0 ? () => set({'headStartMin': game.headStartMin - 1}) : null,
             game.headStartMin < 10 ? () => set({'headStartMin': game.headStartMin + 1}) : null,
           ),
-          const Divider(height: 1, color: HuntColors.line),
+          Divider(height: 1, color: HuntColors.line),
           stepper(
             'Pings',
             pingLabel(game.pingMs ~/ 1000),
             pingIdx > 0 ? () => set({'pingSec': pings[pingIdx - 1]}) : null,
             pingIdx < pings.length - 1 ? () => set({'pingSec': pings[pingIdx + 1]}) : null,
           ),
-          const Divider(height: 1, color: HuntColors.line),
+          Divider(height: 1, color: HuntColors.line),
           stepper(
             'Zone size',
             game.zoneKm == 0 ? 'No zone' : '${game.zoneKm} km',

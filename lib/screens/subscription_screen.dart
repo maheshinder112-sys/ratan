@@ -26,7 +26,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   void initState() {
     super.initState();
-    tick = Timer.periodic(const Duration(seconds: 1), (_) {
+    tick = Timer.periodic(Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
   }
@@ -79,8 +79,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Widget unlock(IconData icon, String title, String sub, Season s) => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
+        margin: EdgeInsets.only(bottom: 10),
+        padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: s.a.withOpacity(0.45)),
@@ -93,12 +93,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             decoration: BoxDecoration(color: s.a.withOpacity(0.15), borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: s.a),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              const SizedBox(height: 2),
-              Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+              Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              SizedBox(height: 2),
+              Text(sub, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
             ]),
           ),
         ]),
@@ -120,19 +120,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 final u = us.data?.data() ?? {};
                 final has = activePlan(u) == Plan.vip;
                 final until = ((u['planUntil'] ?? 0) as num).toInt();
-                return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 120), children: [
-                  const Text('HUNT PASS',
+                return ListView(padding: EdgeInsets.fromLTRB(20, 12, 20, 120), children: [
+                  Text('HUNT PASS',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, letterSpacing: 6, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   SeasonArt(
                     season: s,
                     height: 330,
                     child: Padding(
-                      padding: const EdgeInsets.all(22),
+                      padding: EdgeInsets.all(22),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.black.withOpacity(0.35),
                             borderRadius: BorderRadius.circular(20),
@@ -140,35 +140,35 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           child: Text('Festival season',
                               style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
-                        const Spacer(),
+                        Spacer(),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(s.name,
                               maxLines: 1,
-                              style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w700, height: 1.05)),
+                              style: TextStyle(fontSize: 42, fontWeight: FontWeight.w700, height: 1.05)),
                         ),
-                        const SizedBox(height: 6),
-                        Text(s.tagline, style: const TextStyle(fontSize: 16, color: Color(0xFFDADADA))),
-                        const SizedBox(height: 14),
+                        SizedBox(height: 6),
+                        Text(s.tagline, style: TextStyle(fontSize: 16, color: Color(0xFFDADADA))),
+                        SizedBox(height: 14),
                         Row(children: [
-                          const Icon(Icons.timer_outlined, size: 16),
-                          const SizedBox(width: 6),
-                          Text('${countdown(left)} left', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Icon(Icons.timer_outlined, size: 16),
+                          SizedBox(width: 6),
+                          Text('${countdown(left)} left', style: TextStyle(fontWeight: FontWeight.w700)),
                         ]),
                       ]),
                     ),
                   ),
-                  const SizedBox(height: 22),
-                  const Text('In this Pass', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 22),
+                  Text('In this Pass', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  SizedBox(height: 10),
                   unlock(Icons.palette_outlined, 'Season colour', 'Your pin and name glow in ${s.name} colours', s),
                   unlock(Icons.emoji_emotions_outlined, '3 festival emotes', s.emotes.map((e) => '"$e"').join(' · '), s),
                   unlock(Icons.military_tech_outlined, 'Season badge', 'Proof you played ${s.name}. Yours forever.', s),
-                  const SizedBox(height: 18),
-                  const Text('Plus, all season long', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  for (final t in const [
+                  SizedBox(height: 18),
+                  Text('Plus, all season long', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  SizedBox(height: 8),
+                  for (final t in [
                     'Every game mode, including Shrinking Zone and Infection',
                     'Bigger games: up to 30 players and 6 teams',
                     'Faster pings, longer games, bigger zones',
@@ -176,36 +176,36 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     'All 7 colours and the exclusive avatars',
                   ])
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: EdgeInsets.only(bottom: 8),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Icon(Icons.check, size: 17, color: s.a),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         Expanded(child: Text(t)),
                       ]),
                     ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                     stream: paymentsRef.where('uid', isEqualTo: myUid).snapshots(),
                     builder: (context, ps) {
                       final pending = (ps.data?.docs ?? []).where((d) => d.data()['status'] == 'pending');
-                      if (pending.isEmpty) return const SizedBox.shrink();
+                      if (pending.isEmpty) return SizedBox.shrink();
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(12),
+                        margin: EdgeInsets.only(bottom: 12),
+                        padding: EdgeInsets.all(12),
                         decoration: card(),
-                        child: const Text('Payment received. Waiting for confirmation.',
+                        child: Text('Payment received. Waiting for confirmation.',
                             style: TextStyle(color: HuntColors.muted)),
                       );
                     },
                   ),
                   if (has)
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.all(16),
                       decoration: card(border: s.a),
                       child: Text(
                           'Your Pass is on${until > 0 ? ' until ${DateTime.fromMillisecondsSinceEpoch(until).day}/${DateTime.fromMillisecondsSinceEpoch(until).month}' : ''}. Have fun!',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                          style: TextStyle(fontWeight: FontWeight.w700)),
                     )
                   else
                     SizedBox(
@@ -213,24 +213,24 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: s.a,
-                          foregroundColor: const Color(0xFF0E0E10),
+                          foregroundColor: HuntColors.bg,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                         ),
                         onPressed: busy ? null : () => pay(cfg, s),
                         child: Text('Get the Pass · ₹${price(cfg)}',
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                       ),
                     ),
-                  const SizedBox(height: 10),
-                  const Text(
+                  SizedBox(height: 10),
+                  Text(
                     'One season, one payment, no auto-renew. Joining a friend\'s game is always free. Power-ups are the same for everyone.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: HuntColors.muted, fontSize: 12),
                   ),
                   TextButton(
                     onPressed: () =>
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen())),
-                    child: const Text('Terms and refunds', style: TextStyle(color: HuntColors.muted)),
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => TermsScreen())),
+                    child: Text('Terms and refunds', style: TextStyle(color: HuntColors.muted)),
                   ),
                 ]);
               },

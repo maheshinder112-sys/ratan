@@ -6,7 +6,8 @@ import 'theme.dart';
 
 /// Big animated pop-up in the middle of the screen (caught, power-up, etc.).
 void showFx(BuildContext context, String text,
-    {IconData icon = Icons.bolt, Color color = HuntColors.text, String? sub}) {
+    {IconData icon = Icons.bolt, Color? color, String? sub}) {
+  final Color col = color ?? HuntColors.text;
   final overlay = Overlay.maybeOf(context);
   if (overlay == null) return;
   late OverlayEntry entry;
@@ -15,7 +16,7 @@ void showFx(BuildContext context, String text,
       text: text,
       sub: sub,
       icon: icon,
-      color: color,
+      color: col,
       onDone: () => entry.remove(),
     ),
   );
@@ -36,7 +37,7 @@ class _FxPop extends StatefulWidget {
 
 class _FxPopState extends State<_FxPop> with SingleTickerProviderStateMixin {
   late final AnimationController c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1900))
+      AnimationController(vsync: this, duration: Duration(milliseconds: 1900))
         ..forward().whenComplete(widget.onDone);
 
   @override
@@ -75,7 +76,7 @@ class _FxPopState extends State<_FxPop> with SingleTickerProviderStateMixin {
                     ),
                     child: Icon(widget.icon, size: 56, color: widget.color),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   Material(
                     color: Colors.transparent,
                     child: Text(widget.text,
@@ -92,10 +93,10 @@ class _FxPopState extends State<_FxPop> with SingleTickerProviderStateMixin {
                     Material(
                       color: Colors.transparent,
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                        padding: EdgeInsets.only(top: 6),
                         child: Text(widget.sub!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 15, color: HuntColors.text)),
+                            style: TextStyle(fontSize: 15, color: HuntColors.text)),
                       ),
                     ),
                 ]),
@@ -130,7 +131,7 @@ class _EmoteBanner extends StatefulWidget {
 
 class _EmoteBannerState extends State<_EmoteBanner> with SingleTickerProviderStateMixin {
   late final AnimationController c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))
+      AnimationController(vsync: this, duration: Duration(milliseconds: 3200))
         ..forward().whenComplete(widget.onDone);
 
   @override
@@ -162,20 +163,20 @@ class _EmoteBannerState extends State<_EmoteBanner> with SingleTickerProviderSta
             borderRadius: BorderRadius.circular(16),
             elevation: 8,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: widget.color),
               ),
               child: Row(children: [
                 Icon(Icons.chat_bubble, color: widget.color, size: 20),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Text('${widget.who}: ',
                     style: TextStyle(fontWeight: FontWeight.w800, color: widget.color)),
                 Expanded(
                   child: Text(widget.text,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 ),
               ]),
             ),
@@ -196,7 +197,7 @@ class Sparks extends StatefulWidget {
 
 class _SparksState extends State<Sparks> with SingleTickerProviderStateMixin {
   late final AnimationController c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+      AnimationController(vsync: this, duration: Duration(seconds: 4))..repeat();
   final rnd = Random(7);
   late final parts = List.generate(46, (_) => [rnd.nextDouble(), rnd.nextDouble(), 0.5 + rnd.nextDouble()]);
 

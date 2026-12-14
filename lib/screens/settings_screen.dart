@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../plans.dart';
+import '../main.dart';
 import '../prefs.dart';
 import '../seasons.dart';
 import '../services/app_icon.dart';
@@ -26,8 +27,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Widget head(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
-        child: Text(t, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+        padding: EdgeInsets.fromLTRB(4, 22, 4, 8),
+        child: Text(t, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
       );
 
   Widget group(List<Widget> rows) => Container(
@@ -35,7 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
             rows[i],
-            if (i < rows.length - 1) const Divider(height: 1, color: HuntColors.line, indent: 16),
+            if (i < rows.length - 1) Divider(height: 1, color: HuntColors.line, indent: 16),
           ],
         ]),
       );
@@ -46,24 +47,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (value != null)
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 170),
+                  constraints: BoxConstraints(maxWidth: 170),
                   child: Text(value,
-                      overflow: TextOverflow.ellipsis, style: const TextStyle(color: HuntColors.muted)),
+                      overflow: TextOverflow.ellipsis, style: TextStyle(color: HuntColors.muted)),
                 ),
-              if (onTap != null) const Icon(Icons.chevron_right, color: HuntColors.muted),
+              if (onTap != null) Icon(Icons.chevron_right, color: HuntColors.muted),
             ]),
         onTap: onTap,
       );
 
   Widget pills(List<String> opts, int sel, ValueChanged<int> pick) => Container(
-        padding: const EdgeInsets.all(3),
+        padding: EdgeInsets.all(3),
         decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < opts.length; i++)
             GestureDetector(
               onTap: () => pick(i),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: i == sel ? HuntColors.text : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
@@ -120,8 +121,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+        title: Text('Settings'),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('Done'))],
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: userRef().snapshots(),
@@ -130,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           final name = (u['name'] ?? 'Player') as String;
           final code = (u['friendCode'] ?? friendCodeFor(myUid)) as String;
           final plan = activePlan(u);
-          return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 40), children: [
+          return ListView(padding: EdgeInsets.fromLTRB(16, 0, 16, 40), children: [
             head('Account'),
             group([
               row('Name', value: name, onTap: () async {
@@ -158,13 +159,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       context,
                       MaterialPageRoute(
                           builder: (_) => Scaffold(
-                                appBar: AppBar(title: const Text('Safety')),
-                                body: ListView(padding: const EdgeInsets.all(20), children: [SafetyPanel(user: u)]),
+                                appBar: AppBar(title: Text('Safety')),
+                                body: ListView(padding: EdgeInsets.all(20), children: [SafetyPanel(user: u)]),
                               )))),
               row('Call 112', onTap: () => callNumber('112'), color: HuntColors.danger),
             ]),
             head('App'),
             group([
+              row('Look',
+                  trailing: pills(['Dark', 'Light'], Prefs.light ? 1 : 0, (i) async {
+                    if ((i == 1) == Prefs.light) return;
+                    await Prefs.setFlag('light', i == 1);
+                    HuntColors.light = i == 1;
+                    shellTab.value = 0;
+                    appearance.value++;
+                  })),
               row('Units',
                   trailing: pills(['km', 'mi'], Prefs.useMiles ? 1 : 0, (i) async {
                     await Prefs.setMiles(i == 1);
@@ -178,9 +187,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               FutureBuilder<bool>(
                 future: AppIcon.enabled,
                 builder: (context, f) => SwitchListTile(
-                  title: const Text('Festival app icon'),
+                  title: Text('Festival app icon'),
                   subtitle: Text('Home screen icon changes with the season (now: ${currentSeason.name})',
-                      style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                      style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                   value: f.data ?? true,
                   onChanged: (v) async {
                     await AppIcon.setEnabled(v);
@@ -190,7 +199,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ]),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text('The night map is easier on the eyes and harder to spot from far away.',
                   style: TextStyle(color: HuntColors.muted, fontSize: 12)),
@@ -198,18 +207,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             head('Help'),
             group([
               row('How it works',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HowItWorksScreen()))),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HowItWorksScreen()))),
               row('Try a demo round',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DemoScreen()))),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DemoScreen()))),
               row('Contact us', onTap: () => contact(name)),
               row('Terms and privacy',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen()))),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TermsScreen()))),
             ]),
             if (isAdmin) ...[
               head('Admin'),
               group([
                 row('Admin panel',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen()))),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminScreen()))),
               ]),
             ],
             head(''),

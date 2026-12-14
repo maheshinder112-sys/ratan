@@ -33,31 +33,31 @@ class ChallengesScreen extends StatelessWidget {
     final now = DateTime.now();
     final daysLeft = 8 - now.weekday;
     return Scaffold(
-      appBar: AppBar(title: const Text('Weekly challenges')),
+      appBar: AppBar(title: Text('Weekly challenges')),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: userRef().snapshots(),
         builder: (context, snap) {
           final u = snap.data?.data() ?? {};
-          final claimed = List<String>.from((u['wc_$wk'] ?? const []) as List);
-          return ListView(padding: const EdgeInsets.all(20), children: [
+          final claimed = List<String>.from((u['wc_$wk'] ?? []) as List);
+          return ListView(padding: EdgeInsets.all(20), children: [
             Text('Resets in $daysLeft day${daysLeft == 1 ? '' : 's'} · rewards are XP only',
-                style: const TextStyle(color: HuntColors.muted)),
-            const SizedBox(height: 16),
+                style: TextStyle(color: HuntColors.muted)),
+            SizedBox(height: 16),
             for (final c in weeklyChallenges)
               Builder(builder: (_) {
                 final have = ((u['w_${wk}_${c.stat}'] ?? 0) as num).toInt();
                 final done = have >= c.goal;
                 final got = claimed.contains(c.id);
                 return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(16),
+                  margin: EdgeInsets.only(bottom: 10),
+                  padding: EdgeInsets.all(16),
                   decoration: card(),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text(c.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-                      Text('+${c.xp} XP', style: const TextStyle(color: HuntColors.muted)),
+                      Expanded(child: Text(c.title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                      Text('+${c.xp} XP', style: TextStyle(color: HuntColors.muted)),
                     ]),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
@@ -67,13 +67,13 @@ class ChallengesScreen extends StatelessWidget {
                         backgroundColor: HuntColors.raised,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Row(children: [
                       Text('${have > c.goal ? c.goal : have} / ${c.goal}',
-                          style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
-                      const Spacer(),
+                          style: TextStyle(color: HuntColors.muted, fontSize: 13)),
+                      Spacer(),
                       if (got)
-                        const Text('Claimed', style: TextStyle(color: HuntColors.muted))
+                        Text('Claimed', style: TextStyle(color: HuntColors.muted))
                       else if (done)
                         TextButton(
                           onPressed: () async {
@@ -82,7 +82,7 @@ class ChallengesScreen extends StatelessWidget {
                               showFx(context, '+${c.xp} XP', icon: Icons.emoji_events_outlined, sub: c.title);
                             }
                           },
-                          child: const Text('Claim'),
+                          child: Text('Claim'),
                         ),
                     ]),
                   ]),

@@ -13,7 +13,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2300));
+      AnimationController(vsync: this, duration: Duration(milliseconds: 2300));
 
   @override
   void initState() {
@@ -21,7 +21,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     c.forward().whenComplete(() {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 500),
+        transitionDuration: Duration(milliseconds: 500),
         pageBuilder: (_, __, ___) => widget.next,
         transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ));
@@ -55,21 +55,21 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 child: Transform.scale(
                   scale: 0.5 + 0.5 * logoIn,
                   child: Container(
-                    padding: const EdgeInsets.all(18),
+                    padding: EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                            color: const Color(0xFFFFFFFF).withOpacity(0.35 * glow),
+                            color: Color(0xFFFFFFFF).withOpacity(0.35 * glow),
                             blurRadius: 60,
                             spreadRadius: 10),
                       ],
                     ),
-                    child: const SeasonLogo(height: 130),
+                    child: SeasonLogo(height: 130),
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
+              SizedBox(height: 28),
               Opacity(
                 opacity: textIn,
                 child: Text('HUNT',
@@ -81,10 +81,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       shadows: [Shadow(color: Colors.white.withOpacity(0.4 * glow), blurRadius: 20)],
                     )),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Opacity(
                 opacity: tagIn,
-                child: const Text('HIDE · SEEK · WIN',
+                child: Text('HIDE · SEEK · WIN',
                     style: TextStyle(color: HuntColors.muted, letterSpacing: 4, fontSize: 13)),
               ),
             ]),
@@ -100,11 +100,11 @@ Future<bool> confirmExit(BuildContext context) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Exit HUNT?'),
-      content: const Text('The pack will be waiting.'),
+      title: Text('Exit HUNT?'),
+      content: Text('The pack will be waiting.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Exit')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Exit')),
       ],
     ),
   );
@@ -116,7 +116,7 @@ Future<void> playExitAnimation(BuildContext context) async {
   final overlay = Overlay.of(context);
   final entry = OverlayEntry(builder: (_) => const _ExitFade());
   overlay.insert(entry);
-  await Future.delayed(const Duration(milliseconds: 900));
+  await Future.delayed(Duration(milliseconds: 900));
 }
 
 class _ExitFade extends StatefulWidget {
@@ -127,7 +127,7 @@ class _ExitFade extends StatefulWidget {
 
 class _ExitFadeState extends State<_ExitFade> with SingleTickerProviderStateMixin {
   late final AnimationController c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 850))..forward();
+      AnimationController(vsync: this, duration: Duration(milliseconds: 850))..forward();
 
   @override
   void dispose() {
@@ -148,7 +148,7 @@ class _ExitFadeState extends State<_ExitFade> with SingleTickerProviderStateMixi
             opacity: (t < 0.5 ? t * 2 : 1 - (t - 0.5) * 2).clamp(0.0, 1.0),
             child: Transform.scale(
               scale: 1 - 0.4 * t,
-              child: const SeasonLogo(height: 110, emblem: false),
+              child: SeasonLogo(height: 110, emblem: false),
             ),
           ),
         );

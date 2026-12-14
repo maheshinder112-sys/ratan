@@ -13,7 +13,7 @@ class ReplayMap extends StatelessWidget {
   const ReplayMap({super.key, required this.players});
 
   static List<LatLng> trailOf(Player p) {
-    final raw = List<Map>.from((p.d['trail'] ?? const []) as List);
+    final raw = List<Map>.from((p.d['trail'] ?? []) as List);
     raw.sort((a, b) => ((a['t'] ?? 0) as num).compareTo((b['t'] ?? 0) as num));
     return [
       for (final s in raw)
@@ -26,9 +26,9 @@ class ReplayMap extends StatelessWidget {
     final paths = {for (final p in players) p: trailOf(p)}..removeWhere((_, v) => v.isEmpty);
     if (paths.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(18),
         decoration: card(),
-        child: const Text('No route was recorded in this game.',
+        child: Text('No route was recorded in this game.',
             textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted)),
       );
     }
@@ -43,7 +43,7 @@ class ReplayMap extends StatelessWidget {
             options: MapOptions(
               initialCameraFit: all.length == 1
                   ? null
-                  : CameraFit.coordinates(coordinates: all, padding: const EdgeInsets.all(36)),
+                  : CameraFit.coordinates(coordinates: all, padding: EdgeInsets.all(36)),
               initialCenter: all.first,
               initialZoom: 16,
             ),
@@ -71,13 +71,13 @@ class ReplayMap extends StatelessWidget {
           ),
         ),
       ),
-      const SizedBox(height: 10),
+      SizedBox(height: 10),
       Wrap(spacing: 14, runSpacing: 6, children: [
         for (final p in paths.keys)
           Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 10, height: 10, decoration: BoxDecoration(color: colorOf(p), shape: BoxShape.circle)),
-            const SizedBox(width: 6),
-            Text(p.name, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+            SizedBox(width: 6),
+            Text(p.name, style: TextStyle(color: HuntColors.muted, fontSize: 13)),
           ]),
       ]),
     ]);

@@ -25,13 +25,13 @@ class _AgeScreenState extends State<AgeScreen> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+          padding: EdgeInsets.fromLTRB(24, 20, 24, 20),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
+            duration: Duration(milliseconds: 350),
             transitionBuilder: (c, a) => FadeTransition(
               opacity: a,
               child: SlideTransition(
-                  position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(a), child: c),
+                  position: Tween(begin: Offset(0.08, 0), end: Offset.zero).animate(a), child: c),
             ),
             child: KeyedSubtree(key: ValueKey(page), child: [_pick(), _confirm(), _young()][page]),
           ),
@@ -41,16 +41,16 @@ class _AgeScreenState extends State<AgeScreen> {
   }
 
   Widget _pick() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('HUNT', style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 40),
-        const Text('First things first.', style: TextStyle(color: HuntColors.muted, fontSize: 17)),
-        const SizedBox(height: 6),
-        const Text('What year were you born?', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.15)),
-        const SizedBox(height: 8),
-        const Text('Just the year. Nobody else sees it.', style: TextStyle(color: HuntColors.muted)),
+        Text('HUNT', style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.w700)),
+        SizedBox(height: 40),
+        Text('First things first.', style: TextStyle(color: HuntColors.muted, fontSize: 17)),
+        SizedBox(height: 6),
+        Text('What year were you born?', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.15)),
+        SizedBox(height: 8),
+        Text('Just the year. Nobody else sees it.', style: TextStyle(color: HuntColors.muted)),
         Expanded(
           child: CupertinoTheme(
-            data: const CupertinoThemeData(
+            data: CupertinoThemeData(
               brightness: Brightness.dark,
               textTheme: CupertinoTextThemeData(
                 pickerTextStyle: TextStyle(color: HuntColors.text, fontSize: 30, fontWeight: FontWeight.w700),
@@ -74,26 +74,26 @@ class _AgeScreenState extends State<AgeScreen> {
         ),
         SizedBox(
           height: 56,
-          child: ElevatedButton(onPressed: () => setState(() => page = 1), child: const Text('Continue')),
+          child: ElevatedButton(onPressed: () => setState(() => page = 1), child: Text('Continue')),
         ),
       ]);
 
   Widget _confirm() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('HUNT', style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.w700)),
-        const Spacer(),
+        Text('HUNT', style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.w700)),
+        Spacer(),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: turning.toDouble()),
-          duration: const Duration(milliseconds: 700),
+          duration: Duration(milliseconds: 700),
           curve: Curves.easeOutCubic,
           builder: (_, v, __) => Text('${v.round()}',
-              style: const TextStyle(fontSize: 120, fontWeight: FontWeight.w800, height: 1)),
+              style: TextStyle(fontSize: 120, fontWeight: FontWeight.w800, height: 1)),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text('So you\'re turning $turning this year?',
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2)),
-        const SizedBox(height: 8),
-        Text('Born in $year. Just making sure.', style: const TextStyle(color: HuntColors.muted, fontSize: 15)),
-        const Spacer(),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2)),
+        SizedBox(height: 8),
+        Text('Born in $year. Just making sure.', style: TextStyle(color: HuntColors.muted, fontSize: 15)),
+        Spacer(),
         SizedBox(
           height: 56,
           child: ElevatedButton(
@@ -106,28 +106,28 @@ class _AgeScreenState extends State<AgeScreen> {
               await Prefs.setBirthYear(year);
               widget.onDone();
             },
-            child: const Text('Yes, that\'s me'),
+            child: Text('Yes, that\'s me'),
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         TextButton(
           onPressed: () => setState(() => page = 0),
-          child: const Text('No, change it', style: TextStyle(color: HuntColors.muted)),
+          child: Text('No, change it', style: TextStyle(color: HuntColors.muted)),
         ),
       ]);
 
   Widget _young() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Spacer(),
-        const Icon(Icons.hourglass_bottom, size: 48),
-        const SizedBox(height: 20),
-        const Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        const Text('Come back in a little while. The streets will still be here.',
+        Spacer(),
+        Icon(Icons.hourglass_bottom, size: 48),
+        SizedBox(height: 20),
+        Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+        SizedBox(height: 10),
+        Text('Come back in a little while. The streets will still be here.',
             style: TextStyle(color: HuntColors.muted, fontSize: 15)),
-        const Spacer(),
+        Spacer(),
         TextButton(
           onPressed: () => setState(() => page = 0),
-          child: const Text('I picked the wrong year', style: TextStyle(color: HuntColors.muted)),
+          child: Text('I picked the wrong year', style: TextStyle(color: HuntColors.muted)),
         ),
       ]);
 }

@@ -18,15 +18,15 @@ class AdminScreen extends StatelessWidget {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Admin panel'),
-          bottom: const TabBar(isScrollable: true, tabs: [
+          title: Text('Admin panel'),
+          bottom: TabBar(isScrollable: true, tabs: [
             Tab(text: 'ME'),
             Tab(text: 'Payments'),
             Tab(text: 'Users'),
             Tab(text: 'Settings'),
           ]),
         ),
-        body: const TabBarView(children: [_GodMode(), _Payments(), _Users(), _Settings()]),
+        body: TabBarView(children: [_GodMode(), _Payments(), _Users(), _Settings()]),
       ),
     );
   }
@@ -49,10 +49,10 @@ class _Payments extends StatelessWidget {
       builder: (context, snap) {
         final docs = snap.data?.docs ?? [];
         if (docs.isEmpty) {
-          return const Center(
+          return Center(
               child: Text('No payment requests yet', style: TextStyle(color: HuntColors.muted)));
         }
-        return ListView(padding: const EdgeInsets.all(16), children: [
+        return ListView(padding: EdgeInsets.all(16), children: [
           for (final d in docs) _PaymentTile(d.reference, d.data()),
         ]);
       },
@@ -70,39 +70,39 @@ class _PaymentTile extends StatelessWidget {
     final status = p['status'] ?? 'pending';
     final pending = status == 'pending';
     final color = status == 'approved'
-        ? const Color(0xFFF2F2F2)
+        ? HuntColors.text
         : (status == 'rejected' ? HuntColors.danger : HuntColors.hider);
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.all(14),
       decoration: card(border: pending ? HuntColors.hider : null),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
             child: Text('${p['name']} · ${(p['plan'] ?? '').toString().toUpperCase()} ${p['period']}',
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+                style: TextStyle(fontWeight: FontWeight.w700)),
           ),
-          Text('₹${p['amount']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text('₹${p['amount']}', style: TextStyle(fontWeight: FontWeight.w800)),
         ]),
-        const SizedBox(height: 4),
-        Text('${p['email']}', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-        SelectableText('UTR: ${p['utr']}', style: const TextStyle(fontSize: 13)),
-        const SizedBox(height: 4),
+        SizedBox(height: 4),
+        Text('${p['email']}', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+        SelectableText('UTR: ${p['utr']}', style: TextStyle(fontSize: 13)),
+        SizedBox(height: 4),
         Text(status.toString().toUpperCase(),
             style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
         if (pending) ...[
-          const SizedBox(height: 10),
-          const Text('Check that this UTR and amount arrived in your UPI app before approving.',
+          SizedBox(height: 10),
+          Text('Check that this UTR and amount arrived in your UPI app before approving.',
               style: TextStyle(color: HuntColors.muted, fontSize: 12)),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Row(children: [
             Expanded(
               child: OutlinedButton(
                 onPressed: () => ref.update({'status': 'rejected', 'decidedMs': nowMs()}),
-                child: const Text('Reject'),
+                child: Text('Reject'),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Expanded(
               child: ElevatedButton(
                 onPressed: () async {
@@ -118,7 +118,7 @@ class _PaymentTile extends StatelessWidget {
                   await ref.update({'status': 'approved', 'decidedMs': nowMs()});
                   if (context.mounted) toast(context, 'Plan activated for ${p['name']}');
                 },
-                child: const Text('Approve'),
+                child: Text('Approve'),
               ),
             ),
           ]),
@@ -149,9 +149,9 @@ class _Users extends StatelessWidget {
       stream: FirebaseFirestore.instance.collection('users').limit(500).snapshots(),
       builder: (context, snap) {
         final docs = snap.data?.docs ?? [];
-        return ListView(padding: const EdgeInsets.all(16), children: [
-          Text('${docs.length} players', style: const TextStyle(color: HuntColors.muted)),
-          const SizedBox(height: 8),
+        return ListView(padding: EdgeInsets.all(16), children: [
+          Text('${docs.length} players', style: TextStyle(color: HuntColors.muted)),
+          SizedBox(height: 8),
           for (final d in docs)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -162,8 +162,8 @@ class _Users extends StatelessWidget {
                 PlanBadge(activePlan(d.data()).name),
               ]),
               subtitle: Text('${d.data()['games'] ?? 0} games · ${d.data()['catches'] ?? 0} catches',
-                  style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
-              trailing: const Icon(Icons.edit, size: 18),
+                  style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+              trailing: Icon(Icons.edit, size: 18),
               onTap: () => edit(context, d.id, d.data()),
             ),
         ]);
@@ -217,27 +217,27 @@ class _SettingsState extends State<_Settings> {
 
   @override
   Widget build(BuildContext context) {
-    if (!loaded) return const Center(child: CircularProgressIndicator());
+    if (!loaded) return Center(child: CircularProgressIndicator());
     Widget field(String k, String label, {bool number = false}) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: EdgeInsets.only(bottom: 12),
           child: TextField(
             controller: c[k],
             keyboardType: number ? TextInputType.number : TextInputType.text,
             decoration: InputDecoration(labelText: label),
           ),
         );
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Payments go straight to this UPI ID.',
+    return ListView(padding: EdgeInsets.all(16), children: [
+      Text('Payments go straight to this UPI ID.',
           style: TextStyle(color: HuntColors.muted)),
-      const SizedBox(height: 12),
+      SizedBox(height: 12),
       field('upiId', 'Your UPI ID (e.g. name@okaxis)'),
       field('upiName', 'Name shown in UPI apps'),
       field('supportPhone', 'WhatsApp support number (e.g. 9198xxxxxxxx)', number: true),
-      const SizedBox(height: 8),
-      const Text('Prices (₹)', style: TextStyle(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 12),
+      SizedBox(height: 8),
+      Text('Prices (₹)', style: TextStyle(fontWeight: FontWeight.w700)),
+      SizedBox(height: 12),
       field('pass', 'HUNT Pass (one season)', number: true),
-      ElevatedButton(onPressed: save, child: const Text('Save settings')),
+      ElevatedButton(onPressed: save, child: Text('Save settings')),
     ]);
   }
 }
@@ -277,7 +277,7 @@ class _GodMode extends StatelessWidget {
         final dx = ((u['hiderXp'] ?? 0) as num).toInt();
         final god = u['godMode'] == true;
         Widget btn(IconData ic, Color c, String t, String sub, VoidCallback onTap) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: EdgeInsets.only(bottom: 10),
               child: Material(
                 color: HuntColors.surface,
                 borderRadius: BorderRadius.circular(16),
@@ -285,7 +285,7 @@ class _GodMode extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   onTap: onTap,
                   child: Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: EdgeInsets.all(14),
                     decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16), border: Border.all(color: c.withOpacity(0.5))),
                     child: Row(children: [
@@ -295,11 +295,11 @@ class _GodMode extends StatelessWidget {
                         decoration: BoxDecoration(color: c.withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
                         child: Icon(ic, color: c),
                       ),
-                      const SizedBox(width: 14),
+                      SizedBox(width: 14),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
-                          Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                          Text(t, style: TextStyle(fontWeight: FontWeight.w800)),
+                          Text(sub, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                         ]),
                       ),
                     ]),
@@ -307,48 +307,48 @@ class _GodMode extends StatelessWidget {
                 ),
               ),
             );
-        return ListView(padding: const EdgeInsets.all(16), children: [
+        return ListView(padding: EdgeInsets.all(16), children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(colors: [Color(0xFF1A0A0E), Color(0xFF4A0A14)]),
-              border: Border.all(color: const Color(0xFFF2F2F2)),
+              gradient: LinearGradient(colors: [Color(0xFF1A0A0E), Color(0xFF4A0A14)]),
+              border: Border.all(color: HuntColors.text),
             ),
             child: Row(children: [
-              const Icon(Icons.bolt, color: Color(0xFFF2F2F2), size: 34),
-              const SizedBox(width: 12),
+              Icon(Icons.bolt, color: HuntColors.text, size: 34),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(me ? 'GOD MODE' : '${u['name'] ?? 'Player'}'.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 18)),
+                  Text(me ? 'GOD MODE' : '${u['name'] ?? 'Player'}'.toUpperCase(), style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 18)),
                   Text('Hunter Lv ${levelForXp(hx)} · Hider Lv ${levelForXp(dx)} · ${planLabel(activePlan(u))}',
-                      style: const TextStyle(color: Color(0xFFD8DCE6), fontSize: 12)),
+                      style: TextStyle(color: Color(0xFFD8DCE6), fontSize: 12)),
                 ]),
               ),
             ]),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           btn(Icons.workspace_premium, HuntColors.gold, me ? 'Give me the Pass forever' : 'Give Pass forever', 'All premium features, never expires',
               () async {
             await grantPlan(id, 'vip', 36500);
             if (context.mounted) toast(context, me ? 'You have the Pass forever' : '${u['name']} has the Pass forever');
           }),
-          btn(Icons.gps_fixed, const Color(0xFFF2F2F2), me ? 'Set my Hunter level' : 'Set Hunter level', 'Jump to any level 1 - 100',
+          btn(Icons.gps_fixed, HuntColors.text, me ? 'Set my Hunter level' : 'Set Hunter level', 'Jump to any level 1 - 100',
               () => setLevel(context, 'hunterXp', 'Hunter')),
-          btn(Icons.visibility_off, const Color(0xFFF2F2F2), me ? 'Set my Hider level' : 'Set Hider level', 'Jump to any level 1 - 100',
+          btn(Icons.visibility_off, HuntColors.text, me ? 'Set my Hider level' : 'Set Hider level', 'Jump to any level 1 - 100',
               () => setLevel(context, 'hiderXp', 'Hider')),
-          btn(Icons.military_tech, const Color(0xFFF2F2F2), 'Unlock all badges', 'Every badge on your profile', () async {
+          btn(Icons.military_tech, HuntColors.text, 'Unlock all badges', 'Every badge on your profile', () async {
             final ids = badges.map((b) => b.id).toList();
             await userRef(id).set({'forceBadges': ids, 'seenBadges': ids}, SetOptions(merge: true));
             if (context.mounted) toast(context, 'All ${ids.length} badges unlocked');
           }),
-          btn(Icons.sports_esports, const Color(0xFFF2F2F2), 'Set games played', 'Change your stats',
+          btn(Icons.sports_esports, HuntColors.text, 'Set games played', 'Change your stats',
               () => setNum(context, 'games', 'Games played')),
-          btn(Icons.track_changes, const Color(0xFFF2F2F2), 'Set catches', 'Change your stats',
+          btn(Icons.track_changes, HuntColors.text, 'Set catches', 'Change your stats',
               () => setNum(context, 'catches', 'Catches')),
-          btn(Icons.shield, const Color(0xFFF2F2F2), 'Set escapes', 'Change your stats',
+          btn(Icons.shield, HuntColors.text, 'Set escapes', 'Change your stats',
               () => setNum(context, 'survived', 'Escapes')),
-          btn(Icons.local_fire_department, const Color(0xFFF2F2F2), 'Set daily streak', 'Change your streak',
+          btn(Icons.local_fire_department, HuntColors.text, 'Set daily streak', 'Change your streak',
               () => setNum(context, 'streak', 'Streak')),
           btn(Icons.lock_reset, HuntColors.muted, 'Reset badges', 'Back to only the badges really earned', () async {
             await userRef(id).set({'forceBadges': []}, SetOptions(merge: true));
@@ -359,14 +359,14 @@ class _GodMode extends StatelessWidget {
             if (context.mounted) toast(context, 'Plan removed');
           }),
           if (me) ...[
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Container(
-            padding: const EdgeInsets.all(14),
-            decoration: card(border: god ? const Color(0xFFF2F2F2) : null),
+            padding: EdgeInsets.all(14),
+            decoration: card(border: god ? HuntColors.text : null),
             child: Row(children: [
-              const Icon(Icons.all_inclusive, color: Color(0xFFF2F2F2)),
-              const SizedBox(width: 12),
-              const Expanded(
+              Icon(Icons.all_inclusive, color: HuntColors.text),
+              SizedBox(width: 12),
+              Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Unlimited power-ups in games', style: TextStyle(fontWeight: FontWeight.w800)),
                   Text('99 Radar / Ghost / Decoy / Freeze from your next game',
@@ -375,7 +375,7 @@ class _GodMode extends StatelessWidget {
               ),
               Switch(
                 value: god,
-                activeColor: const Color(0xFFF2F2F2),
+                activeColor: HuntColors.text,
                 onChanged: (v) => userRef(id).set({'godMode': v}, SetOptions(merge: true)),
               ),
             ]),

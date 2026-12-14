@@ -116,7 +116,7 @@ class _GameScreenState extends State<GameScreen> {
         openEmotes();
       }
     }, onError: (_) {});
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) => onTick());
+    _tick = Timer.periodic(Duration(seconds: 1), (_) => onTick());
   }
 
   void onPlayers() {
@@ -179,11 +179,11 @@ class _GameScreenState extends State<GameScreen> {
       backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Send an emote', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const Text('Tip: shake your phone to open this', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
-            const SizedBox(height: 12),
+            Text('Send an emote', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text('Tip: shake your phone to open this', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+            SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final e in freeEmotes)
                 ActionChip(label: Text(e), onPressed: () => Navigator.pop(ctx, e)),
@@ -303,7 +303,7 @@ class _GameScreenState extends State<GameScreen> {
         if (dd < 50) {
           lastDanger = t;
           HapticFeedback.heavyImpact();
-          Future.delayed(const Duration(milliseconds: 300), HapticFeedback.heavyImpact);
+          Future.delayed(Duration(milliseconds: 300), HapticFeedback.heavyImpact);
           Notify.show('Danger', 'A hunter is within 50 m');
           if (mounted) {
             showFx(context, 'DANGER',
@@ -360,7 +360,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     final g = game, m = me;
     if (g == null || m == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final Widget view = g.modeId == 'imposter'
         ? ImposterView(game: g, players: players, me: m, onExit: exitGame)
@@ -381,7 +381,7 @@ class _GameScreenState extends State<GameScreen> {
                 child: TweenAnimationBuilder<double>(
                   key: ValueKey(cdLeft ~/ 1000),
                   tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 600),
+                  duration: Duration(milliseconds: 600),
                   curve: Curves.elasticOut,
                   builder: (_, v, __) => Transform.scale(
                     scale: 0.4 + 0.6 * v,
@@ -390,8 +390,8 @@ class _GameScreenState extends State<GameScreen> {
                           fontSize: cdLeft > 1000 ? 160 : 90,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 4,
-                          color: m.isHunter ? const Color(0xFFF2F2F2) : const Color(0xFFF2F2F2),
-                          shadows: const [Shadow(color: Colors.white38, blurRadius: 30)],
+                          color: m.isHunter ? HuntColors.text : HuntColors.text,
+                          shadows: [Shadow(color: Colors.white38, blurRadius: 30)],
                         )),
                   ),
                 ),
@@ -407,24 +407,24 @@ class _GameScreenState extends State<GameScreen> {
               tooltip: 'Safety / SOS',
               backgroundColor: HuntColors.danger,
               onPressed: () => openSafetySheet(context, g, m),
-              child: const Text('SOS',
+              child: Text('SOS',
                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             FloatingActionButton.small(
               heroTag: 'chat',
               tooltip: 'Team chat',
               backgroundColor: HuntColors.surface,
               onPressed: () => openTeamChat(context, widget.code, m),
-              child: const Icon(Icons.forum_outlined, color: HuntColors.text),
+              child: Icon(Icons.forum_outlined, color: HuntColors.text),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             FloatingActionButton.small(
               heroTag: 'emote',
               tooltip: 'Emotes',
               backgroundColor: HuntColors.surface,
               onPressed: openEmotes,
-              child: const Icon(Icons.emoji_emotions_outlined, color: HuntColors.text),
+              child: Icon(Icons.emoji_emotions_outlined, color: HuntColors.text),
             ),
           ]),
         ),
@@ -434,11 +434,11 @@ class _GameScreenState extends State<GameScreen> {
             right: 76,
             top: MediaQuery.of(context).padding.top + 124,
             child: Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(12),
               decoration: card(color: HuntColors.danger.withOpacity(0.15), border: HuntColors.danger),
               child: Text(
                   m.exposed ? 'Out of zone: hunters can see you LIVE. Go back!' : 'Out of zone! Go back before hunters see you',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
       ]),
@@ -470,14 +470,14 @@ class _TopBar extends StatelessWidget {
         child: IconButton(
           tooltip: 'Exit / SOS',
           onPressed: onExit,
-          icon: const Icon(Icons.logout, color: HuntColors.danger),
+          icon: Icon(Icons.logout, color: HuntColors.danger),
         ),
       ),
-      const SizedBox(width: 10),
+      SizedBox(width: 10),
       Expanded(
         child: Container(
           height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: HuntColors.bg.withOpacity(0.92),
             borderRadius: BorderRadius.circular(14),
@@ -490,7 +490,7 @@ class _TopBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(headStart ? 'Head start ends in' : (game.pingsOff ? 'Location pings' : 'Next location ping'),
-                      style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
+                      style: TextStyle(fontSize: 11, color: HuntColors.muted)),
                   Text(!headStart && game.pingsOff ? 'OFF' : mmss(game.nextPingAt(t) - t),
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
                 ],
@@ -500,9 +500,9 @@ class _TopBar extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text('Game ends in', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
+                Text('Game ends in', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
                 Text(mmss(game.endsAt - t),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               ],
             ),
           ]),
@@ -551,7 +551,7 @@ class _HunterViewState extends State<HunterView> {
       map.move(pts.first, 16);
       return;
     }
-    map.fitCamera(CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.fromLTRB(60, 160, 60, 340)));
+    map.fitCamera(CameraFit.coordinates(coordinates: pts, padding: EdgeInsets.fromLTRB(60, 160, 60, 340)));
   }
 
   @override
@@ -576,7 +576,7 @@ class _HunterViewState extends State<HunterView> {
     if (g.centerLat != null) return LatLng(g.centerLat!, g.centerLng!);
     final p = LocationService.instance.last;
     if (p != null) return LatLng(p.latitude, p.longitude);
-    return const LatLng(28.6139, 77.2090);
+    return LatLng(28.6139, 77.2090);
   }
 
   Future<void> catchFlow(List<Player> hiders) async {
@@ -585,16 +585,16 @@ class _HunterViewState extends State<HunterView> {
       context: context,
       backgroundColor: HuntColors.bg,
       builder: (ctx) => SafeArea(
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-          const Text('Who did you catch?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
+        child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [
+          Text('Who did you catch?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          SizedBox(height: 8),
           ListTile(
-            leading: const Icon(Icons.qr_code_scanner),
-            title: const Text('Scan their QR'),
-            subtitle: const Text('Fastest way'),
+            leading: Icon(Icons.qr_code_scanner),
+            title: Text('Scan their QR'),
+            subtitle: Text('Fastest way'),
             onTap: () => Navigator.pop(ctx, Player({'uid': '__scan__'})),
           ),
-          const Divider(),
+          Divider(),
           for (final p in hiders)
             ListTile(
               leading: Avatar(p.initials, color: HuntColors.hider, bg: HuntColors.hiderSoft, photo: p.photo),
@@ -606,7 +606,7 @@ class _HunterViewState extends State<HunterView> {
     );
     if (h == null || !mounted) return;
     if (h.uid == '__scan__') {
-      final raw = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const QrScanScreen()));
+      final raw = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => QrScanScreen()));
       if (raw == null || !mounted) return;
       final parts = raw.split('|');
       final target = parts.length == 4 && parts[1] == widget.game.code
@@ -666,8 +666,8 @@ class _HunterViewState extends State<HunterView> {
                   point: LatLng(g.centerLat!, g.centerLng!),
                   radius: g.zoneRadiusM(t),
                   useRadiusInMeter: true,
-                  color: const Color(0xFFF2F2F2).withOpacity(0.06),
-                  borderColor: const Color(0xFFF2F2F2).withOpacity(0.8),
+                  color: HuntColors.text.withOpacity(0.06),
+                  borderColor: HuntColors.text.withOpacity(0.8),
                   borderStrokeWidth: 2,
                 ),
               if (!frozen)
@@ -677,8 +677,8 @@ class _HunterViewState extends State<HunterView> {
                       point: LatLng(h.lat!, h.lng!),
                       radius: 60,
                       useRadiusInMeter: true,
-                      color: const Color(0xFFF2F2F2).withOpacity(0.18),
-                      borderColor: const Color(0xFFF2F2F2).withOpacity(0.8),
+                      color: HuntColors.text.withOpacity(0.18),
+                      borderColor: HuntColors.text.withOpacity(0.8),
                       borderStrokeWidth: 1,
                     ),
             ]),
@@ -696,7 +696,7 @@ class _HunterViewState extends State<HunterView> {
                         photo: h.photo,
                         sub: agoText(h.pingAt),
                         faded: nowMs() - h.pingAt > 90000,
-                        ring: h.color != 0 ? Color(h.color) : const Color(0xFFF2F2F2),
+                        ring: h.color != 0 ? Color(h.color) : HuntColors.text,
                       ),
                     ),
               for (final h in hiders)
@@ -742,18 +742,18 @@ class _HunterViewState extends State<HunterView> {
               alignment: Alignment.center,
               child: Text('Map FROZEN!\nA hider used Freeze · ${mmss(g.freezeUntil - t)}',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 20, fontWeight: FontWeight.w800, color: HuntColors.hider)),
             ),
           ),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _TopBar(game: g, color: HuntColors.hider, onExit: widget.onExit),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: widget.spectator ? HuntColors.raised : HuntColors.hunter,
                   borderRadius: BorderRadius.circular(8),
@@ -762,7 +762,7 @@ class _HunterViewState extends State<HunterView> {
                     style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
-                        color: widget.spectator ? HuntColors.text : const Color(0xFF0E0E10))),
+                        color: widget.spectator ? HuntColors.text : HuntColors.bg)),
               ),
             ]),
           ),
@@ -775,7 +775,7 @@ class _HunterViewState extends State<HunterView> {
             tooltip: 'Show everyone',
             backgroundColor: HuntColors.surface,
             onPressed: () => fitAll(hiders),
-            child: const Icon(Icons.zoom_out_map, color: HuntColors.text),
+            child: Icon(Icons.zoom_out_map, color: HuntColors.text),
           ),
         ),
         Positioned(
@@ -788,14 +788,14 @@ class _HunterViewState extends State<HunterView> {
               final p = LocationService.instance.last;
               if (p != null) map.move(LatLng(p.latitude, p.longitude), 16);
             },
-            child: const Icon(Icons.my_location, color: HuntColors.text),
+            child: Icon(Icons.my_location, color: HuntColors.text),
           ),
         ),
         Align(
           alignment: Alignment.bottomCenter,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            decoration: const BoxDecoration(
+            padding: EdgeInsets.fromLTRB(16, 14, 16, 24),
+            decoration: BoxDecoration(
               color: HuntColors.bg,
               borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
               border: Border(top: BorderSide(color: HuntColors.line)),
@@ -806,13 +806,13 @@ class _HunterViewState extends State<HunterView> {
                 Row(children: [
                   Expanded(
                     child: Text('Hiders left: ${hiders.length}',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   ),
                   Text('$caughtCount caught',
-                      style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+                      style: TextStyle(color: HuntColors.muted, fontSize: 13)),
                 ]),
                 Builder(builder: (_) {
-                  if (myPos == null) return const SizedBox.shrink();
+                  if (myPos == null) return SizedBox.shrink();
                   Player? best;
                   double bestD = double.infinity;
                   for (final h in hiders) {
@@ -825,22 +825,22 @@ class _HunterViewState extends State<HunterView> {
                       best = h;
                     }
                   }
-                  if (best == null) return const SizedBox.shrink();
+                  if (best == null) return SizedBox.shrink();
                   final dist = distText(bestD);
                   return Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: EdgeInsets.only(top: 6),
                     child: Row(children: [
-                      const Icon(Icons.near_me_outlined, size: 16, color: HuntColors.hunter),
-                      const SizedBox(width: 6),
+                      Icon(Icons.near_me_outlined, size: 16, color: HuntColors.hunter),
+                      SizedBox(width: 6),
                       Expanded(
                         child: Text(
                             'Nearest: ${best.name} · $dist ${best.exposed ? '(live)' : '(${agoText(best.pingAt)})'}',
-                            style: const TextStyle(fontSize: 13)),
+                            style: TextStyle(fontSize: 13)),
                       ),
                     ]),
                   );
                 }),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 SizedBox(
                   height: 34,
                   child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -848,22 +848,22 @@ class _HunterViewState extends State<HunterView> {
                       GestureDetector(
                         onTap: h.lat == null ? null : () => map.move(LatLng(h.lat!, h.lng!), 17),
                         child: Container(
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          margin: EdgeInsets.only(right: 8),
+                          padding: EdgeInsets.symmetric(horizontal: 12),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF2F2F2).withOpacity(h.lat == null ? 0.06 : 0.16),
+                            color: HuntColors.text.withOpacity(h.lat == null ? 0.06 : 0.16),
                             borderRadius: BorderRadius.circular(17),
-                            border: Border.all(color: const Color(0xFFF2F2F2).withOpacity(h.lat == null ? 0.3 : 0.8)),
+                            border: Border.all(color: HuntColors.text.withOpacity(h.lat == null ? 0.3 : 0.8)),
                           ),
                           child: Text(h.lat == null ? '${h.name} · waiting for GPS' : '${h.name} · ${agoText(h.pingAt)}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       ),
                   ]),
                 ),
                 if (!widget.spectator) ...[
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   Row(children: [
                     Expanded(
                       child: PowerButton(
@@ -886,10 +886,10 @@ class _HunterViewState extends State<HunterView> {
                       ),
                     ),
                   ]),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: hiders.isEmpty ? null : () => catchFlow(hiders),
-                    child: const Text('I caught someone!'),
+                    child: Text('I caught someone!'),
                   ),
                 ],
               ]),
@@ -918,14 +918,14 @@ class _Pin extends StatelessWidget {
           border: Border.all(color: HuntColors.bg, width: 3),
         ),
       ),
-      const SizedBox(height: 3),
+      SizedBox(height: 3),
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(color: HuntColors.bg, borderRadius: BorderRadius.circular(6)),
         child: Text(label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
       ),
     ]);
   }
@@ -982,21 +982,21 @@ class HiderView extends StatelessWidget {
     return Scaffold(
       backgroundColor: HuntColors.bg,
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: EdgeInsets.all(16), children: [
           _TopBar(game: game, color: HuntColors.hider, onExit: onExit),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                   color: HuntColors.hider, borderRadius: BorderRadius.circular(8)),
-              child: const Text('YOU ARE A HIDER',
+              child: Text('YOU ARE A HIDER',
                   style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF0E0E10))),
+                      fontWeight: FontWeight.w800, fontSize: 12, color: HuntColors.bg)),
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
           Center(
             child: SizedBox(
               width: 200,
@@ -1009,69 +1009,69 @@ class HiderView extends StatelessWidget {
                     value: progress,
                     strokeWidth: 10,
                     color: HuntColors.hider,
-                    backgroundColor: const Color(0xFF222226),
+                    backgroundColor: HuntColors.raised,
                   ),
                 ),
                 Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(mmss(left),
-                      style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
+                      style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
                   Text(headStart ? 'head start left' : 'until hunters see you',
-                      style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+                      style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                 ]),
               ]),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Center(
             child: Text(
               me.ghostNext
                   ? 'Ghost ON: next ping will be skipped'
                   : (me.decoyNext ? 'Decoy ON: next ping goes to a fake spot' : 'Keep moving, stay hidden'),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Builder(builder: (_) {
             final gps = LocationService.instance.last;
             final ok = gps != null;
-            final c = ok ? const Color(0xFFF2F2F2) : HuntColors.danger;
+            final c = ok ? HuntColors.text : HuntColors.danger;
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: card(color: c.withOpacity(0.08), border: c.withOpacity(0.6)),
               child: Row(children: [
                 Icon(ok ? Icons.gps_fixed : Icons.gps_off, color: c, size: 20),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Text(
                       ok
                           ? 'GPS OK · your last ping: ${agoText(me.pingAt)}'
                           : 'Waiting for GPS... keep Location ON and HUNT open',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 ),
               ]),
             );
           }),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           _HiderMap(game: game, players: players, me: me),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           if (near != null && near < alertM)
             Container(
-              padding: const EdgeInsets.all(14),
-              decoration: card(color: const Color(0xFF1A1E2A), border: const Color(0xFF4A2A30)),
+              padding: EdgeInsets.all(14),
+              decoration: card(color: Color(0xFF1A1E2A), border: Color(0xFF4A2A30)),
               child: Row(children: [
-                const Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
-                const SizedBox(width: 12),
+                Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
+                SizedBox(width: 12),
                 Expanded(
                   child: Text('A hunter is within ${distText(near)}. Move now!',
-                      style: const TextStyle(fontSize: 14)),
+                      style: TextStyle(fontSize: 14)),
                 ),
               ]),
             ),
-          const SizedBox(height: 16),
-          const Text('POWER-UPS',
+          SizedBox(height: 16),
+          Text('POWER-UPS',
               style: TextStyle(
                   color: HuntColors.muted, fontWeight: FontWeight.w700, letterSpacing: 1)),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Row(children: [
             Expanded(
               child: PowerButton(
@@ -1083,7 +1083,7 @@ class HiderView extends StatelessWidget {
                 onTap: me.ghostNext ? null : () => use('ghost', 'Ghost ON — your next ping won\'t be sent'),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Expanded(
               child: PowerButton(
                 icon: Icons.scatter_plot,
@@ -1094,7 +1094,7 @@ class HiderView extends StatelessWidget {
                 onTap: me.decoyNext ? null : () => use('decoy', 'Decoy ON — hunters will go the wrong way'),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Expanded(
               child: PowerButton(
                 icon: Icons.ac_unit,
@@ -1106,18 +1106,18 @@ class HiderView extends StatelessWidget {
               ),
             ),
           ]),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
             onPressed: () async {
               final hunters = players.where((p) => p.isHunter).toList();
               final h = await showModalBottomSheet<Player>(
                 context: context,
                 backgroundColor: HuntColors.bg,
                 builder: (ctx) => SafeArea(
-                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-                    const Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
+                  child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [
+                    Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    SizedBox(height: 8),
                     for (final p in hunters)
                       ListTile(
                         leading: Avatar(p.initials, photo: p.photo, color: HuntColors.hunter, bg: HuntColors.hunterSoft),
@@ -1131,16 +1131,16 @@ class HiderView extends StatelessWidget {
               if (!await confirm(context, 'Tagged by ${h.name}?', 'You will be out of this round.')) return;
               await GameService.selfTag(game.code, game, h.uid);
             },
-            icon: const Icon(Icons.back_hand_outlined),
-            label: const Text('I got tagged'),
+            icon: Icon(Icons.back_hand_outlined),
+            label: Text('I got tagged'),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             decoration: card(),
             child: Row(children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: EdgeInsets.all(6),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
                 child: QrImageView(
                   data: 'HUNT|${game.code}|${me.uid}|${me.catchCode}',
@@ -1148,24 +1148,24 @@ class HiderView extends StatelessWidget {
                   padding: EdgeInsets.zero,
                 ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Caught? Show this QR to the hunter, or tell them the code:',
+                  Text('Caught? Show this QR to the hunter, or tell them the code:',
                       style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(me.catchCode,
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 4)),
+                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 4)),
                 ]),
               ),
             ]),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
             team.isEmpty
                 ? 'No one else on your team'
                 : 'Team: ${team.map((p) => p.caught ? '${p.name} (caught)' : p.name).join(', ')}',
-            style: const TextStyle(color: HuntColors.muted, fontSize: 13),
+            style: TextStyle(color: HuntColors.muted, fontSize: 13),
           ),
         ]),
       ),
@@ -1187,7 +1187,7 @@ class _HiderMap extends StatelessWidget {
     final myPos = LocationService.instance.last;
     final center = myPos != null
         ? LatLng(myPos.latitude, myPos.longitude)
-        : (game.centerLat != null ? LatLng(game.centerLat!, game.centerLng!) : const LatLng(28.6139, 77.2090));
+        : (game.centerLat != null ? LatLng(game.centerLat!, game.centerLng!) : LatLng(28.6139, 77.2090));
     final mates = players
         .where((p) => p.uid != myUid && !p.isHunter && !p.caught && p.team == me.team && p.liveLat != null)
         .toList();
@@ -1209,8 +1209,8 @@ class _HiderMap extends StatelessWidget {
                   point: LatLng(game.centerLat!, game.centerLng!),
                   radius: game.zoneRadiusM(t),
                   useRadiusInMeter: true,
-                  color: const Color(0xFFF2F2F2).withOpacity(0.05),
-                  borderColor: const Color(0xFFF2F2F2).withOpacity(0.7),
+                  color: HuntColors.text.withOpacity(0.05),
+                  borderColor: HuntColors.text.withOpacity(0.7),
                   borderStrokeWidth: 2,
                 ),
               ]),
@@ -1271,7 +1271,7 @@ class _ImposterViewState extends State<ImposterView> {
     final myPos = LocationService.instance.last;
     final centre = myPos != null
         ? LatLng(myPos.latitude, myPos.longitude)
-        : (g.centerLat != null ? LatLng(g.centerLat!, g.centerLng!) : const LatLng(30.9010, 75.8573));
+        : (g.centerLat != null ? LatLng(g.centerLat!, g.centerLng!) : LatLng(30.9010, 75.8573));
     final last = g.d['lastMeeting'] as Map?;
     return Stack(children: [
       FlutterMap(
@@ -1317,16 +1317,16 @@ class _ImposterViewState extends State<ImposterView> {
       ),
       SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(12),
           child: Column(children: [
             _TopBar(game: g, color: iAmImp ? HuntColors.danger : HuntColors.hunter, onExit: widget.onExit),
             if (last != null && last['out'] != null) ...[
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(10),
+                padding: EdgeInsets.all(10),
                 decoration: card(),
-                child: Text('${last['outName']} was voted out.', style: const TextStyle(fontWeight: FontWeight.w700)),
+                child: Text('${last['outName']} was voted out.', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ],
           ]),
@@ -1336,8 +1336,8 @@ class _ImposterViewState extends State<ImposterView> {
         alignment: Alignment.bottomCenter,
         child: SafeArea(
           child: Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(16),
+            margin: EdgeInsets.all(12),
+            padding: EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: HuntColors.surface,
               borderRadius: BorderRadius.circular(22),
@@ -1350,19 +1350,19 @@ class _ImposterViewState extends State<ImposterView> {
                       letterSpacing: 2,
                       fontSize: 12,
                       fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(
                   me.caught
                       ? 'Watch the rest play out.'
                       : (iAmImp
                           ? 'Tag the crew in person. Don\'t get voted out.'
                           : 'Someone here is tagging people. Find them.'),
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              SizedBox(height: 4),
               Text('${alive.length} still in · ${out.length} out',
-                  style: const TextStyle(color: HuntColors.muted)),
+                  style: TextStyle(color: HuntColors.muted)),
               if (!me.caught) ...[
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Row(children: [
                   Expanded(
                     child: ElevatedButton.icon(
@@ -1371,20 +1371,20 @@ class _ImposterViewState extends State<ImposterView> {
                         HapticFeedback.heavyImpact();
                         await GameService.callMeeting(g.code, g, me.name);
                       },
-                      icon: const Icon(Icons.campaign_outlined),
-                      label: const Text('Meeting'),
+                      icon: Icon(Icons.campaign_outlined),
+                      label: Text('Meeting'),
                     ),
                   ),
                   if (!iAmImp) ...[
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           if (!await confirm(context, 'You got tagged?', 'You will be out. Your crew will know.')) return;
                           await GameService.selfTag(g.code, g, (g.d['imposterUid'] ?? '') as String);
                         },
-                        icon: const Icon(Icons.back_hand_outlined),
-                        label: const Text('I got tagged'),
+                        icon: Icon(Icons.back_hand_outlined),
+                        label: Text('I got tagged'),
                       ),
                     ),
                   ],
@@ -1415,7 +1415,7 @@ class _ImposterViewState extends State<ImposterView> {
 
     Widget choice(String id, String label) {
       final mine = myVote == id;
-      final who = votes[id] ?? const [];
+      final who = votes[id] ?? [];
       return GestureDetector(
         onTap: widget.me.caught
             ? null
@@ -1424,7 +1424,7 @@ class _ImposterViewState extends State<ImposterView> {
                 GameService.vote(g.code, n, id);
               },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: mine ? HuntColors.text : HuntColors.surface,
             borderRadius: BorderRadius.circular(14),
@@ -1451,42 +1451,42 @@ class _ImposterViewState extends State<ImposterView> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: HuntColors.text, borderRadius: BorderRadius.circular(20)),
-              child: const Text('MEETING', style: TextStyle(color: Color(0xFF0E0E10), fontWeight: FontWeight.w800, fontSize: 12)),
+              child: Text('MEETING', style: TextStyle(color: HuntColors.bg, fontWeight: FontWeight.w800, fontSize: 12)),
             ),
-            const Spacer(),
+            Spacer(),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(color: HuntColors.danger, borderRadius: BorderRadius.circular(20)),
               child: Text('0:${left.toString().padLeft(2, '0')}',
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
             ),
           ]),
-          const SizedBox(height: 10),
-          Text('${m['byName']} called a meeting', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-          const Text('Stay where you are. Talk it out, then vote.', style: TextStyle(color: HuntColors.muted)),
+          SizedBox(height: 10),
+          Text('${m['byName']} called a meeting', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          Text('Stay where you are. Talk it out, then vote.', style: TextStyle(color: HuntColors.muted)),
           if (outNow.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(10),
               decoration: card(color: HuntColors.danger.withOpacity(0.1), border: HuntColors.danger.withOpacity(0.5)),
               child: Text('Tagged so far: ${outNow.map((p) => p.name).join(', ')}',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Expanded(
             child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: chatRef(g.code).orderBy('ms', descending: true).limit(60).snapshots(),
               builder: (context, snap) {
                 final msgs = (snap.data?.docs ?? []).map((d) => d.data()).where((x) => x['meeting'] == n).toList();
                 if (msgs.isEmpty) {
-                  return const Center(child: Text('Say where you were.', style: TextStyle(color: HuntColors.muted)));
+                  return Center(child: Text('Say where you were.', style: TextStyle(color: HuntColors.muted)));
                 }
                 return ListView.builder(
                   reverse: true,
@@ -1497,15 +1497,15 @@ class _ImposterViewState extends State<ImposterView> {
                     return Align(
                       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 3),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        constraints: const BoxConstraints(maxWidth: 270),
+                        margin: EdgeInsets.symmetric(vertical: 3),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        constraints: BoxConstraints(maxWidth: 270),
                         decoration: BoxDecoration(
                           color: mine ? HuntColors.text : HuntColors.surface,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          if (!mine) Text('${x['name']}', style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
+                          if (!mine) Text('${x['name']}', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
                           Text('${x['text']}', style: TextStyle(color: mine ? HuntColors.bg : HuntColors.text)),
                         ]),
                       ),
@@ -1521,23 +1521,23 @@ class _ImposterViewState extends State<ImposterView> {
                 child: TextField(
                   controller: chat,
                   textInputAction: TextInputAction.send,
-                  decoration: const InputDecoration(hintText: 'Message everyone', isDense: true),
+                  decoration: InputDecoration(hintText: 'Message everyone', isDense: true),
                   onSubmitted: (v) => _send(v, n),
                 ),
               ),
-              IconButton(onPressed: () => _send(chat.text, n), icon: const Icon(Icons.send)),
+              IconButton(onPressed: () => _send(chat.text, n), icon: Icon(Icons.send)),
             ]),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Row(children: [
-            const Text('Who is the imposter?', style: TextStyle(fontWeight: FontWeight.w700)),
-            const Spacer(),
-            Text('$voted of ${alive.length} voted', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+            Text('Who is the imposter?', style: TextStyle(fontWeight: FontWeight.w700)),
+            Spacer(),
+            Text('$voted of ${alive.length} voted', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
           ]),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+            physics: NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
             childAspectRatio: 3.2,
@@ -1546,8 +1546,8 @@ class _ImposterViewState extends State<ImposterView> {
               choice('skip', 'Skip vote'),
             ],
           ),
-          const SizedBox(height: 6),
-          const Text('Most votes is out. A tie puts nobody out.',
+          SizedBox(height: 6),
+          Text('Most votes is out. A tie puts nobody out.',
               textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 11)),
         ]),
       ),

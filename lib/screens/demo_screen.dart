@@ -66,12 +66,12 @@ class _DemoScreenState extends State<DemoScreen> {
   String myPhoto = 'asset:fox';
 
   late final List<_Bot> bots = [
-    _Bot('You', myPhoto, false, const Offset(6, 8)),
-    _Bot('Riya', 'asset:cat', false, const Offset(-8, 4)),
-    _Bot('Kabir', 'asset:owl', false, const Offset(10, -4)),
-    _Bot('Meher', 'asset:eagle', false, const Offset(-4, -9)),
-    _Bot('Arjun', 'asset:bear', true, const Offset(2, 0)),
-    _Bot('Zoya', 'asset:ninja', true, const Offset(-3, 2)),
+    _Bot('You', myPhoto, false, Offset(6, 8)),
+    _Bot('Riya', 'asset:cat', false, Offset(-8, 4)),
+    _Bot('Kabir', 'asset:owl', false, Offset(10, -4)),
+    _Bot('Meher', 'asset:eagle', false, Offset(-4, -9)),
+    _Bot('Arjun', 'asset:bear', true, Offset(2, 0)),
+    _Bot('Zoya', 'asset:ninja', true, Offset(-3, 2)),
   ];
 
   _Bot get me => bots[0];
@@ -89,7 +89,7 @@ class _DemoScreenState extends State<DemoScreen> {
   void initState() {
     super.initState();
     final p = LocationService.instance.last;
-    centre = p != null ? LatLng(p.latitude, p.longitude) : const LatLng(30.9010, 75.8573);
+    centre = p != null ? LatLng(p.latitude, p.longitude) : LatLng(30.9010, 75.8573);
     if (FirebaseAuth.instance.currentUser != null) {
       userRef().get().then((d) {
         final ph = d.data()?['photo'] as String?;
@@ -98,7 +98,7 @@ class _DemoScreenState extends State<DemoScreen> {
     }
     apply();
     var frame = 0;
-    tick = Timer.periodic(const Duration(milliseconds: 40), (_) {
+    tick = Timer.periodic(Duration(milliseconds: 40), (_) {
       frame++;
       final t = nowMs;
       for (final b in bots) {
@@ -140,17 +140,17 @@ class _DemoScreenState extends State<DemoScreen> {
 
   void apply() {
     stepAt = nowMs;
-    zoom = const [15.7, 15.8, 15.6, 15.6, 15.6, 15.5, 16.0, 15.6][min(step, 7)];
+    zoom = [15.7, 15.8, 15.6, 15.6, 15.6, 15.5, 16.0, 15.6][min(step, 7)];
     switch (step) {
       case 0:
         radius = 260;
         HapticFeedback.lightImpact();
       case 1:
         headClock = 180;
-        riya.target = const Offset(-150, 110);
-        kabir.target = const Offset(170, 70);
-        meher.target = const Offset(-50, -170);
-        me.target = const Offset(130, -120);
+        riya.target = Offset(-150, 110);
+        kabir.target = Offset(170, 70);
+        meher.target = Offset(-50, -170);
+        me.target = Offset(130, -120);
       case 2:
         pingClock = 10;
       case 3:
@@ -162,26 +162,26 @@ class _DemoScreenState extends State<DemoScreen> {
           h.ghost = h.pos;
         }
       case 4:
-        riya.target = const Offset(-190, -30);
-        kabir.target = const Offset(90, 190);
-        meher.target = const Offset(70, -190);
-        me.target = const Offset(200, -40);
+        riya.target = Offset(-190, -30);
+        kabir.target = Offset(90, 190);
+        meher.target = Offset(70, -190);
+        me.target = Offset(200, -40);
         arjun.target = kabir.ghost ?? Offset.zero;
         zoya.target = (riya.ghost ?? Offset.zero) * 0.9;
       case 5:
         radius = 175;
-        riya.target = const Offset(-215, -40);
-        Future.delayed(const Duration(milliseconds: 2600), () {
+        riya.target = Offset(-215, -40);
+        Future.delayed(Duration(milliseconds: 2600), () {
           if (mounted && step == 5) {
             HapticFeedback.heavyImpact();
             pop('OUT OF ZONE');
           }
         });
       case 6:
-        arjun.target = riya.pos + const Offset(12, 0);
-        zoya.target = riya.pos + const Offset(-6, 10);
-        riya.target = riya.pos + const Offset(10, 25);
-        Future.delayed(const Duration(milliseconds: 3200), () {
+        arjun.target = riya.pos + Offset(12, 0);
+        zoya.target = riya.pos + Offset(-6, 10);
+        riya.target = riya.pos + Offset(10, 25);
+        Future.delayed(Duration(milliseconds: 3200), () {
           if (!mounted || step != 6) return;
           HapticFeedback.heavyImpact();
           pop('CAUGHT!');
@@ -281,7 +281,7 @@ class _DemoScreenState extends State<DemoScreen> {
                 userAgentPackageName: 'com.learnandearn.hunt',
                 tileBuilder: (context, widget, tile) => ColorFiltered(
                   // grey "night aerial" look
-                  colorFilter: const ColorFilter.matrix([
+                  colorFilter: ColorFilter.matrix([
                     0.33, 0.45, 0.12, 0, 6, //
                     0.33, 0.45, 0.12, 0, 8, //
                     0.33, 0.45, 0.12, 0, 12, //
@@ -318,7 +318,7 @@ class _DemoScreenState extends State<DemoScreen> {
           ),
         ),
         // Soft dark edges so the HUD and cards read well.
-        const IgnorePointer(
+        IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -333,18 +333,18 @@ class _DemoScreenState extends State<DemoScreen> {
         ),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+            padding: EdgeInsets.fromLTRB(14, 8, 14, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _progress(t),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               _hud(),
               if (hunterView) ...[
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: HuntColors.text, borderRadius: BorderRadius.circular(20)),
-                  child: const Text('HUNTERS\' VIEW',
-                      style: TextStyle(color: Color(0xFF0E0E10), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                  child: Text('HUNTERS\' VIEW',
+                      style: TextStyle(color: HuntColors.bg, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
                 ),
               ],
             ]),
@@ -358,14 +358,14 @@ class _DemoScreenState extends State<DemoScreen> {
   }
 
   Widget _progress(int t) => Container(
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        padding: EdgeInsets.fromLTRB(14, 6, 6, 6),
         decoration: BoxDecoration(color: Colors.black.withOpacity(0.7), borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
           for (var i = 0; i < _steps.length; i++)
             Expanded(
               child: Container(
                 height: 4,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
+                margin: EdgeInsets.symmetric(horizontal: 2),
                 decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
@@ -378,7 +378,7 @@ class _DemoScreenState extends State<DemoScreen> {
             ),
           TextButton(
             onPressed: () => widget.onDone != null ? widget.onDone!() : Navigator.pop(context),
-            child: Text(done ? 'Done' : 'Skip', style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(done ? 'Done' : 'Skip', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
       );
@@ -391,27 +391,27 @@ class _DemoScreenState extends State<DemoScreen> {
         child: Row(children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(step <= 1 ? 'Head start' : 'Time left',
-                    style: const TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
+                    style: TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
+                SizedBox(height: 2),
                 Text(step <= 1 ? mmss(headClock) : mmss(clock),
-                    style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1)),
+                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1)),
               ]),
             ),
           ),
           Container(width: 1, color: Colors.white12),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Text('Next ping', style: TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
-                  const Spacer(),
-                  Text(step < 2 ? '-' : mmss(pingClock), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text('Next ping', style: TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
+                  Spacer(),
+                  Text(step < 2 ? '-' : mmss(pingClock), style: TextStyle(fontWeight: FontWeight.w800)),
                 ]),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(2),
                   child: LinearProgressIndicator(
@@ -421,8 +421,8 @@ class _DemoScreenState extends State<DemoScreen> {
                     backgroundColor: Colors.white12,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text('Hunters see every hider',
+                SizedBox(height: 8),
+                Text('Hunters see every hider',
                     style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700)),
               ]),
             ),
@@ -450,7 +450,7 @@ class _DemoScreenState extends State<DemoScreen> {
                   fontWeight: FontWeight.w900,
                   letterSpacing: 2,
                   color: bad ? HuntColors.danger : Colors.white,
-                  shadows: const [Shadow(blurRadius: 30, color: Colors.black)],
+                  shadows: [Shadow(blurRadius: 30, color: Colors.black)],
                 )),
           ),
         ),
@@ -461,65 +461,65 @@ class _DemoScreenState extends State<DemoScreen> {
   Widget _card() {
     final Widget body;
     if (done && widget.onDone != null) {
-      body = Column(key: const ValueKey('end1'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('THAT\'S THE GAME', style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text('You\'re ready to play.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-        const SizedBox(height: 6),
-        const Text('Sign in and promise to play safe. Then grab your crew.', style: TextStyle(color: Colors.white70)),
-        const SizedBox(height: 16),
-        SizedBox(height: 54, child: ElevatedButton(onPressed: widget.onDone, child: const Text('Continue'))),
-        TextButton(onPressed: restart, child: const Text('Watch again', style: TextStyle(color: HuntColors.muted))),
+      body = Column(key: ValueKey('end1'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('THAT\'S THE GAME', style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        SizedBox(height: 6),
+        Text('You\'re ready to play.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
+        SizedBox(height: 6),
+        Text('Sign in and promise to play safe. Then grab your crew.', style: TextStyle(color: Colors.white70)),
+        SizedBox(height: 16),
+        SizedBox(height: 54, child: ElevatedButton(onPressed: widget.onDone, child: Text('Continue'))),
+        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: HuntColors.muted))),
       ]);
     } else if (done) {
-      body = Column(key: const ValueKey('end2'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('YOUR MOVE', style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text('Round up your crew.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-        const SizedBox(height: 6),
-        const Text('Best with 4 or more. One person hosts, the rest join free with the code.',
+      body = Column(key: ValueKey('end2'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('YOUR MOVE', style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        SizedBox(height: 6),
+        Text('Round up your crew.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
+        SizedBox(height: 6),
+        Text('Best with 4 or more. One person hosts, the rest join free with the code.',
             style: TextStyle(color: Colors.white70)),
-        const SizedBox(height: 16),
-        SizedBox(height: 54, child: ElevatedButton(onPressed: () => Navigator.pop(context, 'host'), child: const Text('Host a game'))),
-        const SizedBox(height: 8),
-        SizedBox(height: 54, child: OutlinedButton(onPressed: () => Navigator.pop(context, 'join'), child: const Text('Join with a code'))),
-        TextButton(onPressed: restart, child: const Text('Watch again', style: TextStyle(color: HuntColors.muted))),
-        const SizedBox(height: 4),
-        const Text('These are the usual settings. The host can change the times, turn pings off or drop the zone.',
+        SizedBox(height: 16),
+        SizedBox(height: 54, child: ElevatedButton(onPressed: () => Navigator.pop(context, 'host'), child: Text('Host a game'))),
+        SizedBox(height: 8),
+        SizedBox(height: 54, child: OutlinedButton(onPressed: () => Navigator.pop(context, 'join'), child: Text('Join with a code'))),
+        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: HuntColors.muted))),
+        SizedBox(height: 4),
+        Text('These are the usual settings. The host can change the times, turn pings off or drop the zone.',
             textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
-        const SizedBox(height: 6),
-        const Text('Trouble during a round? Tap the red SOS button.',
+        SizedBox(height: 6),
+        Text('Trouble during a round? Tap the red SOS button.',
             textAlign: TextAlign.center, style: TextStyle(color: HuntColors.danger, fontSize: 12, fontWeight: FontWeight.w700)),
       ]);
     } else {
       final s = _steps[step];
       body = Column(key: ValueKey(step), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.$1, style: const TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        Text(s.$2, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-        const SizedBox(height: 8),
-        Text(s.$3, style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
-        const SizedBox(height: 10),
-        const Text('Tap to continue ›', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
+        Text(s.$1, style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        SizedBox(height: 6),
+        Text(s.$2, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
+        SizedBox(height: 8),
+        Text(s.$3, style: TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
+        SizedBox(height: 10),
+        Text('Tap to continue ›', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
       ]);
     }
     return GestureDetector(
       onTap: done ? null : next,
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        padding: const EdgeInsets.all(20),
+        margin: EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xF2141417),
+          color: Color(0xF2141417),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: Colors.white10),
         ),
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 380),
+          duration: Duration(milliseconds: 380),
           transitionBuilder: (c, a) => FadeTransition(
             opacity: a,
             child: SlideTransition(
-              position: Tween(begin: const Offset(0, 0.2), end: Offset.zero)
+              position: Tween(begin: Offset(0, 0.2), end: Offset.zero)
                   .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
               child: c,
             ),

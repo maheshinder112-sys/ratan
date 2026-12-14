@@ -44,12 +44,12 @@ class _ChatSheetState extends State<_ChatSheet> {
         height: MediaQuery.of(context).size.height * 0.7,
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 6),
             child: Row(children: [
               Text(role == 'hunter' ? 'Hunter chat' : 'Hider chat',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              const Spacer(),
-              const Text('Only your side sees this', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              Spacer(),
+              Text('Only your side sees this', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
             ]),
           ),
           Expanded(
@@ -58,12 +58,12 @@ class _ChatSheetState extends State<_ChatSheet> {
               builder: (context, snap) {
                 final msgs = (snap.data?.docs ?? []).map((d) => d.data()).where((m) => m['role'] == role).toList();
                 if (msgs.isEmpty) {
-                  return const Center(
+                  return Center(
                       child: Text('No messages yet', style: TextStyle(color: HuntColors.muted)));
                 }
                 return ListView.builder(
                   reverse: true,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.symmetric(horizontal: 16),
                   itemCount: msgs.length,
                   itemBuilder: (_, i) {
                     final m = msgs[i];
@@ -71,16 +71,16 @@ class _ChatSheetState extends State<_ChatSheet> {
                     return Align(
                       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                        constraints: const BoxConstraints(maxWidth: 260),
+                        margin: EdgeInsets.symmetric(vertical: 4),
+                        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                        constraints: BoxConstraints(maxWidth: 260),
                         decoration: BoxDecoration(
                           color: mine ? HuntColors.text : HuntColors.surface,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           if (!mine)
-                            Text('${m['name']}', style: const TextStyle(fontSize: 11, color: HuntColors.muted)),
+                            Text('${m['name']}', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
                           Text('${m['text']}',
                               style: TextStyle(color: mine ? HuntColors.bg : HuntColors.text, fontSize: 15)),
                         ]),
@@ -95,11 +95,11 @@ class _ChatSheetState extends State<_ChatSheet> {
             height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: EdgeInsets.symmetric(horizontal: 12),
               children: [
                 for (final q in quickMessages)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.only(right: 8),
                     child: ActionChip(label: Text(q), onPressed: () => send(q)),
                   ),
               ],
@@ -108,17 +108,17 @@ class _ChatSheetState extends State<_ChatSheet> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              padding: EdgeInsets.fromLTRB(12, 6, 12, 10),
               child: Row(children: [
                 Expanded(
                   child: TextField(
                     controller: ctrl,
                     textInputAction: TextInputAction.send,
                     onSubmitted: send,
-                    decoration: const InputDecoration(hintText: 'Message your team'),
+                    decoration: InputDecoration(hintText: 'Message your team'),
                   ),
                 ),
-                IconButton(onPressed: () => send(ctrl.text), icon: const Icon(Icons.send)),
+                IconButton(onPressed: () => send(ctrl.text), icon: Icon(Icons.send)),
               ]),
             ),
           ),

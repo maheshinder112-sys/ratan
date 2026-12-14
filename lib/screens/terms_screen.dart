@@ -32,13 +32,13 @@ class TermsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Terms, Refunds & Privacy')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+      appBar: AppBar(title: Text('Terms, Refunds & Privacy')),
+      body: ListView(padding: EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
         for (final s in _sections) ...[
-          Text(s[0], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Text(s[1].trim(), style: const TextStyle(color: HuntColors.muted, height: 1.5)),
-          const SizedBox(height: 20),
+          Text(s[0], style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          SizedBox(height: 8),
+          Text(s[1].trim(), style: TextStyle(color: HuntColors.muted, height: 1.5)),
+          SizedBox(height: 20),
         ],
       ]),
     );

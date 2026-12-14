@@ -19,7 +19,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan catch QR')),
+      appBar: AppBar(title: Text('Scan catch QR')),
       body: Stack(children: [
         MobileScanner(
           onDetect: (cap) {
@@ -48,7 +48,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
           left: 0,
           right: 0,
           bottom: 60,
-          child: Text(widget.hint, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
+          child: Text(widget.hint, textAlign: TextAlign.center, style: TextStyle(fontSize: 15)),
         ),
       ]),
     );

@@ -51,7 +51,7 @@ class _SetupScreenState extends State<SetupScreen> {
           Expanded(
             child: Container(
               height: 3,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
+              margin: EdgeInsets.symmetric(horizontal: 2),
               color: i <= page ? HuntColors.text : HuntColors.raised,
             ),
           ),
@@ -64,7 +64,7 @@ class _SetupScreenState extends State<SetupScreen> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+          padding: EdgeInsets.fromLTRB(24, 16, 24, 20),
           child: tooYoung
               ? _tooYoung()
               : (page == 0 ? _yearPage() : _safePage(by != null && nowYear - by < 18)),
@@ -75,29 +75,29 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Widget _yearPage() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         dots(),
-        const SizedBox(height: 36),
-        const Text('When were you born?', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1)),
-        const SizedBox(height: 10),
-        const Text('Only the year. It keeps HUNT right for your age and no other player ever sees it.',
+        SizedBox(height: 36),
+        Text('When were you born?', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1)),
+        SizedBox(height: 10),
+        Text('Only the year. It keeps HUNT right for your age and no other player ever sees it.',
             style: TextStyle(color: HuntColors.muted, fontSize: 15)),
-        const SizedBox(height: 28),
+        SizedBox(height: 28),
         TextField(
           controller: year,
           autofocus: true,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: 8),
+          style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: 8),
           decoration: InputDecoration(hintText: 'YYYY', errorText: error),
           onChanged: (_) {
             if (error != null) setState(() => error = null);
           },
           onSubmitted: (_) => saveYear(),
         ),
-        const Spacer(),
+        Spacer(),
         SizedBox(
           height: 56,
-          child: ElevatedButton(onPressed: saving ? null : saveYear, child: const Text('Continue')),
+          child: ElevatedButton(onPressed: saving ? null : saveYear, child: Text('Continue')),
         ),
       ]);
 
@@ -110,18 +110,18 @@ class _SetupScreenState extends State<SetupScreen> {
       if (minor) (Icons.family_restroom_outlined, 'Tell a parent', 'Let someone at home know where you are playing.'),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const StepBar(3, 3),
-      const SizedBox(height: 36),
-      const Text('Play safe', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 10),
-      const Text('HUNT happens on real streets. Promise us these and you are in.',
+      StepBar(3, 3),
+      SizedBox(height: 36),
+      Text('Play safe', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
+      SizedBox(height: 10),
+      Text('HUNT happens on real streets. Promise us these and you are in.',
           style: TextStyle(color: HuntColors.muted, fontSize: 15)),
-      const SizedBox(height: 24),
+      SizedBox(height: 24),
       Expanded(
         child: ListView(children: [
           for (final r in rules)
             Padding(
-              padding: const EdgeInsets.only(bottom: 18),
+              padding: EdgeInsets.only(bottom: 18),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(
                   width: 44,
@@ -129,12 +129,12 @@ class _SetupScreenState extends State<SetupScreen> {
                   decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(14)),
                   child: Icon(r.$1),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                    const SizedBox(height: 2),
-                    Text(r.$3, style: const TextStyle(color: HuntColors.muted)),
+                    Text(r.$2, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    SizedBox(height: 2),
+                    Text(r.$3, style: TextStyle(color: HuntColors.muted)),
                   ]),
                 ),
               ]),
@@ -143,23 +143,23 @@ class _SetupScreenState extends State<SetupScreen> {
       ),
       SizedBox(
         height: 56,
-        child: ElevatedButton(onPressed: saving ? null : agree, child: const Text('I\'ll play safe')),
+        child: ElevatedButton(onPressed: saving ? null : agree, child: Text('I\'ll play safe')),
       ),
     ]);
   }
 
   Widget _tooYoung() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Spacer(),
-        const Icon(Icons.hourglass_bottom, size: 48),
-        const SizedBox(height: 20),
-        const Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        const Text('Come back when you are a little older. We will keep your spot.',
+        Spacer(),
+        Icon(Icons.hourglass_bottom, size: 48),
+        SizedBox(height: 20),
+        Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+        SizedBox(height: 10),
+        Text('Come back when you are a little older. We will keep your spot.',
             style: TextStyle(color: HuntColors.muted, fontSize: 15)),
-        const Spacer(),
+        Spacer(),
         OutlinedButton(
           onPressed: () => FirebaseAuth.instance.signOut(),
-          child: const Text('Log out'),
+          child: Text('Log out'),
         ),
       ]);
 }
