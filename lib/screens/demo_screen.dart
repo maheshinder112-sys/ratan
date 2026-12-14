@@ -37,13 +37,13 @@ class _Bot {
 }
 
 const _steps = [
-  ('HEAD START', 'Hiders get a 3-minute start.', 'Hunters wait at base while everyone else scatters into the streets.'),
-  ('THE ZONE', 'The host draws the circle.', 'That circle is the whole map for this round, right on your own streets.'),
-  ('INVISIBLE', 'Hunters are flying blind...', 'Not a single hider shows on the hunters\' map. Not one dot.'),
-  ('THE PING', '...until the ping.', 'Every 2 minutes hunters get a snapshot of where every hider is.'),
-  ('OLD NEWS', 'A ping is a photo, not a tracker.', 'Move right after it and the hunters end up chasing an empty street.'),
-  ('SQUEEZE', 'The circle closes in.', 'It shrinks as the clock runs. Outside for 30 seconds? Hunters see you live.'),
-  ('TAG', 'Then it gets real.', 'Hunters tag in person. Every hider still free at the buzzer wins.'),
+  ('THE ZONE', 'First, the circle.', 'The host draws the play area. Every round happens inside it, on your own streets.'),
+  ('HEAD START', 'Hiders get 3 minutes.', 'Hunters stay put at base while the hiders scatter and find a spot.'),
+  ('INVISIBLE', 'Hunters see nobody...', 'Hiders never show up on the hunters\' map. Not a single dot.'),
+  ('THE PING', '...until the ping.', 'Every 2 minutes, hunters get a snapshot of where every hider is.'),
+  ('GHOSTS', 'Only where you were.', 'Keep moving after a ping and the hunters chase an empty street.'),
+  ('THE SQUEEZE', 'The circle gets smaller.', 'Step outside it for 30 seconds and the hunters see you live until you get back in.'),
+  ('TAG', 'Then it gets real.', 'Hunters tag you in person. Anyone still free when time runs out wins.'),
 ];
 
 class _DemoScreenState extends State<DemoScreen> {
@@ -109,14 +109,14 @@ class _DemoScreenState extends State<DemoScreen> {
           b.pos += Offset(sin(t / 380 + b.name.length) * 0.7, cos(t / 460 + b.name.length) * 0.7);
         }
       }
-      if (step == 0 && headClock > 0 && t - stepAt > 900) {
+      if (step == 1 && headClock > 0 && t - stepAt > 700) {
         headClock = max(0, headClock - 2);
         if (headClock == 0) {
           HapticFeedback.mediumImpact();
           pop('GO!');
         }
       }
-      if (step >= 1 && !done && frame % 6 == 0 && clock > 0) clock--;
+      if (step >= 2 && !done && frame % 6 == 0 && clock > 0) clock--;
       if ((step == 2 || step >= 4) && !done && frame % 12 == 0 && pingClock > 0) pingClock--;
       shownRadius += (radius - shownRadius) * 0.07;
       shownZoom += (zoom - shownZoom) * 0.05;
@@ -140,17 +140,17 @@ class _DemoScreenState extends State<DemoScreen> {
 
   void apply() {
     stepAt = nowMs;
-    zoom = const [16.8, 15.7, 15.6, 15.6, 15.6, 15.5, 16.0, 15.6][min(step, 7)];
+    zoom = const [15.7, 15.8, 15.6, 15.6, 15.6, 15.5, 16.0, 15.6][min(step, 7)];
     switch (step) {
       case 0:
+        radius = 260;
+        HapticFeedback.lightImpact();
+      case 1:
         headClock = 180;
         riya.target = const Offset(-150, 110);
         kabir.target = const Offset(170, 70);
         meher.target = const Offset(-50, -170);
         me.target = const Offset(130, -120);
-      case 1:
-        radius = 260;
-        HapticFeedback.lightImpact();
       case 2:
         pingClock = 10;
       case 3:
@@ -233,7 +233,7 @@ class _DemoScreenState extends State<DemoScreen> {
           ring: ring ?? (b.hunter ? HuntColors.hunter : HuntColors.hider),
           faded: faded,
           glow: glow,
-          size: 38,
+          size: 32,
         ),
       );
 
@@ -279,7 +279,16 @@ class _DemoScreenState extends State<DemoScreen> {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.learnandearn.hunt',
-                tileBuilder: mapTileBuilder,
+                tileBuilder: (context, widget, tile) => ColorFiltered(
+                  // grey "night aerial" look
+                  colorFilter: const ColorFilter.matrix([
+                    0.33, 0.45, 0.12, 0, 6, //
+                    0.33, 0.45, 0.12, 0, 8, //
+                    0.33, 0.45, 0.12, 0, 12, //
+                    0, 0, 0, 1, 0,
+                  ]),
+                  child: darkModeTileBuilder(context, widget, tile),
+                ),
               ),
               CircleLayer(circles: [
                 if (shownRadius > 3)
@@ -384,10 +393,10 @@ class _DemoScreenState extends State<DemoScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(step == 0 ? 'Head start' : 'Time left',
+                Text(step <= 1 ? 'Head start' : 'Time left',
                     style: const TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
-                Text(step == 0 ? mmss(headClock) : mmss(clock),
+                Text(step <= 1 ? mmss(headClock) : mmss(clock),
                     style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1)),
               ]),
             ),
@@ -475,8 +484,12 @@ class _DemoScreenState extends State<DemoScreen> {
         const SizedBox(height: 8),
         SizedBox(height: 54, child: OutlinedButton(onPressed: () => Navigator.pop(context, 'join'), child: const Text('Join with a code'))),
         TextButton(onPressed: restart, child: const Text('Watch again', style: TextStyle(color: HuntColors.muted))),
-        const Text('Every round has a red SOS button if anything goes wrong.',
+        const SizedBox(height: 4),
+        const Text('These are the usual settings. The host can change the times, turn pings off or drop the zone.',
             textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+        const SizedBox(height: 6),
+        const Text('Trouble during a round? Tap the red SOS button.',
+            textAlign: TextAlign.center, style: TextStyle(color: HuntColors.danger, fontSize: 12, fontWeight: FontWeight.w700)),
       ]);
     } else {
       final s = _steps[step];

@@ -222,7 +222,7 @@ class _FxPainter extends CustomPainter {
 class SeasonLogo extends StatelessWidget {
   final double height;
   final bool emblem;
-  const SeasonLogo({super.key, this.height = 110, this.emblem = true});
+  const SeasonLogo({super.key, this.height = 110, this.emblem = false});
 
   @override
   Widget build(BuildContext context) {
