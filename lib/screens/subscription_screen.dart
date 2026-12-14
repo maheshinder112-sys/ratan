@@ -216,7 +216,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           foregroundColor: HuntColors.bg,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                         ),
-                        onPressed: busy ? null : () => pay(cfg, s),
+                        onPressed: busy
+                            ? null
+                            : (cfg['salesPaused'] == true
+                                ? () => toast(context, 'Pass sales are paused for a short while. Please try again later.')
+                                : () => pay(cfg, s)),
                         child: Text('Get the Pass · ₹${price(cfg)}',
                             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                       ),

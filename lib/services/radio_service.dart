@@ -51,7 +51,12 @@ class TeamRadio {
     _starting = true;
     try {
       if (_channel != null) await leave();
-      final id = await appId();
+      final cfg = (await appConfigRef.get()).data() ?? {};
+      if (cfg['radioOff'] == true) {
+        error = 'Team radio is turned off right now.';
+        return;
+      }
+      final id = ((cfg['agoraAppId'] ?? '') as String).trim();
       if (id.isEmpty) {
         error = 'Radio is not set up yet. The admin needs to add the Agora App ID.';
         return;

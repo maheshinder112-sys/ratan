@@ -12,9 +12,9 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == uid
-                    && !request.resource.data.keys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode']);
+                    && !request.resource.data.keys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode', 'banned']);
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode']));
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'planUntil', 'forceBadges', 'godMode', 'banned']));
       allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
 
       match /history/{h} {
@@ -47,7 +47,8 @@ service cloud.firestore {
 
       match /players/{uid} {
         allow read: if signedIn();
-        allow create, delete: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid;
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
         allow update: if signedIn();
       }
 

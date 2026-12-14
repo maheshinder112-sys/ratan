@@ -22,6 +22,7 @@ import 'profile_screen.dart';
 import 'splash_screen.dart';
 import 'subscription_screen.dart';
 import 'mode_card.dart';
+import 'gates.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -295,6 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ]),
+                const HomeAnnouncement(),
                 SizedBox(height: 28),
                 Text('Find them.',
                     style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1)),
