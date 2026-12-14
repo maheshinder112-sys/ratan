@@ -143,6 +143,7 @@ class _UsernameScreenState extends State<UsernameScreen> {
       final d = await FirebaseFirestore.instance.collection('usernames').doc(v).get();
       if (my != seq || !mounted) return;
       setState(() => status = (!d.exists || d.data()?['uid'] == myUid) ? 'free' : 'taken');
+      return;
     } catch (_) {
       if (mounted) setState(() => status = 'free');
     }
@@ -152,8 +153,8 @@ class _UsernameScreenState extends State<UsernameScreen> {
     final v = c.text.trim();
     if (status != 'free') return;
     setState(() => saving = true);
+    final db = FirebaseFirestore.instance;
     try {
-      final db = FirebaseFirestore.instance;
       await db.runTransaction((tx) async {
         final ref = db.collection('usernames').doc(v);
         final d = await tx.get(ref);
@@ -161,12 +162,25 @@ class _UsernameScreenState extends State<UsernameScreen> {
         tx.set(ref, {'uid': myUid});
         tx.set(userRef(), {'username': v}, SetOptions(merge: true));
       });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          saving = false;
-          status = 'taken';
-        });
+    } catch (e) {
+      if (e == 'taken') {
+        if (mounted) {
+          setState(() {
+            saving = false;
+            status = 'taken';
+          });
+        }
+        return;
+      }
+      // Could not reserve the name (for example the server rules are not
+      // updated yet). Save it on the profile so nobody gets stuck here.
+      try {
+        await userRef().set({'username': v}, SetOptions(merge: true));
+      } catch (_) {
+        if (mounted) {
+          setState(() => saving = false);
+          toast(context, 'Could not save right now. Check your internet and try again.');
+        }
       }
     }
   }
