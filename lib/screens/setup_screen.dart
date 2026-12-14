@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../services/game_service.dart';
 import '../theme.dart';
+import 'onboard_flow.dart';
 
 /// One-time setup after sign-in: year of birth, then the play-safe promise.
 class SetupScreen extends StatefulWidget {
@@ -109,7 +110,7 @@ class _SetupScreenState extends State<SetupScreen> {
       if (minor) (Icons.family_restroom_outlined, 'Tell a parent', 'Let someone at home know where you are playing.'),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      dots(),
+      const StepBar(3, 3),
       const SizedBox(height: 36),
       const Text('Play safe', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
       const SizedBox(height: 10),

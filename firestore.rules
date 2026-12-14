@@ -60,6 +60,13 @@ service cloud.firestore {
       }
     }
 
+    // One username per player.
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     // Game invites between friends.
     match /invites/{id} {
       allow create, update: if signedIn() && request.resource.data.from == request.auth.uid;

@@ -6,6 +6,10 @@ class Prefs {
   static bool mapNight = true;
   static bool useMiles = false;
   static int? birthYear;
+  static String? name;
+  static bool haveAccount = false;
+  static bool locSeen = false;
+  static bool demoSeen = false;
 
   static Future<void> load() async {
     try {
@@ -13,6 +17,10 @@ class Prefs {
       mapNight = p.getBool('mapNight') ?? true;
       useMiles = p.getBool('useMiles') ?? false;
       birthYear = p.getInt('birthYear');
+      name = p.getString('name');
+      haveAccount = p.getBool('haveAccount') ?? false;
+      locSeen = p.getBool('locSeen') ?? false;
+      demoSeen = p.getBool('onboarded') ?? false;
     } catch (_) {}
   }
 
@@ -24,6 +32,18 @@ class Prefs {
   static Future<void> setBirthYear(int y) async {
     birthYear = y;
     (await SharedPreferences.getInstance()).setInt('birthYear', y);
+  }
+
+  static Future<void> setFlag(String key, bool v) async {
+    if (key == 'haveAccount') haveAccount = v;
+    if (key == 'locSeen') locSeen = v;
+    if (key == 'onboarded') demoSeen = v;
+    (await SharedPreferences.getInstance()).setBool(key, v);
+  }
+
+  static Future<void> setName(String v) async {
+    name = v;
+    (await SharedPreferences.getInstance()).setString('name', v);
   }
 
   static Future<void> setMiles(bool v) async {

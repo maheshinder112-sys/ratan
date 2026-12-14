@@ -8,6 +8,7 @@ import 'screens/main_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/age_screen.dart';
 import 'screens/demo_screen.dart';
+import 'screens/onboard_flow.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/setup_screen.dart';
 import 'services/game_service.dart';
@@ -47,6 +48,7 @@ class HuntApp extends StatelessWidget {
   }
 }
 
+/// Before sign-in: year of birth, then name (or "I already have an account").
 class StartGate extends StatefulWidget {
   const StartGate({super.key});
   @override
@@ -54,32 +56,26 @@ class StartGate extends StatefulWidget {
 }
 
 class _StartGateState extends State<StartGate> {
-  bool? seen;
-
-  @override
-  void initState() {
-    super.initState();
-    OnboardingScreen.seen().then((v) {
-      if (mounted) setState(() => seen = v);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (seen == null) return const Scaffold(backgroundColor: HuntColors.bg);
-    if (seen == false) {
-      if (Prefs.birthYear == null) return AgeScreen(onDone: () => setState(() {}));
-      return DemoScreen(onDone: () async {
-        (await SharedPreferences.getInstance()).setBool('onboarded', true);
-        if (mounted) setState(() => seen = true);
-      });
-    }
+    final returning = FirebaseAuth.instance.currentUser != null;
+    if (!returning && Prefs.birthYear == null) return AgeScreen(onDone: () => setState(() {}));
+    if (!returning && Prefs.name == null && !Prefs.haveAccount) return NameScreen(onDone: () => setState(() {}));
     return const AuthGate();
   }
 }
 
-class AuthGate extends StatelessWidget {
+/// After sign-in: username, location explainer, demo round, play safe.
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool nameSynced = false;
+
+  void refresh() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -93,20 +89,31 @@ class AuthGate extends StatelessWidget {
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: userRef(snap.data!.uid).snapshots(),
           builder: (context, us) {
+            final au = snap.data!;
             final u = us.data?.data();
             if (us.hasData && us.data!.exists == false) {
-              final au = snap.data!;
-              GameService.ensureUser(au.displayName ?? (au.email ?? 'Player').split('@').first);
+              GameService.ensureUser(Prefs.name ?? au.displayName ?? (au.email ?? 'Player').split('@').first);
             }
-            if (u == null) {
-              // New account: the login screen creates the profile in a moment.
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            if (u == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            final extra = <String, dynamic>{};
+            if (u['birthYear'] == null && Prefs.birthYear != null) extra['birthYear'] = Prefs.birthYear;
+            if (!nameSynced && Prefs.name != null && u['nameSet'] != true) {
+              extra['name'] = Prefs.name;
+              extra['nameSet'] = true;
             }
-            if (u['birthYear'] == null && Prefs.birthYear != null) {
-              userRef(snap.data!.uid).set({'birthYear': Prefs.birthYear}, SetOptions(merge: true));
-              return SetupScreen(user: {...u, 'birthYear': Prefs.birthYear});
+            nameSynced = true;
+            if (extra.isNotEmpty) userRef(au.uid).set(extra, SetOptions(merge: true));
+            final user = {...u, ...extra};
+            if (user['birthYear'] == null) return SetupScreen(user: user);
+            if (user['username'] == null) return UsernameScreen(user: user);
+            if (!Prefs.locSeen) return LocationIntroScreen(onDone: refresh);
+            if (!Prefs.demoSeen) {
+              return DemoScreen(onDone: () async {
+                await Prefs.setFlag('onboarded', true);
+                refresh();
+              });
             }
-            if (u['birthYear'] == null || u['safeAgreed'] != true) return SetupScreen(user: u);
+            if (user['safeAgreed'] != true) return SetupScreen(user: user);
             return const MainShell();
           },
         );

@@ -123,7 +123,6 @@ class _DemoScreenState extends State<DemoScreen> {
       try {
         map.move(centre, shownZoom);
       } catch (_) {}
-      if (!done && t - stepAt > stepMs) next();
       if (mounted) setState(() {});
     });
   }
@@ -268,7 +267,10 @@ class _DemoScreenState extends State<DemoScreen> {
 
     final pulse = ((t - pingAt) % 2400) / 2400;
     return Scaffold(
-      body: Stack(children: [
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: done ? null : next,
+        child: Stack(children: [
         IgnorePointer(
           child: FlutterMap(
             mapController: map,
@@ -342,6 +344,7 @@ class _DemoScreenState extends State<DemoScreen> {
         if (flash.isNotEmpty && t - flashAt < 1200) _flash(t),
         Align(alignment: Alignment.bottomCenter, child: SafeArea(child: _card())),
       ]),
+      ),
     );
   }
 
@@ -357,7 +360,7 @@ class _DemoScreenState extends State<DemoScreen> {
                 decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
-                  widthFactor: i < step ? 1 : (i == step ? ((t - stepAt) / stepMs).clamp(0.0, 1.0).toDouble() : 0),
+                  widthFactor: i <= step ? 1 : 0,
                   child: Container(
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)),
                   ),
@@ -484,7 +487,7 @@ class _DemoScreenState extends State<DemoScreen> {
         const SizedBox(height: 8),
         Text(s.$3, style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
         const SizedBox(height: 10),
-        const Text('Tap to skip ahead ›', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
+        const Text('Tap to continue ›', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
       ]);
     }
     return GestureDetector(

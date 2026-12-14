@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/game_service.dart';
+import '../prefs.dart';
 import '../seasons.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -13,10 +14,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool signup = false;
+  bool signup = Prefs.name != null && !Prefs.haveAccount;
   bool busy = false;
   String? error;
-  final name = TextEditingController();
+  final name = TextEditingController(text: Prefs.name ?? '');
   final email = TextEditingController();
   final pass = TextEditingController();
 

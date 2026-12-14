@@ -238,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]),
               const SizedBox(height: 4),
               Center(
-                child: Text('#$code  ·  best streak $best',
+                child: Text('${u['username'] != null ? '@${u['username']}  ·  ' : ''}#$code',
                     style: const TextStyle(color: HuntColors.muted, letterSpacing: 0.5)),
               ),
               const SizedBox(height: 22),
