@@ -72,7 +72,9 @@ class _StartCountdownState extends State<StartCountdown> with SingleTickerProvid
     final f = (now - sec).clamp(0.0, 1.0); // progress inside this second
 
     return IgnorePointer(
-      child: Opacity(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Opacity(
         opacity: (fadeOut * fadeIn).clamp(0.0, 1.0),
         child: Stack(fit: StackFit.expand, children: [
           // backdrop
@@ -116,6 +118,7 @@ class _StartCountdownState extends State<StartCountdown> with SingleTickerProvid
             ]),
           ),
         ]),
+      ),
       ),
     );
   }

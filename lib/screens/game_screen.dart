@@ -408,7 +408,9 @@ class _GameScreenState extends State<GameScreen> {
     final cdLeft = countdownEnd - nowMs();
     return PopScope(
       canPop: false,
-      child: Stack(children: [
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(children: [
         view,
         Positioned(
           right: 16,
@@ -492,6 +494,7 @@ class _GameScreenState extends State<GameScreen> {
         if (cdLeft > -1700)
           Positioned.fill(child: StartCountdown(endMs: countdownEnd, hunter: m.isHunter)),
       ]),
+      ),
     );
   }
 }

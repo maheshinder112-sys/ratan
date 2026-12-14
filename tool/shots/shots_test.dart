@@ -190,6 +190,7 @@ void main() {
 
   for (final light in [false, true]) {
     testWidgets('home look $light', (tester) async {
+      HuntColors.light = light;
       phone(tester);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(app(Scaffold(

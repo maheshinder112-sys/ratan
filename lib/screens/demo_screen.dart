@@ -116,12 +116,12 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
 
   String myPhoto = 'asset:fox';
   late final List<_Bot> bots = [
-    _Bot('You', myPhoto, false, const Offset(0, 66)),
-    _Bot('Riya', 'asset:cat', false, const Offset(-62, 34)),
-    _Bot('Kabir', 'asset:owl', false, const Offset(62, 34)),
-    _Bot('Meher', 'asset:panda', false, const Offset(0, -58)),
-    _Bot('Arjun', 'asset:wolf', true, const Offset(-22, -4)),
-    _Bot('Zoya', 'asset:tiger', true, const Offset(22, -4)),
+    _Bot('You', myPhoto, false, const Offset(10, 118)),
+    _Bot('Riya', 'asset:cat', false, const Offset(-118, 46)),
+    _Bot('Kabir', 'asset:owl', false, const Offset(118, 46)),
+    _Bot('Meher', 'asset:panda', false, const Offset(-6, -112)),
+    _Bot('Arjun', 'asset:wolf', true, const Offset(-42, -10)),
+    _Bot('Zoya', 'asset:tiger', true, const Offset(42, -10)),
   ];
   _Bot get me => bots[0];
   _Bot get riya => bots[1];
@@ -143,7 +143,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
     3: (Offset(0, -70), 15.95),
     4: (Offset(0, -60), 15.95),
     5: (Offset(0, -55), 16.15),
-    6: (Offset(-165, -70), 16.5),
+    6: (Offset(-160, -30), 16.45),
     7: (Offset(0, -85), 15.8),
   };
 
@@ -230,6 +230,8 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
   void goTo(int n) {
     step = n;
     stepAt = now;
+    flash = '';
+    banner = null;
     final c = _cams[n]!;
     if (n == -1) {
       moveCam(c.$1, c.$2, 2.8, delay: 0.35);
@@ -266,18 +268,18 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
         for (final b in bots) {
           if (b.popAt < 0 || b.popAt > now) b.popAt = now - 2;
         }
-        me.go(const [Offset(60, 10), Offset(120, -60), Offset(150, -110)], speed: 62);
-        riya.go(const [Offset(-110, 58), Offset(-165, 105)], speed: 62);
-        kabir.go(const [Offset(120, 40), Offset(170, 80)], speed: 62);
-        meher.go(const [Offset(-30, -128), Offset(-60, -185)], speed: 62);
+        me.go(const [Offset(90, 60), Offset(130, -30), Offset(140, -120)], speed: 62);
+        riya.go(const [Offset(-150, 80), Offset(-160, 110)], speed: 62);
+        kabir.go(const [Offset(150, 90), Offset(150, 132)], speed: 62);
+        meher.go(const [Offset(-60, -140), Offset(-110, -170)], speed: 62);
         head = 180;
       case 2:
         released = true;
         head = 0;
         wipeAt = now;
         ping = 120;
-        arjun.go(const [Offset(-60, -20), Offset(-35, -60)], speed: 30);
-        zoya.go(const [Offset(50, 28), Offset(32, 62)], speed: 30);
+        arjun.go(const [Offset(-62, -30), Offset(-40, -62)], speed: 30);
+        zoya.go(const [Offset(58, 20), Offset(40, 52)], speed: 30);
       case 3:
         ping = 120;
         for (final h in hiders) {
@@ -292,25 +294,25 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
         for (final h in hiders) {
           if (h.ghostShow < 0) h.ghostShow = now - 1;
         }
-        kabir.go(const [Offset(130, 140), Offset(80, 150)], speed: 45);
-        riya.go(const [Offset(-205, 40), Offset(-210, -20)], speed: 45);
-        meher.go(const [Offset(10, -200), Offset(40, -170)], speed: 45);
-        me.go(const [Offset(185, -40), Offset(160, 0)], speed: 45);
-        arjun.go([kabir.ghost ?? const Offset(170, 80)], speed: 88);
-        zoya.go(const [Offset(-120, 80), Offset(-150, 95)], speed: 55);
+        kabir.go(const [Offset(195, 80), Offset(205, 15)], speed: 45);
+        riya.go(const [Offset(-200, 60), Offset(-210, 5)], speed: 45);
+        meher.go(const [Offset(-150, -140), Offset(-160, -110)], speed: 45);
+        me.go(const [Offset(165, -100), Offset(175, -85)], speed: 45);
+        arjun.go([kabir.ghost ?? const Offset(150, 132)], speed: 88);
+        zoya.go(const [Offset(-100, 70), Offset(-128, 88)], speed: 55);
       case 5:
         setRadius(170, 2.2);
-        riya.go(const [Offset(-215, -45)], speed: 20);
-        me.go(const [Offset(120, -30)], speed: 40);
-        kabir.go(const [Offset(60, 125)], speed: 40);
-        meher.go(const [Offset(30, -140)], speed: 40);
+        riya.go(const [Offset(-216, -30)], speed: 20);
+        me.go(const [Offset(120, -62)], speed: 40);
+        kabir.go(const [Offset(148, 32)], speed: 40);
+        meher.go(const [Offset(-108, -92)], speed: 40);
         outsideSince = -9.0;
       case 6:
         if (!riyaLive) {
           riyaLive = true;
           radius = rA = rB = 170;
         }
-        riya.go(const [Offset(-196, -70), Offset(-178, -92)], speed: 24);
+        riya.go(const [Offset(-200, -52), Offset(-186, -70)], speed: 24);
         zoya.speed = 70;
         arjun.speed = 120;
         scanAt = -9.0;
@@ -589,11 +591,16 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
       final popped = h.popAt >= 0 && now >= h.popAt;
       if (!popped && step == 0) continue;
       if (h == me) {
-        add(h.pos, _pin(h, h.pos, sub: hunterView ? 'only you see you' : null, ring: DarkColors.hunter, glow: !hunterView, scale: step == 0 ? popScale(h.popAt) : 1));
+        add(h.pos, _pin(h, h.pos, sub: hunterView ? 'hidden' : null, ring: DarkColors.hunter, glow: !hunterView, scale: step == 0 ? popScale(h.popAt) : 1));
         continue;
       }
       if (h == riya && (riyaLive || riya.tagged) && step >= 5) {
         add(h.pos, _pin(h, h.pos, sub: h.tagged ? 'tagged' : 'LIVE', ring: h.tagged ? DarkColors.muted : DarkColors.danger, glow: !h.tagged, faded: h.tagged));
+        continue;
+      }
+      if (h == riya && step == 5 && outsideSince > 0) {
+        // not visible to hunters yet: shown faded so you can follow the countdown
+        add(h.pos, _pin(h, h.pos, sub: 'outside!', ring: DarkColors.danger, faded: true));
         continue;
       }
       if (hunterView) {
@@ -707,7 +714,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
                   ]),
                 ),
               ),
-              if (banner != null && now - bannerAt < 3.0) _banner(pad.top + 160),
+              if (banner != null && now - bannerAt < 3.0) _banner(pad.top + 184),
               if (scanAt > 0 && step == 6) _scanner(),
               if (flash.isNotEmpty && now - flashAt < 1.25) _flash(),
               Align(alignment: Alignment.bottomCenter, child: SafeArea(child: _card())),
@@ -1383,7 +1390,7 @@ class _FxPainter extends CustomPainter {
     // ---- exposure countdown ring around Riya
     if (s.step == 5 && s.outsideSince > 0 && !s.riyaLive) {
       final f = ((now - s.outsideSince) / 2.4).clamp(0.0, 1.0);
-      final c = s.toScreen(s.riya.pos) + const Offset(0, -20);
+      final c = s.toScreen(s.riya.pos) + const Offset(0, -22);
       canvas.drawCircle(c, 30, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4

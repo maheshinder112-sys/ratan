@@ -324,10 +324,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 SizedBox(height: 26),
                 Stack(clipBehavior: Clip.none, children: [
                   Positioned(
-                    right: -78,
-                    top: -36,
+                    right: -96,
+                    top: -58,
                     child: IgnorePointer(
-                      child: Opacity(opacity: HuntColors.light ? 0.75 : 0.95, child: HeroRadar(size: 230)),
+                      child: Opacity(opacity: HuntColors.light ? 0.6 : 0.8, child: HeroRadar(size: 240)),
                     ),
                   ),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

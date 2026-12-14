@@ -57,7 +57,7 @@ class _AgeScreenState extends State<AgeScreen> {
             data: CupertinoThemeData(
               brightness: HuntColors.light ? Brightness.light : Brightness.dark,
               textTheme: CupertinoTextThemeData(
-                pickerTextStyle: TextStyle(color: HuntColors.text, fontSize: 30, fontWeight: FontWeight.w900),
+                pickerTextStyle: TextStyle(fontFamily: huntFont, color: HuntColors.text, fontSize: 30, fontWeight: FontWeight.w900),
               ),
             ),
             child: CupertinoPicker(
