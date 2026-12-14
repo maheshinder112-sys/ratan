@@ -25,6 +25,7 @@ import 'chat_sheet.dart';
 import 'qr_scan_screen.dart';
 import 'result_screen.dart';
 import 'safety.dart';
+import 'subscription_screen.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 class GameScreen extends StatefulWidget {
@@ -332,7 +333,7 @@ class _GameScreenState extends State<GameScreen> {
 
   /// Team radio: hunters share one channel, each hider team has its own.
   void joinRadio(Game g, Player m) {
-    if (g.modeId == 'imposter' || g.status != 'running' || finished) return;
+    if (g.modeId == 'imposter' || g.status != 'running' || finished || m.plan != 'vip') return;
     final ch = 'hunt_${widget.code}_${m.isHunter ? 'h' : 't${m.team}'}';
     if (ch == radioTried) return;
     radioTried = ch;
@@ -453,7 +454,7 @@ class _GameScreenState extends State<GameScreen> {
             ),
             if (g.modeId != 'imposter') ...[
               SizedBox(height: 10),
-              _RadioButton(),
+              _RadioButton(pass: m.plan == 'vip'),
             ],
           ]),
         ),
@@ -1706,9 +1707,37 @@ class _ImposterViewState extends State<ImposterView> {
 /// Hold to talk to your team. The small button under it mutes incoming voice
 /// (handy when you are hiding close to a hunter).
 class _RadioButton extends StatelessWidget {
+  final bool pass;
+  const _RadioButton({required this.pass});
+
   @override
   Widget build(BuildContext context) {
     final r = TeamRadio.instance;
+    if (!pass) {
+      return Column(children: [
+        GestureDetector(
+          onTap: () async {
+            final go = await confirm(context, 'Team radio is a Pass feature',
+                'Get the HUNT Pass to talk to your team with the walkie-talkie.');
+            if (go && context.mounted) {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => SubscriptionScreen()));
+            }
+          },
+          child: Glass(
+            width: 48,
+            height: 48,
+            shape: BoxShape.circle,
+            alignment: Alignment.center,
+            child: Stack(clipBehavior: Clip.none, children: [
+              Icon(Icons.settings_voice_outlined, color: HuntColors.muted),
+              Positioned(right: -8, bottom: -6, child: Icon(Icons.lock, size: 14, color: HuntColors.text)),
+            ]),
+          ),
+        ),
+        SizedBox(height: 2),
+        Text('PASS', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: HuntColors.muted)),
+      ]);
+    }
     return Column(children: [
       ValueListenableBuilder<bool>(
         valueListenable: r.ready,
