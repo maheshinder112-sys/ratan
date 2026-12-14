@@ -256,14 +256,15 @@ Future<bool> confirm(BuildContext context, String title, String body) async {
   return r == true;
 }
 
-/// Map marker: the player's chosen avatar in a coloured ring, a small pointer,
-/// and a name tag above. Use with Marker(alignment: Alignment.topCenter).
+/// Map marker shaped like a map location pin, with the player's avatar inside
+/// and a name tag above. Use with Marker(alignment: Alignment.topCenter,
+/// width: MapPin.width, height: MapPin.h(size)).
 class MapPin extends StatelessWidget {
   final String name;
   final String? photo;
   final String? sub;
   final Color? ring0;
-  Color get ring => ring0 ?? HuntColors.text;
+  Color get ring => ring0 ?? HuntColors.hunter;
   final bool faded;
   final bool glow;
   final double size;
@@ -279,57 +280,77 @@ class MapPin extends StatelessWidget {
   }) : ring0 = ring;
 
   static const width = 170.0;
-  double get height => size + 34;
+  static double h(double size) => size * 1.3 + 24;
 
   @override
   Widget build(BuildContext context) {
     final initials = name.isEmpty ? '?' : name.trim().split(RegExp(r'\s+')).map((w) => w[0]).take(2).join().toUpperCase();
+    final r = ring;
     return Opacity(
-      opacity: faded ? 0.5 : 1,
+      opacity: faded ? 0.55 : 1,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
-          constraints: BoxConstraints(maxWidth: width),
-          padding: EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          constraints: const BoxConstraints(maxWidth: width),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
           decoration: BoxDecoration(color: Colors.black.withOpacity(0.82), borderRadius: BorderRadius.circular(8)),
           child: Text.rich(
             TextSpan(children: [
-              TextSpan(text: name, style: TextStyle(fontWeight: FontWeight.w700)),
-              if (sub != null) TextSpan(text: '  $sub', style: TextStyle(color: ring == HuntColors.danger ? HuntColors.danger : Color(0xFFB8B8BE))),
+              TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w800)),
+              if (sub != null)
+                TextSpan(
+                    text: '  $sub',
+                    style: TextStyle(color: r == HuntColors.danger ? const Color(0xFFFF8A93) : const Color(0xFFB8B8BE))),
             ]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: Colors.white),
+            style: const TextStyle(fontSize: 11, color: Colors.white),
           ),
         ),
-        SizedBox(height: 3),
-        Container(
-          padding: EdgeInsets.all(2.5),
-          decoration: BoxDecoration(
-            color: ring,
-            shape: BoxShape.circle,
-            boxShadow: glow ? [BoxShadow(color: ring.withOpacity(0.7), blurRadius: 14, spreadRadius: 2)] : null,
-          ),
-          child: Avatar(initials, photo: photo, size: size - 5, color: HuntColors.text, bg: HuntColors.raised),
+        const SizedBox(height: 2),
+        SizedBox(
+          width: size,
+          height: size * 1.3,
+          child: Stack(alignment: Alignment.topCenter, children: [
+            CustomPaint(size: Size(size, size * 1.3), painter: _PinShape(r, glow)),
+            Padding(
+              padding: EdgeInsets.only(top: size * 0.09),
+              child: Avatar(initials, photo: photo, size: size * 0.82, color: Colors.white, bg: const Color(0xFF2A2A30)),
+            ),
+          ]),
         ),
-        CustomPaint(size: Size(10, 6), painter: _PinTip(ring)),
       ]),
     );
   }
 }
 
-class _PinTip extends CustomPainter {
+class _PinShape extends CustomPainter {
   final Color c;
-  _PinTip(this.c);
+  final bool glow;
+  _PinShape(this.c, this.glow);
+
   @override
   void paint(Canvas canvas, Size s) {
-    final p = Path()
-      ..moveTo(0, 0)
-      ..lineTo(s.width, 0)
-      ..lineTo(s.width / 2, s.height)
+    final w = s.width, h = s.height;
+    final r = w / 2;
+    final path = Path()
+      ..moveTo(w / 2, h)
+      ..quadraticBezierTo(w * 0.18, h * 0.66, w * 0.06, r * 1.25)
+      ..arcToPoint(Offset(w * 0.94, r * 1.25), radius: Radius.circular(r), largeArc: true)
+      ..quadraticBezierTo(w * 0.82, h * 0.66, w / 2, h)
       ..close();
-    canvas.drawPath(p, Paint()..color = c);
+    if (glow) {
+      canvas.drawPath(path, Paint()..color = c.withOpacity(0.55)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+    }
+    canvas.drawPath(path.shift(const Offset(0, 2)), Paint()..color = Colors.black.withOpacity(0.35)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+    canvas.drawPath(path, Paint()..color = c);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = Colors.white.withOpacity(0.85));
   }
 
   @override
-  bool shouldRepaint(_PinTip o) => o.c != c;
+  bool shouldRepaint(_PinShape o) => o.c != c || o.glow != glow;
 }

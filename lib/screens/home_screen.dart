@@ -265,8 +265,11 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: EdgeInsets.fromLTRB(22, 16, 22, 104),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Avatar(name.isEmpty ? 'P' : name[0].toUpperCase(),
+                  GestureDetector(
+                    onTap: () => shellTab.value = 3,
+                    child: Avatar(name.isEmpty ? 'P' : name[0].toUpperCase(),
                       photo: u['photo'] as String?, color: HuntColors.text, bg: HuntColors.raised, size: 40),
+                  ),
                   Spacer(),
                   SeasonLogo(height: 30, emblem: false),
                   SizedBox(width: 8),

@@ -26,6 +26,7 @@ class TermsScreen extends StatelessWidget {
 • Your Pass starts when the admin confirms your UPI payment, usually within 24 hours.
 • Full refund if your Pass was not activated within 7 days, or if you paid twice by mistake. Email us with your transaction ID (UTR).
 • Once a Pass is active, it is not refundable for the time already given, unless a feature you paid for does not work and we cannot fix it.'''],
+    ['Credits', 'Maps and walking routes: © OpenStreetMap contributors (ODbL). Avatars: Microsoft Fluent Emoji (MIT licence).'],
     ['Contact', 'Email: ${adminEmails.first}'],
   ];
 

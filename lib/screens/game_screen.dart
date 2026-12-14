@@ -17,6 +17,7 @@ import '../seasons.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../services/notify.dart';
+import '../services/route_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'chat_sheet.dart';
@@ -535,6 +536,37 @@ class HunterView extends StatefulWidget {
 class _HunterViewState extends State<HunterView> {
   final map = MapController();
   final seenPing = <String, int>{};
+  WalkRoute? route;
+  String? routeTo;
+  bool routing = false;
+
+  /// Tap a hider: draw the shortest walking route from me to their spot.
+  Future<void> routeToHider(Player h, LatLng spot) async {
+    final me = LocationService.instance.last;
+    if (me == null) {
+      toast(context, 'Waiting for your GPS');
+      return;
+    }
+    if (routeTo == h.uid) {
+      setState(() {
+        route = null;
+        routeTo = null;
+      });
+      return;
+    }
+    HapticFeedback.selectionClick();
+    setState(() => routing = true);
+    final r = await WalkRoute.find(LatLng(me.latitude, me.longitude), spot);
+    if (!mounted) return;
+    setState(() {
+      routing = false;
+      route = r;
+      routeTo = h.uid;
+    });
+    try {
+      map.fitCamera(CameraFit.coordinates(coordinates: r.points, padding: const EdgeInsets.fromLTRB(60, 200, 60, 280)));
+    } catch (_) {}
+  }
 
   void fitAll(List<Player> hiders) {
     final pts = <LatLng>[
@@ -682,6 +714,16 @@ class _HunterViewState extends State<HunterView> {
                       borderStrokeWidth: 1,
                     ),
             ]),
+            if (route != null)
+              PolylineLayer(polylines: [
+                Polyline(points: route!.points, strokeWidth: 9, color: Colors.black.withOpacity(0.35)),
+                Polyline(
+                  points: route!.points,
+                  strokeWidth: 5,
+                  color: HuntColors.hunter,
+                  pattern: route!.straight ? StrokePattern.dashed(segments: const [12, 8]) : const StrokePattern.solid(),
+                ),
+              ]),
             MarkerLayer(markers: [
               if (!frozen)
                 for (final h in hiders)
@@ -689,14 +731,18 @@ class _HunterViewState extends State<HunterView> {
                     Marker(
                       point: LatLng(h.lat!, h.lng!),
                       width: MapPin.width,
-                      height: 74,
+                      height: MapPin.h(40),
                       alignment: Alignment.topCenter,
-                      child: MapPin(
-                        name: h.name,
-                        photo: h.photo,
-                        sub: agoText(h.pingAt),
-                        faded: nowMs() - h.pingAt > 90000,
-                        ring: h.color != 0 ? Color(h.color) : HuntColors.text,
+                      child: GestureDetector(
+                        onTap: () => routeToHider(h, LatLng(h.lat!, h.lng!)),
+                        child: MapPin(
+                          name: h.name,
+                          photo: h.photo,
+                          sub: agoText(h.pingAt),
+                          faded: nowMs() - h.pingAt > 90000,
+                          ring: routeTo == h.uid ? HuntColors.hunter : (h.color != 0 ? Color(h.color) : HuntColors.text),
+                          glow: routeTo == h.uid,
+                        ),
                       ),
                     ),
               for (final h in hiders)
@@ -704,16 +750,19 @@ class _HunterViewState extends State<HunterView> {
                   Marker(
                     point: LatLng(h.liveLat!, h.liveLng!),
                     width: MapPin.width,
-                    height: 74,
+                    height: MapPin.h(40),
                     alignment: Alignment.topCenter,
-                    child: MapPin(name: h.name, photo: h.photo, sub: 'LIVE · out of zone', ring: HuntColors.danger, glow: true),
+                    child: GestureDetector(
+                      onTap: () => routeToHider(h, LatLng(h.liveLat!, h.liveLng!)),
+                      child: MapPin(name: h.name, photo: h.photo, sub: 'LIVE · out of zone', ring: HuntColors.danger, glow: true),
+                    ),
                   ),
               for (final p in hunters)
                 if ((p.liveLat ?? p.lat) != null && p.uid != myUid)
                   Marker(
                     point: LatLng(p.liveLat ?? p.lat!, p.liveLng ?? p.lng!),
                     width: MapPin.width,
-                    height: 74,
+                    height: MapPin.h(40),
                     alignment: Alignment.topCenter,
                     child: MapPin(
                         name: p.name,
@@ -725,7 +774,7 @@ class _HunterViewState extends State<HunterView> {
                 Marker(
                   point: LatLng(myPos.latitude, myPos.longitude),
                   width: MapPin.width,
-                  height: 84,
+                  height: MapPin.h(48),
                   alignment: Alignment.topCenter,
                   child: MapPin(name: 'You', photo: widget.me.photo, ring: HuntColors.hunter, glow: true, size: 48),
                 ),
@@ -735,6 +784,42 @@ class _HunterViewState extends State<HunterView> {
             ),
           ],
         ),
+        if (routing || route != null)
+          Positioned(
+            left: 16,
+            right: 76,
+            top: MediaQuery.of(context).padding.top + 124,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+              decoration: BoxDecoration(
+                color: HuntColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: HuntColors.hunter),
+              ),
+              child: Row(children: [
+                Icon(Icons.directions_walk, color: HuntColors.hunter, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    routing
+                        ? 'Finding the shortest way...'
+                        : '${widget.players.any((p) => p.uid == routeTo) ? widget.players.firstWhere((p) => p.uid == routeTo).name : 'Hider'} · '
+                            '${distText(route!.metres)} · ~${max(1, (route!.seconds / 60).round())} min'
+                            '${route!.straight ? ' (straight line)' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() {
+                    route = null;
+                    routeTo = null;
+                  }),
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+              ]),
+            ),
+          ),
         if (frozen)
           Positioned.fill(
             child: Container(
@@ -1219,7 +1304,7 @@ class _HiderMap extends StatelessWidget {
                 Marker(
                   point: LatLng(p.liveLat!, p.liveLng!),
                   width: MapPin.width,
-                  height: 74,
+                  height: MapPin.h(40),
                   alignment: Alignment.topCenter,
                   child: MapPin(
                       name: p.name, photo: p.photo, sub: 'teammate', ring: p.color != 0 ? Color(p.color) : HuntColors.hider),
@@ -1228,7 +1313,7 @@ class _HiderMap extends StatelessWidget {
                 Marker(
                   point: LatLng(myPos.latitude, myPos.longitude),
                   width: MapPin.width,
-                  height: 84,
+                  height: MapPin.h(48),
                   alignment: Alignment.topCenter,
                   child: MapPin(name: 'You', photo: me.photo, ring: HuntColors.hunter, glow: true, size: 48),
                 ),
@@ -1299,7 +1384,7 @@ class _ImposterViewState extends State<ImposterView> {
                 Marker(
                   point: LatLng(p.lat!, p.lng!),
                   width: MapPin.width,
-                  height: 74,
+                  height: MapPin.h(40),
                   alignment: Alignment.topCenter,
                   child: MapPin(name: p.name, photo: p.photo, sub: agoText(p.pingAt), faded: t - p.pingAt > 90000),
                 ),
@@ -1307,7 +1392,7 @@ class _ImposterViewState extends State<ImposterView> {
               Marker(
                 point: LatLng(myPos.latitude, myPos.longitude),
                 width: MapPin.width,
-                height: 84,
+                height: MapPin.h(48),
                 alignment: Alignment.topCenter,
                 child: MapPin(
                     name: 'You', photo: me.photo, ring: iAmImp ? HuntColors.danger : HuntColors.hunter, glow: true, size: 48),

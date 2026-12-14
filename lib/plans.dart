@@ -90,8 +90,8 @@ const markerColors = <String, int>{
 int colorsAllowed(Plan p) => p == Plan.free ? 1 : (p == Plan.pro ? 4 : markerColors.length);
 
 /// Suggested avatars. VIP-only ones are last.
-const freeAvatars = ['fox', 'owl', 'cat', 'bear', 'eagle', 'ninja', 'ghost', 'robot'];
-const vipAvatars = ['tiger', 'dragon', 'phantom', 'king'];
+const freeAvatars = ['fox', 'wolf', 'owl', 'cat', 'bear', 'panda', 'eagle', 'ninja', 'ghost', 'robot', 'frog', 'penguin', 'monkey', 'koala', 'alien', 'rabbit'];
+const vipAvatars = ['tiger', 'dragon', 'phantom', 'king', 'lion', 'unicorn', 'trex', 'shark'];
 
 /// Quick emotes players can send during a game.
 const freeEmotes = [

@@ -224,7 +224,7 @@ class _DemoScreenState extends State<DemoScreen> {
   Marker pin(_Bot b, Offset where, {String? sub, Color? ring, bool faded = false, bool glow = false}) => Marker(
         point: at(where),
         width: MapPin.width,
-        height: 72,
+        height: MapPin.h(32),
         alignment: Alignment.topCenter,
         child: MapPin(
           name: b.name,

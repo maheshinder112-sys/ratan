@@ -62,7 +62,7 @@ class ReplayMap extends StatelessWidget {
                   Marker(
                     point: e.value.last,
                     width: MapPin.width,
-                    height: 64,
+                    height: MapPin.h(30),
                     alignment: Alignment.topCenter,
                     child: MapPin(name: e.key.name, photo: e.key.photo, ring: colorOf(e.key), size: 30),
                   ),
