@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -43,7 +44,23 @@ class _DemoScreenState extends State<DemoScreen> {
   Timer? tick;
   late LatLng centre;
   double radius = 260;
+  double shownRadius = 0;
   int clock = 30 * 60;
+  int headClock = 180;
+  final map = MapController();
+  double zoom = 16.6, shownZoom = 16.6;
+  int stepAt = DateTime.now().millisecondsSinceEpoch;
+  int pingAt = 0;
+  String flash = '';
+  int flashAt = 0;
+  static const stepMs = 6500;
+
+  int get nowMs => DateTime.now().millisecondsSinceEpoch;
+
+  void pop(String text) {
+    flash = text;
+    flashAt = nowMs;
+  }
   final bots = <_Bot>[
     _Bot('You', false, const Offset(0, 10)),
     _Bot('Riya', false, const Offset(-10, 0)),
@@ -62,11 +79,32 @@ class _DemoScreenState extends State<DemoScreen> {
     final p = LocationService.instance.last;
     centre = p != null ? LatLng(p.latitude, p.longitude) : const LatLng(30.9010, 75.8573);
     apply();
-    tick = Timer.periodic(const Duration(milliseconds: 60), (_) {
+    tick = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      final t = nowMs;
       for (final b in bots) {
         b.pos = Offset.lerp(b.pos, b.target, 0.06)!;
       }
+      // Hunters never stand still.
+      if (step >= 2) {
+        for (final b in bots.where((b) => b.hunter)) {
+          b.pos += Offset(sin(t / 400 + b.name.length) * 0.8, cos(t / 500 + b.name.length) * 0.8);
+        }
+      }
+      if (step == 1 && headClock > 0) {
+        headClock = max(0, headClock - 3);
+        if (headClock == 0) {
+          HapticFeedback.mediumImpact();
+          pop('GO!');
+        }
+      }
       if (step >= 2 && step < _cards.length && clock > 0) clock -= 1;
+      shownRadius += ((step >= 2 ? radius : 0) - shownRadius) * 0.08;
+      shownZoom += (zoom - shownZoom) * 0.06;
+      try {
+        map.move(centre, shownZoom);
+      } catch (_) {}
+      // Each step moves on by itself after a few seconds.
+      if (step < _cards.length && t - stepAt > stepMs) next();
       if (mounted) setState(() {});
     });
   }
@@ -78,13 +116,21 @@ class _DemoScreenState extends State<DemoScreen> {
   }
 
   void apply() {
+    stepAt = nowMs;
+    zoom = const [16.6, 15.9, 15.4, 15.4, 15.6, 16.2][min(step, 5)];
     switch (step) {
       case 1:
+        headClock = 180;
         bots[1].target = const Offset(-150, 90);
         bots[2].target = const Offset(170, 60);
         bots[3].target = const Offset(-60, -170);
         me.target = const Offset(120, -130);
+      case 2:
+        HapticFeedback.lightImpact();
       case 3:
+        pingAt = nowMs;
+        HapticFeedback.heavyImpact();
+        pop('PING');
         for (final h in hiders) {
           h.pinged = h.target;
         }
@@ -99,10 +145,19 @@ class _DemoScreenState extends State<DemoScreen> {
       case 4:
         radius = 170;
         bots[2].target = const Offset(150, 150);
+        Future.delayed(const Duration(milliseconds: 2200), () {
+          if (mounted && step == 4) {
+            HapticFeedback.heavyImpact();
+            pop('OUT OF ZONE');
+          }
+        });
       case 5:
         bots[4].target = bots[3].pos;
         Future.delayed(const Duration(milliseconds: 1600), () {
-          if (mounted) setState(() => bots[3].tagged = true);
+          if (!mounted) return;
+          HapticFeedback.heavyImpact();
+          pop('CAUGHT!');
+          setState(() => bots[3].tagged = true);
         });
       default:
         break;
@@ -111,6 +166,7 @@ class _DemoScreenState extends State<DemoScreen> {
 
   void next() {
     if (step < _cards.length) {
+      HapticFeedback.selectionClick();
       setState(() => step++);
       apply();
     }
@@ -173,24 +229,42 @@ class _DemoScreenState extends State<DemoScreen> {
     return Scaffold(
       body: Stack(children: [
         FlutterMap(
-          options: MapOptions(initialCenter: centre, initialZoom: 15.6),
+          mapController: map,
+          options: MapOptions(
+            initialCenter: centre,
+            initialZoom: 16.6,
+            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+          ),
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.learnandearn.hunt',
               tileBuilder: mapTileBuilder,
             ),
-            if (step >= 2)
-              CircleLayer(circles: [
+            CircleLayer(circles: [
+              if (shownRadius > 2)
                 CircleMarker(
                   point: centre,
-                  radius: radius,
+                  radius: shownRadius,
                   useRadiusInMeter: true,
-                  color: HuntColors.text.withOpacity(0.05),
-                  borderColor: HuntColors.hunter,
-                  borderStrokeWidth: 2,
+                  color: (out ? HuntColors.danger : HuntColors.hunter).withOpacity(0.06),
+                  borderColor: out && (nowMs ~/ 300).isEven ? HuntColors.danger : HuntColors.hunter,
+                  borderStrokeWidth: 2.5,
                 ),
-              ]),
+              if (step >= 3 && pingAt > 0)
+                for (final h in hiders.where((h) => h.pinged != null && h != me))
+                  for (var k = 0; k < 2; k++)
+                    if ((nowMs - pingAt - k * 450) > 0 && (nowMs - pingAt - k * 450) < 2600)
+                      CircleMarker(
+                        point: at(h.pinged!),
+                        radius: 8 + (nowMs - pingAt - k * 450) / 2600 * 70,
+                        useRadiusInMeter: true,
+                        color: Colors.transparent,
+                        borderColor: HuntColors.hider
+                            .withOpacity((1 - (nowMs - pingAt - k * 450) / 2600).clamp(0.0, 1.0).toDouble()),
+                        borderStrokeWidth: 2,
+                      ),
+            ]),
             MarkerLayer(markers: markers),
           ],
         ),
@@ -204,7 +278,14 @@ class _DemoScreenState extends State<DemoScreen> {
                     child: Container(
                       height: 3,
                       margin: const EdgeInsets.symmetric(horizontal: 2),
-                      color: i < step ? HuntColors.text : HuntColors.text.withOpacity(0.2),
+                      color: HuntColors.text.withOpacity(0.2),
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: i < step
+                            ? 1
+                            : (i == step ? ((nowMs - stepAt) / stepMs).clamp(0.0, 1.0).toDouble() : 0),
+                        child: Container(color: HuntColors.text),
+                      ),
                     ),
                   ),
                 TextButton(
@@ -219,7 +300,7 @@ class _DemoScreenState extends State<DemoScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(step <= 1 ? 'Head start' : 'Time left',
                           style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
-                      Text(step <= 1 ? '3:00' : '${clock ~/ 60}:${(clock % 60).toString().padLeft(2, '0')}',
+                      Text(step <= 1 ? '${headClock ~/ 60}:${(headClock % 60).toString().padLeft(2, '0')}' : '${clock ~/ 60}:${(clock % 60).toString().padLeft(2, '0')}',
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                     ]),
                   ),
@@ -242,6 +323,32 @@ class _DemoScreenState extends State<DemoScreen> {
             ]),
           ),
         ),
+        if (flash.isNotEmpty && nowMs - flashAt < 1100)
+          IgnorePointer(
+            child: Center(
+              child: Builder(builder: (_) {
+                final f = (nowMs - flashAt) / 1100;
+                final scale = f < 0.25 ? 0.6 + f / 0.25 * 0.5 : 1.1 - (f - 0.25) * 0.15;
+                final op = (f < 0.75 ? 1.0 : 1 - (f - 0.75) / 0.25).clamp(0.0, 1.0).toDouble();
+                final bad = flash == 'CAUGHT!' || flash == 'OUT OF ZONE';
+                return Opacity(
+                  opacity: op,
+                  child: Transform.scale(
+                    scale: scale,
+                    child: Text(flash,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 54,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 3,
+                          color: bad ? HuntColors.danger : HuntColors.text,
+                          shadows: const [Shadow(blurRadius: 30, color: Colors.black)],
+                        )),
+                  ),
+                );
+              }),
+            ),
+          ),
         Align(
           alignment: Alignment.bottomCenter,
           child: SafeArea(
@@ -272,12 +379,21 @@ class _DemoScreenState extends State<DemoScreen> {
                             setState(() {
                               step = 0;
                               radius = 260;
+                              shownRadius = 0;
+                              pingAt = 0;
+                              bots[0].target = const Offset(0, 10);
+                              bots[1].target = const Offset(-10, 0);
+                              bots[2].target = const Offset(10, 0);
+                              bots[3].target = const Offset(0, -10);
+                              bots[4].target = const Offset(4, 4);
+                              bots[5].target = const Offset(-4, 4);
                               clock = 30 * 60;
                               for (final b in bots) {
                                 b.pinged = null;
                                 b.tagged = false;
                               }
                             });
+                            apply();
                           },
                           child: const Text('Watch again', style: TextStyle(color: HuntColors.muted)),
                         ),
@@ -301,7 +417,18 @@ class _DemoScreenState extends State<DemoScreen> {
                           child: const Text('Watch again', style: TextStyle(color: HuntColors.muted)),
                         ),
                       ])
-                    : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    : AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 380),
+                        transitionBuilder: (c, a) => FadeTransition(
+                          opacity: a,
+                          child: SlideTransition(
+                            position: Tween(begin: const Offset(0, 0.25), end: Offset.zero)
+                                .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+                            child: c,
+                          ),
+                        ),
+                        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.bottomLeft, children: [...prev, if (cur != null) cur]),
+                        child: Column(key: ValueKey(step), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(_cards[step].$1,
                             style: const TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2)),
                         const SizedBox(height: 6),
@@ -309,8 +436,9 @@ class _DemoScreenState extends State<DemoScreen> {
                         const SizedBox(height: 6),
                         Text(_cards[step].$3, style: const TextStyle(color: HuntColors.muted, fontSize: 15)),
                         const SizedBox(height: 10),
-                        const Text('Tap to continue', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+                        const Text('Tap to skip ahead', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
                       ]),
+                      ),
               ),
             ),
           ),

@@ -5,18 +5,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Prefs {
   static bool mapNight = true;
   static bool useMiles = false;
+  static int? birthYear;
 
   static Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
       mapNight = p.getBool('mapNight') ?? true;
       useMiles = p.getBool('useMiles') ?? false;
+      birthYear = p.getInt('birthYear');
     } catch (_) {}
   }
 
   static Future<void> setMapNight(bool v) async {
     mapNight = v;
     (await SharedPreferences.getInstance()).setBool('mapNight', v);
+  }
+
+  static Future<void> setBirthYear(int y) async {
+    birthYear = y;
+    (await SharedPreferences.getInstance()).setInt('birthYear', y);
   }
 
   static Future<void> setMiles(bool v) async {

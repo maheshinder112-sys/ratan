@@ -78,22 +78,30 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
-  Widget unlock(IconData icon, String title, String sub, Season s) => Expanded(
-        child: Container(
-          height: 120,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: s.a.withOpacity(0.5)),
-            color: s.a.withOpacity(0.06),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, color: s.a),
-            const Spacer(),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
-          ]),
+  Widget unlock(IconData icon, String title, String sub, Season s) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: s.a.withOpacity(0.45)),
+          color: s.a.withOpacity(0.06),
         ),
+        child: Row(children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: s.a.withOpacity(0.15), borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: s.a),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+              const SizedBox(height: 2),
+              Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
+            ]),
+          ),
+        ]),
       );
 
   @override
@@ -133,8 +141,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                               style: TextStyle(color: s.a, fontSize: 12, fontWeight: FontWeight.w600)),
                         ),
                         const Spacer(),
-                        Text(s.name,
-                            style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w700, height: 1.05)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(s.name,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w700, height: 1.05)),
+                        ),
                         const SizedBox(height: 6),
                         Text(s.tagline, style: const TextStyle(fontSize: 16, color: Color(0xFFDADADA))),
                         const SizedBox(height: 14),
@@ -149,15 +162,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   const SizedBox(height: 22),
                   const Text('In this Pass', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
-                  Row(children: [
-                    unlock(Icons.palette_outlined, '${s.name} colour', 'Pin and name', s),
-                    const SizedBox(width: 10),
-                    unlock(Icons.emoji_emotions_outlined, '3 emotes', 'Festival lines', s),
-                    const SizedBox(width: 10),
-                    unlock(Icons.military_tech_outlined, 'Season badge', 'Yours forever', s),
-                  ]),
+                  unlock(Icons.palette_outlined, 'Season colour', 'Your pin and name glow in ${s.name} colours', s),
+                  unlock(Icons.emoji_emotions_outlined, '3 festival emotes', s.emotes.map((e) => '"$e"').join(' · '), s),
+                  unlock(Icons.military_tech_outlined, 'Season badge', 'Proof you played ${s.name}. Yours forever.', s),
                   const SizedBox(height: 18),
-                  const Text('Plus, all season long', style: TextStyle(color: HuntColors.muted)),
+                  const Text('Plus, all season long', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   for (final t in const [
                     'Every game mode, including Shrinking Zone and Infection',

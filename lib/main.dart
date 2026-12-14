@@ -6,6 +6,7 @@ import 'firebase_config.dart';
 import 'prefs.dart';
 import 'screens/main_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/age_screen.dart';
 import 'screens/demo_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/setup_screen.dart';
@@ -67,6 +68,7 @@ class _StartGateState extends State<StartGate> {
   Widget build(BuildContext context) {
     if (seen == null) return const Scaffold(backgroundColor: HuntColors.bg);
     if (seen == false) {
+      if (Prefs.birthYear == null) return AgeScreen(onDone: () => setState(() {}));
       return DemoScreen(onDone: () async {
         (await SharedPreferences.getInstance()).setBool('onboarded', true);
         if (mounted) setState(() => seen = true);
@@ -99,6 +101,10 @@ class AuthGate extends StatelessWidget {
             if (u == null) {
               // New account: the login screen creates the profile in a moment.
               return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+            if (u['birthYear'] == null && Prefs.birthYear != null) {
+              userRef(snap.data!.uid).set({'birthYear': Prefs.birthYear}, SetOptions(merge: true));
+              return SetupScreen(user: {...u, 'birthYear': Prefs.birthYear});
             }
             if (u['birthYear'] == null || u['safeAgreed'] != true) return SetupScreen(user: u);
             return const MainShell();
