@@ -119,9 +119,9 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
     _Bot('You', myPhoto, false, const Offset(10, 118)),
     _Bot('Riya', 'asset:cat', false, const Offset(-118, 46)),
     _Bot('Kabir', 'asset:owl', false, const Offset(118, 46)),
-    _Bot('Meher', 'asset:panda', false, const Offset(-6, -112)),
-    _Bot('Arjun', 'asset:wolf', true, const Offset(-42, -10)),
-    _Bot('Zoya', 'asset:tiger', true, const Offset(42, -10)),
+    _Bot('Meher', 'asset:panda', false, const Offset(-6, -150)),
+    _Bot('Arjun', 'asset:wolf', true, const Offset(-46, -34)),
+    _Bot('Zoya', 'asset:tiger', true, const Offset(46, -34)),
   ];
   _Bot get me => bots[0];
   _Bot get riya => bots[1];
@@ -136,13 +136,13 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
   bool get hunterView => step >= 2 && step <= 6;
 
   static const _cams = <int, (Offset, double)>{
-    -1: (Offset(0, -70), 16.0),
-    0: (Offset(0, -70), 16.0),
-    1: (Offset(0, -70), 15.95),
-    2: (Offset(0, -70), 15.95),
-    3: (Offset(0, -70), 15.95),
-    4: (Offset(0, -60), 15.95),
-    5: (Offset(0, -55), 16.15),
+    -1: (Offset(0, -45), 15.8),
+    0: (Offset(0, -45), 15.8),
+    1: (Offset(0, -45), 15.78),
+    2: (Offset(0, -45), 15.78),
+    3: (Offset(0, -45), 15.78),
+    4: (Offset(0, -40), 15.8),
+    5: (Offset(0, -40), 15.95),
     6: (Offset(-160, -30), 16.45),
     7: (Offset(0, -85), 15.8),
   };
@@ -617,7 +617,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
       if (step == -1) continue;
       final popped = b.popAt >= 0 && now >= b.popAt;
       if (!popped && step == 0) continue;
-      add(b.pos, _pin(b, b.pos, sub: released ? 'hunter' : 'waiting', ring: DarkColors.danger, scale: step == 0 ? popScale(b.popAt) : 1));
+      add(b.pos, _pin(b, b.pos, sub: released ? 'hunter' : null, ring: DarkColors.danger, scale: step == 0 ? popScale(b.popAt) : 1));
     }
     out.sort((a, b) => a.$1.compareTo(b.$1));
     return [for (final o in out) o.$2];
@@ -714,7 +714,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
                   ]),
                 ),
               ),
-              if (banner != null && now - bannerAt < 3.0) _banner(pad.top + 184),
+              if (banner != null && now - bannerAt < 2.7) _banner(pad.top + 184),
               if (scanAt > 0 && step == 6) _scanner(),
               if (flash.isNotEmpty && now - flashAt < 1.25) _flash(),
               Align(alignment: Alignment.bottomCenter, child: SafeArea(child: _card())),
@@ -881,7 +881,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
     final b = banner!;
     final f = now - bannerAt;
     final inP = Curves.easeOutBack.transform((f / 0.35).clamp(0.0, 1.0));
-    final outP = ((f - 2.5) / 0.5).clamp(0.0, 1.0);
+    final outP = ((f - 2.3) / 0.4).clamp(0.0, 1.0);
     return Positioned(
       left: 16,
       right: 16,

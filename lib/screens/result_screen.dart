@@ -8,6 +8,7 @@ import '../plans.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
+import '../ui/fx.dart';
 import '../widgets.dart';
 import 'lobby_screen.dart';
 import 'replay_map.dart';
@@ -72,9 +73,14 @@ class _ResultScreenState extends State<ResultScreen> {
     final survivors = players.where((p) => p.role == 'hider' && !p.caught).toList();
     final imp = game['mode'] == 'imposter';
     final hidersWin = imp ? game['winner'] == 'crew' : survivors.isNotEmpty;
+    final meList = players.where((p) => p.uid == myUid);
+    final iWon = !imp &&
+        meList.isNotEmpty &&
+        (meList.first.isHunter && meList.first.d['caughtBy'] == null ? !hidersWin : (hidersWin && !meList.first.caught));
     return Scaffold(
       body: Stack(children: [
         Positioned.fill(child: Sparks(color: hidersWin ? HuntColors.hider : HuntColors.hunter)),
+        Positioned.fill(child: ConfettiLayer(shot: iWon && earned != null ? 1 : 0, from: const Alignment(0, -0.45))),
         SafeArea(
         child: ListView(padding: EdgeInsets.all(24), children: [
           SizedBox(height: 24),
@@ -89,7 +95,7 @@ class _ResultScreenState extends State<ResultScreen> {
           SizedBox(height: 16),
           Text(imp ? (hidersWin ? 'The crew wins!' : 'The imposter wins!') : (hidersWin ? 'Hiders win!' : 'Hunters win!'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1)),
           SizedBox(height: 8),
           if (earned != null)
             TweenAnimationBuilder<int>(
@@ -97,7 +103,7 @@ class _ResultScreenState extends State<ResultScreen> {
               duration: Duration(milliseconds: 1200),
               builder: (_, v, __) => Text('+$v XP',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: HuntColors.gold)),
+                  style: display(30, weight: FontWeight.w900, color: HuntColors.hunter)),
             ),
           Text(earned == null ? 'Adding XP...' : 'added to your level',
               textAlign: TextAlign.center,
