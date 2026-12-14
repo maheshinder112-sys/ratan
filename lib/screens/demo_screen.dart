@@ -230,7 +230,7 @@ class _DemoScreenState extends State<DemoScreen> {
           name: b.name,
           photo: b == me ? myPhoto : b.photo,
           sub: sub,
-          ring: ring ?? (b.hunter ? HuntColors.hunter : HuntColors.hider),
+          ring: ring ?? (b.hunter ? DarkColors.hunter : DarkColors.hider),
           faded: faded,
           glow: glow,
           size: 32,
@@ -259,14 +259,14 @@ class _DemoScreenState extends State<DemoScreen> {
         if (!hunterView || (h == riya && (riyaLive || riya.tagged)))
           pin(h, h.pos,
               sub: h.tagged ? 'tagged' : (h == riya && riyaLive ? 'LIVE · outside zone' : null),
-              ring: h.tagged ? HuntColors.muted : (h == riya && riyaLive ? HuntColors.danger : null),
+              ring: h.tagged ? DarkColors.muted : (h == riya && riyaLive ? DarkColors.danger : null),
               glow: h == riya && riyaLive && !h.tagged),
-      pin(me, me.pos, sub: hunterView ? 'only you see this' : null, ring: HuntColors.hunter, glow: true),
-      for (final h in [arjun, zoya]) pin(h, h.pos, sub: 'hunter', ring: HuntColors.danger.withOpacity(0.9)),
+      pin(me, me.pos, sub: hunterView ? 'only you see this' : null, ring: DarkColors.hunter, glow: true),
+      for (final h in [arjun, zoya]) pin(h, h.pos, sub: 'hunter', ring: DarkColors.danger.withOpacity(0.9)),
     ];
 
     final pulse = ((t - pingAt) % 2400) / 2400;
-    return Scaffold(
+    return Theme(data: darkHuntTheme(), child: Scaffold(
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: done ? null : next,
@@ -296,8 +296,8 @@ class _DemoScreenState extends State<DemoScreen> {
                     point: centre,
                     radius: shownRadius,
                     useRadiusInMeter: true,
-                    color: HuntColors.hunter.withOpacity(0.05),
-                    borderColor: riyaOut && (t ~/ 300).isEven ? HuntColors.danger : HuntColors.hunter,
+                    color: DarkColors.hunter.withOpacity(0.05),
+                    borderColor: riyaOut && (t ~/ 300).isEven ? DarkColors.danger : DarkColors.hunter,
                     borderStrokeWidth: 3,
                   ),
                 if (step == 3)
@@ -309,7 +309,7 @@ class _DemoScreenState extends State<DemoScreen> {
                           radius: 8 + ((pulse + k * 0.5) % 1) * 80,
                           useRadiusInMeter: true,
                           color: Colors.transparent,
-                          borderColor: HuntColors.hider.withOpacity(1 - (pulse + k * 0.5) % 1),
+                          borderColor: DarkColors.hider.withOpacity(1 - (pulse + k * 0.5) % 1),
                           borderStrokeWidth: 2,
                         ),
               ]),
@@ -342,9 +342,9 @@ class _DemoScreenState extends State<DemoScreen> {
                 SizedBox(height: 8),
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: HuntColors.text, borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: DarkColors.text, borderRadius: BorderRadius.circular(20)),
                   child: Text('HUNTERS\' VIEW',
-                      style: TextStyle(color: HuntColors.bg, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                      style: TextStyle(color: DarkColors.bg, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
                 ),
               ],
             ]),
@@ -354,7 +354,7 @@ class _DemoScreenState extends State<DemoScreen> {
         Align(alignment: Alignment.bottomCenter, child: SafeArea(child: _card())),
       ]),
       ),
-    );
+    ));
   }
 
   Widget _progress(int t) => Container(
@@ -417,7 +417,7 @@ class _DemoScreenState extends State<DemoScreen> {
                   child: LinearProgressIndicator(
                     value: pingFrac.clamp(0.0, 1.0).toDouble(),
                     minHeight: 4,
-                    color: HuntColors.hunter,
+                    color: DarkColors.hunter,
                     backgroundColor: Colors.white12,
                   ),
                 ),
@@ -449,7 +449,7 @@ class _DemoScreenState extends State<DemoScreen> {
                   fontSize: 58,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 2,
-                  color: bad ? HuntColors.danger : Colors.white,
+                  color: bad ? DarkColors.danger : Colors.white,
                   shadows: [Shadow(blurRadius: 30, color: Colors.black)],
                 )),
           ),
@@ -462,18 +462,18 @@ class _DemoScreenState extends State<DemoScreen> {
     final Widget body;
     if (done && widget.onDone != null) {
       body = Column(key: ValueKey('end1'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('THAT\'S THE GAME', style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        Text('THAT\'S THE GAME', style: TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
         SizedBox(height: 6),
         Text('You\'re ready to play.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
         SizedBox(height: 6),
         Text('Sign in and promise to play safe. Then grab your crew.', style: TextStyle(color: Colors.white70)),
         SizedBox(height: 16),
         SizedBox(height: 54, child: ElevatedButton(onPressed: widget.onDone, child: Text('Continue'))),
-        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: HuntColors.muted))),
+        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: DarkColors.muted))),
       ]);
     } else if (done) {
       body = Column(key: ValueKey('end2'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('YOUR MOVE', style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        Text('YOUR MOVE', style: TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
         SizedBox(height: 6),
         Text('Round up your crew.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
         SizedBox(height: 6),
@@ -483,18 +483,18 @@ class _DemoScreenState extends State<DemoScreen> {
         SizedBox(height: 54, child: ElevatedButton(onPressed: () => Navigator.pop(context, 'host'), child: Text('Host a game'))),
         SizedBox(height: 8),
         SizedBox(height: 54, child: OutlinedButton(onPressed: () => Navigator.pop(context, 'join'), child: Text('Join with a code'))),
-        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: HuntColors.muted))),
+        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: DarkColors.muted))),
         SizedBox(height: 4),
         Text('These are the usual settings. The host can change the times, turn pings off or drop the zone.',
-            textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+            textAlign: TextAlign.center, style: TextStyle(color: DarkColors.muted, fontSize: 12)),
         SizedBox(height: 6),
         Text('Trouble during a round? Tap the red SOS button.',
-            textAlign: TextAlign.center, style: TextStyle(color: HuntColors.danger, fontSize: 12, fontWeight: FontWeight.w700)),
+            textAlign: TextAlign.center, style: TextStyle(color: DarkColors.danger, fontSize: 12, fontWeight: FontWeight.w700)),
       ]);
     } else {
       final s = _steps[step];
       body = Column(key: ValueKey(step), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.$1, style: TextStyle(color: HuntColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        Text(s.$1, style: TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
         SizedBox(height: 6),
         Text(s.$2, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
         SizedBox(height: 8),

@@ -326,11 +326,11 @@ class _GodMode extends StatelessWidget {
               border: Border.all(color: HuntColors.text),
             ),
             child: Row(children: [
-              Icon(Icons.bolt, color: HuntColors.text, size: 34),
+              Icon(Icons.bolt, color: Colors.white, size: 34),
               SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(me ? 'GOD MODE' : '${u['name'] ?? 'Player'}'.toUpperCase(), style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 18)),
+                  Text(me ? 'GOD MODE' : '${u['name'] ?? 'Player'}'.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 18)),
                   Text('Hunter Lv ${levelForXp(hx)} · Hider Lv ${levelForXp(dx)} · ${planLabel(activePlan(u))}',
                       style: TextStyle(color: Color(0xFFD8DCE6), fontSize: 12)),
                 ]),

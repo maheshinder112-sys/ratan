@@ -114,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(color: HuntColors.gold, fontWeight: FontWeight.w900, letterSpacing: 2.5)),
             SizedBox(height: 2),
             Text(claimed ? '🔥 $streak-day streak · come back tomorrow' : 'Claim +${dailyReward(next)} XP · day $next',
-                style: TextStyle(color: Color(0xFFD8DCE6), fontSize: 13)),
+                style: TextStyle(color: HuntColors.muted, fontSize: 13)),
           ]),
         ),
         if (!claimed)

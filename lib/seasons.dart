@@ -129,7 +129,11 @@ class _SeasonArtState extends State<SeasonArt> with SingleTickerProviderStateMix
             bottom: -20,
             child: Icon(s.icon, size: widget.height * 0.6, color: Colors.white.withOpacity(0.07)),
           ),
-          if (widget.child != null) widget.child!,
+          if (widget.child != null)
+            DefaultTextStyle.merge(
+              style: TextStyle(color: Colors.white),
+              child: IconTheme.merge(data: IconThemeData(color: Colors.white), child: widget.child!),
+            ),
         ]),
       ),
     );

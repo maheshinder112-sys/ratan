@@ -75,9 +75,9 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
             for (final h in hiders)
               Marker(
                 point: LatLng(c.latitude + (h.latitude - c.latitude) * spread, c.longitude + (h.longitude - c.longitude) * spread),
-                child: dot(HuntColors.hider),
+                child: dot(DarkColors.hider),
               ),
-            for (final h in hunters) Marker(point: h, child: dot(HuntColors.hunter)),
+            for (final h in hunters) Marker(point: h, child: dot(DarkColors.hunter)),
           ]),
         ];
       case 1:
@@ -89,11 +89,11 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
                 radius: 10 + pulse * 90,
                 useRadiusInMeter: true,
                 color: Colors.transparent,
-                borderColor: HuntColors.hider.withOpacity(1 - pulse),
+                borderColor: DarkColors.hider.withOpacity(1 - pulse),
                 borderStrokeWidth: 2,
               ),
           ]),
-          MarkerLayer(markers: [for (final h in hiders) Marker(point: h, child: dot(HuntColors.hider))]),
+          MarkerLayer(markers: [for (final h in hiders) Marker(point: h, child: dot(DarkColors.hider))]),
         ];
       case 2:
         final r = 260 - 70 * ((sin(t / 1400) + 1) / 2);
@@ -103,21 +103,21 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
               point: c,
               radius: r,
               useRadiusInMeter: true,
-              color: HuntColors.hunter.withOpacity(0.08),
-              borderColor: HuntColors.hunter,
+              color: DarkColors.hunter.withOpacity(0.08),
+              borderColor: DarkColors.hunter,
               borderStrokeWidth: 3,
             ),
           ]),
           MarkerLayer(markers: [
-            Marker(point: at(r + 40, 0), child: dot((t ~/ 300).isEven ? HuntColors.danger : HuntColors.hider)),
+            Marker(point: at(r + 40, 0), child: dot((t ~/ 300).isEven ? DarkColors.danger : DarkColors.hider)),
           ]),
         ];
       case 3:
         final k = ((sin(t / 800) + 1) / 2);
         return [
           MarkerLayer(markers: [
-            Marker(point: at(-60 + 50 * k, 0), child: dot(HuntColors.hunter, size: 22)),
-            Marker(point: at(10, 0), child: dot(k > 0.85 ? HuntColors.muted : HuntColors.hider, size: 22)),
+            Marker(point: at(-60 + 50 * k, 0), child: dot(DarkColors.hunter, size: 22)),
+            Marker(point: at(10, 0), child: dot(k > 0.85 ? DarkColors.muted : DarkColors.hider, size: 22)),
           ]),
         ];
       default:
@@ -128,11 +128,11 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
               radius: 40 + pulse * 120,
               useRadiusInMeter: true,
               color: Colors.transparent,
-              borderColor: HuntColors.danger.withOpacity(1 - pulse),
+              borderColor: DarkColors.danger.withOpacity(1 - pulse),
               borderStrokeWidth: 3,
             ),
           ]),
-          MarkerLayer(markers: [Marker(point: c, child: dot(HuntColors.danger, size: 24))]),
+          MarkerLayer(markers: [Marker(point: c, child: dot(DarkColors.danger, size: 24))]),
         ];
     }
   }
@@ -141,7 +141,7 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
   Widget build(BuildContext context) {
     final s = _steps[i];
     final last = i == _steps.length - 1;
-    return Scaffold(
+    return Theme(data: darkHuntTheme(), child: Scaffold(
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
@@ -209,7 +209,7 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
                   child: Column(key: ValueKey(i), crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s.$1,
                         style: TextStyle(
-                            color: i == 4 ? HuntColors.danger : HuntColors.hunter,
+                            color: i == 4 ? DarkColors.danger : DarkColors.hunter,
                             letterSpacing: 3,
                             fontWeight: FontWeight.w800)),
                     SizedBox(height: 10),
@@ -228,6 +228,6 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
           ),
         ]),
       ),
-    );
+    ));
   }
 }

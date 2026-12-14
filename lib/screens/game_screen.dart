@@ -415,7 +415,7 @@ class _GameScreenState extends State<GameScreen> {
                           fontSize: cdLeft > 1000 ? 160 : 90,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 4,
-                          color: m.isHunter ? HuntColors.text : HuntColors.text,
+                          color: Colors.white,
                           shadows: [Shadow(color: Colors.white38, blurRadius: 30)],
                         )),
                   ),
@@ -1192,7 +1192,7 @@ class HiderView extends StatelessWidget {
           if (near != null && near < alertM)
             Container(
               padding: EdgeInsets.all(14),
-              decoration: card(color: Color(0xFF1A1E2A), border: Color(0xFF4A2A30)),
+              decoration: card(color: HuntColors.danger.withOpacity(0.1), border: HuntColors.danger.withOpacity(0.5)),
               child: Row(children: [
                 Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
                 SizedBox(width: 12),
@@ -1741,7 +1741,7 @@ class _RadioButton extends StatelessWidget {
                     : [BoxShadow(color: Colors.black26, blurRadius: 6)],
               ),
               child: Icon(on ? Icons.mic : Icons.settings_voice_outlined,
-                  color: on ? Colors.black : (ready ? HuntColors.text : HuntColors.muted)),
+                  color: on ? HuntColors.onHunter : (ready ? HuntColors.text : HuntColors.muted)),
             ),
           ),
         ),

@@ -202,7 +202,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             decoration: BoxDecoration(
                                 color: HuntColors.hunter, borderRadius: BorderRadius.circular(20)),
                             child: Text('Change',
-                                style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 13)),
+                                style: TextStyle(color: HuntColors.onHunter, fontWeight: FontWeight.w900, fontSize: 13)),
                           )
                         : null,
                   ),
@@ -300,10 +300,7 @@ class _TeamCard extends StatelessWidget {
     return Container(
       margin: EdgeInsets.only(bottom: 14),
       padding: EdgeInsets.all(16),
-      decoration: card(
-        color: hunter ? Color(0xFF1A0E12) : Color(0xFF1A1D26),
-        border: hunter ? Color(0xFF3A404C) : Color(0xFF3A404C),
-      ),
+      decoration: card(border: hunter ? HuntColors.hunter.withOpacity(0.5) : null),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(hunter ? Icons.gps_fixed : Icons.visibility_off, color: c, size: 20),

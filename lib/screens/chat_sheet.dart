@@ -50,9 +50,9 @@ class _ChatSheetState extends State<_ChatSheet> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (lock) ...[Icon(Icons.lock, size: 14, color: on ? Colors.black : HuntColors.muted), SizedBox(width: 4)],
+              if (lock) ...[Icon(Icons.lock, size: 14, color: on ? HuntColors.onHunter : HuntColors.muted), SizedBox(width: 4)],
               Text(label,
-                  style: TextStyle(fontWeight: FontWeight.w800, color: on ? Colors.black : HuntColors.text)),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: on ? HuntColors.onHunter : HuntColors.text)),
             ]),
           ),
         ),

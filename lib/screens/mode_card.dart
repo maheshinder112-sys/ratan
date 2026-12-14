@@ -70,7 +70,7 @@ class ModeCard extends StatelessWidget {
                 child: Container(
                   padding: EdgeInsets.all(4),
                   decoration: BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle),
-                  child: Icon(Icons.check, size: 16, color: Colors.black),
+                  child: Icon(Icons.check, size: 16, color: HuntColors.onHunter),
                 ),
               ),
             if (locked)

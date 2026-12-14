@@ -89,9 +89,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   final medal = i == 0
                       ? HuntColors.text
                       : i == 1
-                          ? Color(0xFFCDD3DE)
+                          ? (HuntColors.light ? Color(0xFF7D8494) : Color(0xFFCDD3DE))
                           : i == 2
-                              ? Color(0xFFB8C0D0)
+                              ? (HuntColors.light ? Color(0xFFA0785A) : Color(0xFFB8C0D0))
                               : null;
                   final plan = activePlan(u).name;
                   return TweenAnimationBuilder<double>(

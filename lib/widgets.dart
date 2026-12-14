@@ -399,7 +399,7 @@ class Glass extends StatelessWidget {
     final edge = border ??
         Border.all(
             color: on
-                ? (HuntColors.light ? Colors.white.withOpacity(0.8) : Colors.white.withOpacity(0.14))
+                ? (HuntColors.light ? Colors.black.withOpacity(0.10) : Colors.white.withOpacity(0.14))
                 : HuntColors.line);
     final box = Container(
       width: width,
@@ -415,8 +415,9 @@ class Glass extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color.lerp(base, Colors.white, HuntColors.light ? 0.3 : 0.08)!.withOpacity(opacity + 0.12),
-                  base.withOpacity(opacity),
+                  Color.lerp(base, Colors.white, HuntColors.light ? 0.3 : 0.08)!
+                      .withOpacity((HuntColors.light ? opacity + 0.25 : opacity + 0.12).clamp(0.0, 1.0)),
+                  base.withOpacity((HuntColors.light ? opacity + 0.18 : opacity).clamp(0.0, 1.0)),
                 ],
               )
             : null,
@@ -431,7 +432,17 @@ class Glass extends StatelessWidget {
                 borderRadius: radius,
                 child: BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: box)))
         : box;
-    return margin == null ? out : Padding(padding: margin!, child: out);
+    final shadowed = HuntColors.light
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              shape: shape,
+              borderRadius: circle ? null : radius,
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 18, offset: Offset(0, 6))],
+            ),
+            child: out,
+          )
+        : out;
+    return margin == null ? shadowed : Padding(padding: margin!, child: shadowed);
   }
 }
 

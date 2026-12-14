@@ -15,6 +15,8 @@ class HuntColors {
   static Color get hiderSoft => raised;
   static Color get danger => light ? const Color(0xFFE0313F) : const Color(0xFFFF5A66);
   static Color get gold => text;
+  /// Text/icon colour on top of the accent colour.
+  static Color get onHunter => light ? Colors.white : const Color(0xFF04121B);
 }
 
 ThemeData huntTheme() {
@@ -106,4 +108,30 @@ String mmss(int ms) {
   if (ms < 0) ms = 0;
   final s = ms ~/ 1000;
   return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
+/// Fixed dark palette for screens that always sit on a night map (demo,
+/// How it works), so they stay readable in light mode too.
+class DarkColors {
+  static const bg = Color(0xFF0E0E10);
+  static const surface = Color(0xFF18181B);
+  static const raised = Color(0xFF222226);
+  static const line = Color(0xFF26262A);
+  static const text = Color(0xFFF2F2F2);
+  static const muted = Color(0xFF8A8D96);
+  static const hunter = Color(0xFF5CC8FF);
+  static const hunterSoft = raised;
+  static const hider = text;
+  static const hiderSoft = raised;
+  static const danger = Color(0xFFFF5A66);
+  static const gold = text;
+}
+
+/// The dark theme, whatever the app look is set to.
+ThemeData darkHuntTheme() {
+  final was = HuntColors.light;
+  HuntColors.light = false;
+  final t = huntTheme();
+  HuntColors.light = was;
+  return t;
 }

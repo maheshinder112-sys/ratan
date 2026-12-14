@@ -137,10 +137,13 @@ class StatsBlock extends StatelessWidget {
             padding: EdgeInsets.all(18),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: HuntColors.line),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF1C2A36), Color(0xFF141418)],
+                colors: HuntColors.light
+                    ? [Color(0xFFDDEFFB), Colors.white]
+                    : [Color(0xFF1C2A36), Color(0xFF141418)],
               ),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
