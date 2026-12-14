@@ -473,8 +473,10 @@ class GameService {
   static Future<void> setOutside(String code, int since) =>
       playersRef(code).doc(myUid).update({'outSince': since});
 
-  static Future<void> sendChat(String code, Player me, String text) => chatRef(code).add({
+  static Future<void> sendChat(String code, Player me, String text, {bool all = false}) => chatRef(code).add({
         'uid': myUid,
+        if (all) 'to': 'all',
+        'plan': me.plan,
         'name': me.name,
         'team': me.team,
         'role': me.role,
