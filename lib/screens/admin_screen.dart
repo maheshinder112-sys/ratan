@@ -183,6 +183,7 @@ class _SettingsState extends State<_Settings> {
     'upiId': TextEditingController(),
     'upiName': TextEditingController(),
     'supportPhone': TextEditingController(),
+    'agoraAppId': TextEditingController(),
     for (final k in defaultPrices.keys) k: TextEditingController(),
   };
   bool loaded = false;
@@ -195,6 +196,7 @@ class _SettingsState extends State<_Settings> {
       c['upiId']!.text = ((d['upiId'] ?? '') as String).isEmpty ? defaultUpiId : d['upiId'] as String;
       c['upiName']!.text = (d['upiName'] ?? 'HUNT') as String;
       c['supportPhone']!.text = (d['supportPhone'] ?? '') as String;
+      c['agoraAppId']!.text = (d['agoraAppId'] ?? '') as String;
       for (final k in defaultPrices.keys) {
         c[k]!.text = '${d[k] ?? defaultPrices[k]}';
       }
@@ -207,6 +209,7 @@ class _SettingsState extends State<_Settings> {
       'upiId': c['upiId']!.text.trim(),
       'upiName': c['upiName']!.text.trim(),
       'supportPhone': c['supportPhone']!.text.trim(),
+      'agoraAppId': c['agoraAppId']!.text.trim(),
     };
     for (final k in defaultPrices.keys) {
       data[k] = int.tryParse(c[k]!.text.trim()) ?? defaultPrices[k];
@@ -237,6 +240,13 @@ class _SettingsState extends State<_Settings> {
       Text('Prices (₹)', style: TextStyle(fontWeight: FontWeight.w700)),
       SizedBox(height: 12),
       field('pass', 'HUNT Pass (one season)', number: true),
+      SizedBox(height: 8),
+      Text('Team radio', style: TextStyle(fontWeight: FontWeight.w700)),
+      SizedBox(height: 4),
+      Text('Paste the App ID from console.agora.io (project in Testing mode, no certificate).',
+          style: TextStyle(color: HuntColors.muted)),
+      SizedBox(height: 12),
+      field('agoraAppId', 'Agora App ID'),
       ElevatedButton(onPressed: save, child: Text('Save settings')),
     ]);
   }

@@ -12,6 +12,9 @@ if ! grep -q "ACCESS_FINE_LOCATION" "$MANIFEST"; then
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>\
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\
     <uses-permission android:name="android.permission.WAKE_LOCK"/>\
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\
     <application#' "$MANIFEST"
 fi
 

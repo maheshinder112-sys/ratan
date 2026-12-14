@@ -18,6 +18,7 @@ import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../services/notify.dart';
 import '../services/route_service.dart';
+import '../services/radio_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'chat_sheet.dart';
@@ -60,6 +61,7 @@ class _GameScreenState extends State<GameScreen> {
   int shrinkStep = 0;
   final seenPings = <String, int>{};
   final seenCaught = <String>{};
+  String radioTried = '';
 
   Player? get me {
     for (final p in players) {
@@ -213,6 +215,7 @@ class _GameScreenState extends State<GameScreen> {
     if (g.status == 'finished') return finish();
     if (m == null) return;
     final t = nowMs();
+    joinRadio(g, m);
 
     if (!headStartAlerted && g.startedAt > 0 && t >= g.firstPingAt && t - g.firstPingAt < 60000) {
       headStartAlerted = true;
@@ -328,9 +331,29 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  /// Team radio: hunters share one channel, each hider team has its own.
+  void joinRadio(Game g, Player m) {
+    if (g.modeId == 'imposter' || g.status != 'running' || finished) return;
+    final ch = 'hunt_${widget.code}_${m.isHunter ? 'h' : 't${m.team}'}';
+    if (ch == radioTried) return;
+    radioTried = ch;
+    TeamRadio.instance.join(ch, myUid).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  String radioNames(Set<int> ids) {
+    final names = [
+      for (final p in players)
+        if (ids.contains(TeamRadio.agoraUid(p.uid))) p.name
+    ];
+    return names.isEmpty ? 'Someone' : names.join(', ');
+  }
+
   Future<void> finish() async {
     if (finished) return;
     finished = true;
+    TeamRadio.instance.leave();
     await loc.stop();
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -345,6 +368,7 @@ class _GameScreenState extends State<GameScreen> {
     await userRef().set({'currentGame': FieldValue.delete()}, SetOptions(merge: true));
     await loc.stop();
     finished = true;
+    TeamRadio.instance.leave();
     if (mounted) Navigator.pop(context);
   }
 
@@ -354,6 +378,7 @@ class _GameScreenState extends State<GameScreen> {
     _pSub?.cancel();
     _tick?.cancel();
     _shake?.cancel();
+    TeamRadio.instance.leave();
     super.dispose();
   }
 
@@ -427,8 +452,44 @@ class _GameScreenState extends State<GameScreen> {
               onPressed: openEmotes,
               child: Icon(Icons.emoji_emotions_outlined, color: HuntColors.text),
             ),
+            if (g.modeId != 'imposter') ...[
+              SizedBox(height: 10),
+              _RadioButton(),
+            ],
           ]),
         ),
+        if (g.modeId != 'imposter')
+          Positioned(
+            right: 70,
+            top: MediaQuery.of(context).padding.top + 124 + 3 * 46 + 18,
+            child: ValueListenableBuilder<Set<int>>(
+              valueListenable: TeamRadio.instance.talking,
+              builder: (_, ids, __) => AnimatedSwitcher(
+                duration: Duration(milliseconds: 200),
+                child: ids.isEmpty
+                    ? SizedBox.shrink()
+                    : Container(
+                        key: ValueKey(ids.length),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: HuntColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: HuntColors.hunter),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.graphic_eq, size: 16, color: HuntColors.hunter),
+                          SizedBox(width: 6),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: 160),
+                            child: Text(radioNames(ids),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                          ),
+                        ]),
+                      ),
+              ),
+            ),
+          ),
         if (outside && !m.isHunter && !m.caught)
           Positioned(
             left: 16,
@@ -1653,5 +1714,76 @@ class _ImposterViewState extends State<ImposterView> {
         'ms': nowMs(),
       });
     } catch (_) {}
+  }
+}
+
+
+/// Hold to talk to your team. The small button under it mutes incoming voice
+/// (handy when you are hiding close to a hunter).
+class _RadioButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final r = TeamRadio.instance;
+    return Column(children: [
+      ValueListenableBuilder<bool>(
+        valueListenable: r.ready,
+        builder: (_, ready, __) => ValueListenableBuilder<bool>(
+          valueListenable: r.talkingMe,
+          builder: (_, on, __) => Listener(
+            onPointerDown: (_) {
+              if (!ready) {
+                toast(context, r.error ?? 'Radio is connecting...');
+                return;
+              }
+              HapticFeedback.mediumImpact();
+              r.talk(true);
+            },
+            onPointerUp: (_) {
+              if (on || r.talkingMe.value) HapticFeedback.lightImpact();
+              r.talk(false);
+            },
+            onPointerCancel: (_) => r.talk(false),
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: 150),
+              width: on ? 58 : 48,
+              height: on ? 58 : 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: on ? HuntColors.hunter : HuntColors.surface,
+                border: Border.all(color: ready ? HuntColors.hunter : HuntColors.line, width: 2),
+                boxShadow: on
+                    ? [BoxShadow(color: HuntColors.hunter.withOpacity(0.6), blurRadius: 18, spreadRadius: 2)]
+                    : [BoxShadow(color: Colors.black26, blurRadius: 6)],
+              ),
+              child: Icon(on ? Icons.mic : Icons.settings_voice_outlined,
+                  color: on ? Colors.black : (ready ? HuntColors.text : HuntColors.muted)),
+            ),
+          ),
+        ),
+      ),
+      SizedBox(height: 2),
+      Text('HOLD', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: HuntColors.muted)),
+      SizedBox(height: 4),
+      ValueListenableBuilder<bool>(
+        valueListenable: r.speakerOn,
+        builder: (_, sp, __) => GestureDetector(
+          onTap: () {
+            r.toggleSpeaker();
+            toast(context, sp ? 'Radio muted. You will not hear your team.' : 'Radio sound on');
+          },
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: HuntColors.surface,
+              border: Border.all(color: HuntColors.line),
+            ),
+            child: Icon(sp ? Icons.volume_up : Icons.volume_off, size: 16,
+                color: sp ? HuntColors.text : HuntColors.danger),
+          ),
+        ),
+      ),
+    ]);
   }
 }
