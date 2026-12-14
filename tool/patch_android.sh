@@ -139,7 +139,7 @@ if [ -f "$G" ] && ! grep -q "libagora_" "$G"; then
 android {
     packagingOptions {
         jniLibs {
-            excludes += ['lib/x86/**', 'lib/x86_64/**', 'lib/**/libagora_*_extension.so', 'lib/**/libagora-fdkaac.so']
+            excludes += ['lib/x86/**', 'lib/x86_64/**', 'lib/**/libagora_*_extension.so']
         }
     }
 }
@@ -152,7 +152,7 @@ if [ -f "$K" ] && ! grep -q "libagora_" "$K"; then
 android {
     packaging {
         jniLibs {
-            excludes += listOf("lib/x86/**", "lib/x86_64/**", "lib/**/libagora_*_extension.so", "lib/**/libagora-fdkaac.so")
+            excludes += listOf("lib/x86/**", "lib/x86_64/**", "lib/**/libagora_*_extension.so")
         }
     }
 }
