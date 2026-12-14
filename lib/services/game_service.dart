@@ -483,6 +483,8 @@ class GameService {
     final q = await _db.collection('users').where('friendCode', isEqualTo: code).limit(1).get();
     if (q.docs.isEmpty) return 'No player found with this code';
     final f = q.docs.first;
+    final had = (await friendsRef().doc(f.id).get()).exists;
+    if (!had) await userRef().set({'friendCount': FieldValue.increment(1)}, SetOptions(merge: true));
     await friendsRef().doc(f.id).set({
       'name': f.data()['name'] ?? 'Player',
       'photo': f.data()['photo'] ?? '',
@@ -491,7 +493,10 @@ class GameService {
     return null;
   }
 
-  static Future<void> removeFriend(String uid) => friendsRef().doc(uid).delete();
+  static Future<void> removeFriend(String uid) async {
+    await friendsRef().doc(uid).delete();
+    await userRef().set({'friendCount': FieldValue.increment(-1)}, SetOptions(merge: true));
+  }
 
   static Future<void> sendInvite(String toUid, String gameCode, String fromName) =>
       invitesRef.doc('${toUid}_$gameCode').set({
@@ -624,6 +629,9 @@ class GameService {
     double f(String k) => ((u0[k] ?? 0) as num).toDouble();
     upd['totalM'] = FieldValue.increment(dist.round());
     if (win) upd['wins'] = FieldValue.increment(1);
+    if (g0['mode'] == 'night') upd['nightGames'] = FieldValue.increment(1);
+    if (imposter && win) upd[iAmImp ? 'impWins' : 'crewWins'] = FieldValue.increment(1);
+    upd['seasons'] = FieldValue.arrayUnion([seasonKey()]);
     if (dist > f('farthestM')) upd['farthestM'] = dist.round();
     if (top > f('topKmh')) upd['topKmh'] = double.parse(top.toStringAsFixed(1));
     if (wasHider && !caughtNow && timeMs > f('bestEscapeMs')) upd['bestEscapeMs'] = timeMs;

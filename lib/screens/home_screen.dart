@@ -10,6 +10,7 @@ import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../achievements2.dart';
 import 'demo_screen.dart';
 import 'qr_scan_screen.dart';
 import 'how_it_works.dart';
@@ -32,20 +33,34 @@ class _HomeScreenState extends State<HomeScreen> {
   final shownBadges = <String>{};
   bool claiming = false;
 
+  bool achChecking = false;
+
+  /// Celebrates any achievement level reached since last time.
   void checkBadges(Map<String, dynamic> u) {
-    final seen = List<String>.from((u['seenBadges'] ?? const []) as List);
-    final fresh = badges.where((b) => hasBadge(b, u) && !seen.contains(b.id) && !shownBadges.contains(b.id)).toList();
-    if (fresh.isEmpty) return;
-    for (final b in fresh) {
-      shownBadges.add(b.id);
+    if (achChecking) return;
+    final now = {for (final a in achievements) a.id: a.tier(u)};
+    final saved = u['achTiers'];
+    if (saved is! Map) {
+      achChecking = true;
+      userRef().set({'achTiers': now}, SetOptions(merge: true)).whenComplete(() => achChecking = false);
+      return;
     }
+    final fresh = [
+      for (final a in achievements)
+        if ((now[a.id] ?? 0) > ((saved[a.id] ?? 0) as num).toInt()) a,
+    ];
+    if (fresh.isEmpty) return;
+    achChecking = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      for (final b in fresh) {
-        if (!mounted) return;
-        showFx(context, 'BADGE UNLOCKED', icon: b.icon, color: b.color, sub: b.name);
-        await Future.delayed(const Duration(milliseconds: 2000));
+      for (final a in fresh) {
+        if (!mounted) break;
+        final t = now[a.id]!;
+        HapticFeedback.heavyImpact();
+        showFx(context, 'ACHIEVEMENT', icon: a.icon, color: tierColors[t - 1], sub: '${a.name} · ${tierNames[t - 1]}');
+        await Future.delayed(const Duration(milliseconds: 2200));
       }
-      await userRef().set({'seenBadges': FieldValue.arrayUnion(fresh.map((b) => b.id).toList())}, SetOptions(merge: true));
+      await userRef().set({'achTiers': now}, SetOptions(merge: true));
+      achChecking = false;
     });
   }
 
@@ -236,6 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final hdx = ((u['hiderXp'] ?? 0) as num).toInt();
             final current = u['currentGame'] as String?;
             myPlan = activePlan(u);
+            if (snap.hasData) checkBadges(u);
 
             final today = dayNumber(DateTime.now());
             final last = ((u['lastBonusDay'] ?? 0) as num).toInt();

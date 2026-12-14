@@ -3,32 +3,11 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../achievements2.dart';
 import '../prefs.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
-
-class _Ach {
-  final String name;
-  final IconData icon;
-  final String field;
-  final List<int> tiers;
-  final double div; // to show metres as km
-  const _Ach(this.name, this.icon, this.field, this.tiers, {this.div = 1});
-}
-
-const _achs = [
-  _Ach('Distance', Icons.route_outlined, 'totalM', [1, 10, 50, 100, 500], div: 1000),
-  _Ach('Tags', Icons.back_hand_outlined, 'catches', [1, 5, 25, 100, 250]),
-  _Ach('Rounds', Icons.timer_outlined, 'games', [1, 10, 25, 100, 250]),
-  _Ach('Escapes', Icons.visibility_off_outlined, 'survived', [1, 5, 25, 100]),
-  _Ach('Wins', Icons.emoji_events_outlined, 'wins', [1, 10, 50, 100]),
-  _Ach('Streak', Icons.local_fire_department_outlined, 'bestStreak', [3, 7, 30, 100]),
-];
-
-const _tierColors = [Color(0xFFB08D57), Color(0xFFC0C6CF), Color(0xFFE8C872), Color(0xFF8FD3FF), Color(0xFFB9A2FF)];
-
-String _short(int n) => n >= 1000 ? '${n ~/ 1000}K' : '$n';
 
 /// Stats grid, tiered achievements and the distance card for the profile.
 class StatsBlock extends StatelessWidget {
@@ -86,65 +65,49 @@ class StatsBlock extends StatelessWidget {
       Row(children: [
         const Text('Achievements', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const Spacer(),
-        Text(
-            '${_achs.fold<int>(0, (a, x) => a + x.tiers.where((t) => v(x.field) / x.div >= t).length)} of ${_achs.fold<int>(0, (a, x) => a + x.tiers.length)}',
-            style: const TextStyle(color: HuntColors.muted)),
+        Text('${achDone(u)} of ${achLevels()}', style: const TextStyle(color: HuntColors.muted)),
       ]),
-      const SizedBox(height: 10),
-      SizedBox(
-        height: 150,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: _achs.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 10),
-          itemBuilder: (_, i) {
-            final a = _achs[i];
-            final have = v(a.field) / a.div;
-            final tier = a.tiers.where((t) => have >= t).length; // 0 = none yet
-            final next = tier < a.tiers.length ? a.tiers[tier] : a.tiers.last;
-            final col = tier == 0 ? const Color(0xFF3A3A40) : _tierColors[min(tier - 1, _tierColors.length - 1)];
-            return GestureDetector(
-              onTap: () => toast(
-                  context,
-                  tier == a.tiers.length
-                      ? '${a.name}: maxed out!'
-                      : '${a.name}: ${have.floor()} / $next for the next level'),
+      const SizedBox(height: 4),
+      const Text('Tap a medal to see every level.', style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+      const SizedBox(height: 12),
+      GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.74,
+        children: [
+          for (final a in achievements)
+            GestureDetector(
+              onTap: () => openAchievement(context, a, u),
               child: Container(
-                width: 118,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
                 decoration: BoxDecoration(
                   color: HuntColors.surface,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: tier > 0 ? col.withOpacity(0.6) : Colors.transparent),
+                  border: Border.all(
+                      color: a.tier(u) > 0 ? tierColors[a.tier(u) - 1].withOpacity(0.45) : Colors.transparent),
                 ),
                 child: Column(children: [
-                  SizedBox(
-                    width: 62,
-                    height: 70,
-                    child: CustomPaint(
-                      painter: _Shield(col),
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Icon(a.icon, size: 24, color: tier > 0 ? Colors.black87 : HuntColors.muted),
-                          Text(_short(tier == 0 ? a.tiers.first : a.tiers[tier - 1]),
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  color: tier > 0 ? Colors.black87 : HuntColors.muted)),
-                        ]),
-                      ),
-                    ),
-                  ),
+                  Medal(a, a.tier(u), size: 64),
                   const Spacer(),
-                  Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(tier == a.tiers.length ? 'Maxed' : '${have.floor()} / $next',
+                  Text(a.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  const SizedBox(height: 2),
+                  Text(
+                      a.tier(u) == a.tiers.length
+                          ? 'Maxed'
+                          : '${_fmt(a.value(u))} / ${a.tiers[a.tier(u)]}${a.unit.isEmpty ? '' : ' ${a.unit}'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: HuntColors.muted, fontSize: 11)),
                 ]),
               ),
-            );
-          },
-        ),
+            ),
+        ],
       ),
       const SizedBox(height: 22),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -206,29 +169,159 @@ class StatsBlock extends StatelessWidget {
   }
 }
 
-class _Shield extends CustomPainter {
-  final Color c;
-  _Shield(this.c);
+const _roman = ['I', 'II', 'III', 'IV', 'V'];
+
+/// Medal: a faceted badge in the tier's metal colour with the icon and level.
+class Medal extends StatelessWidget {
+  final Ach a;
+  final int tier; // 0 = locked
+  final double size;
+  const Medal(this.a, this.tier, {super.key, this.size = 64});
+
   @override
-  void paint(Canvas canvas, Size s) {
+  Widget build(BuildContext context) {
+    final on = tier > 0;
+    final c = on ? tierColors[tier - 1] : const Color(0xFF2E2E34);
+    return SizedBox(
+      width: size,
+      height: size * 1.12,
+      child: Stack(alignment: Alignment.topCenter, children: [
+        CustomPaint(size: Size(size, size), painter: _MedalPainter(c, on)),
+        SizedBox(
+          width: size,
+          height: size,
+          child: Center(
+            child: Icon(a.icon, size: size * 0.4, color: on ? const Color(0xFF1A1A1E) : const Color(0xFF5A5A62)),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+            decoration: BoxDecoration(
+              color: on ? const Color(0xFF111114) : const Color(0xFF222226),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: on ? c : const Color(0xFF3A3A40), width: 1.2),
+            ),
+            child: on
+                ? Text(_roman[tier - 1], style: TextStyle(color: c, fontSize: size * 0.16, fontWeight: FontWeight.w900))
+                : Icon(Icons.lock, size: size * 0.16, color: const Color(0xFF6A6A72)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _MedalPainter extends CustomPainter {
+  final Color c;
+  final bool on;
+  _MedalPainter(this.c, this.on);
+
+  Path hex(Size s, double inset) {
     final w = s.width, h = s.height;
-    final p = Path()
-      ..moveTo(w / 2, 0)
-      ..lineTo(w, h * 0.18)
-      ..lineTo(w, h * 0.58)
-      ..quadraticBezierTo(w, h * 0.82, w / 2, h)
-      ..quadraticBezierTo(0, h * 0.82, 0, h * 0.58)
-      ..lineTo(0, h * 0.18)
-      ..close();
-    canvas.drawPath(p, Paint()..color = c);
-    canvas.drawPath(
-        p,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = Colors.white.withOpacity(0.25));
+    final r = (min(w, h) / 2) - inset;
+    final o = Offset(w / 2, h / 2);
+    final p = Path();
+    for (var i = 0; i < 6; i++) {
+      final a = -pi / 2 + i * pi / 3;
+      final pt = o + Offset(cos(a) * r, sin(a) * r);
+      i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+    }
+    return p..close();
   }
 
   @override
-  bool shouldRepaint(_Shield o) => o.c != c;
+  void paint(Canvas canvas, Size s) {
+    final rect = Offset.zero & s;
+    if (on) {
+      canvas.drawPath(
+          hex(s, 0),
+          Paint()
+            ..color = c.withOpacity(0.35)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    }
+    canvas.drawPath(
+        hex(s, 1),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: on
+                ? [Color.lerp(c, Colors.white, 0.45)!, c, Color.lerp(c, Colors.black, 0.35)!]
+                : [const Color(0xFF34343A), const Color(0xFF26262B)],
+          ).createShader(rect));
+    canvas.drawPath(
+        hex(s, s.width * 0.11),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = on ? Colors.white.withOpacity(0.45) : Colors.white10);
+    if (on) {
+      // light sweep
+      final shine = Path()
+        ..moveTo(s.width * 0.22, s.height * 0.2)
+        ..lineTo(s.width * 0.5, s.height * 0.08)
+        ..lineTo(s.width * 0.42, s.height * 0.3)
+        ..close();
+      canvas.drawPath(shine, Paint()..color = Colors.white.withOpacity(0.35));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MedalPainter o) => o.c != c || o.on != on;
+}
+
+/// Detail sheet: every level of one achievement and your progress.
+Future<void> openAchievement(BuildContext context, Ach a, Map<String, dynamic> u) {
+  final t = a.tier(u);
+  final val = a.value(u);
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: HuntColors.bg,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Medal(a, t, size: 110),
+          const SizedBox(height: 12),
+          Text(a.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+          Text(a.about, textAlign: TextAlign.center, style: const TextStyle(color: HuntColors.muted)),
+          const SizedBox(height: 6),
+          Text(t == 0 ? 'Not unlocked yet' : '${tierNames[t - 1]} level',
+              style: TextStyle(color: t == 0 ? HuntColors.muted : tierColors[t - 1], fontWeight: FontWeight.w800)),
+          const SizedBox(height: 18),
+          for (var i = 0; i < a.tiers.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(children: [
+                Medal(a, i < t ? i + 1 : 0, size: 34),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${tierNames[i]} · ${a.tiers[i]}${a.unit.isEmpty ? '' : ' ${a.unit}'}',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: i < t ? HuntColors.text : HuntColors.muted)),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: (val / a.tiers[i]).clamp(0.0, 1.0).toDouble(),
+                        minHeight: 5,
+                        color: tierColors[i],
+                        backgroundColor: HuntColors.raised,
+                      ),
+                    ),
+                  ]),
+                ),
+                const SizedBox(width: 10),
+                i < t
+                    ? Icon(Icons.check_circle, color: tierColors[i], size: 20)
+                    : Text('${_fmt(val)}/${a.tiers[i]}', style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
+              ]),
+            ),
+        ]),
+      ),
+    ),
+  );
 }
