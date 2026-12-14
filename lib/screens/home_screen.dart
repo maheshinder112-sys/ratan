@@ -23,6 +23,7 @@ import 'splash_screen.dart';
 import 'subscription_screen.dart';
 import 'mode_card.dart';
 import 'gates.dart';
+import '../ui/fx.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -265,43 +266,85 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: EdgeInsets.fromLTRB(22, 16, 22, 104),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  GestureDetector(
+                  PressScale(
                     onTap: () => shellTab.value = 3,
-                    child: Avatar(name.isEmpty ? 'P' : name[0].toUpperCase(),
-                      photo: u['photo'] as String?, color: HuntColors.text, bg: HuntColors.raised, size: 40),
+                    child: Container(
+                      padding: EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(colors: accentGradient(), begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      ),
+                      child: Container(
+                        padding: EdgeInsets.all(2),
+                        decoration: BoxDecoration(color: HuntColors.bg, shape: BoxShape.circle),
+                        child: Avatar(name.isEmpty ? 'P' : name[0].toUpperCase(),
+                            photo: u['photo'] as String?, color: HuntColors.text, bg: HuntColors.raised, size: 38),
+                      ),
+                    ),
                   ),
                   Spacer(),
-                  SeasonLogo(height: 30, emblem: false),
+                  SeasonLogo(height: 28, emblem: false),
                   SizedBox(width: 8),
-                  Text('HUNT',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 6)),
+                  Text('HUNT', style: display(17, weight: FontWeight.w900, letterSpacing: 4)),
                   Spacer(),
-                  GestureDetector(
+                  PressScale(
                     onTap: canClaim && !claiming ? () => claimBonus(u) : null,
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(30)),
+                      padding: EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        color: streak > 0 ? null : HuntColors.raised,
+                        gradient: streak > 0
+                            ? LinearGradient(colors: [Color(0xFFFFA43D), Color(0xFFFF5A3D)])
+                            : null,
+                        boxShadow: streak > 0
+                            ? [BoxShadow(color: Color(0xFFFF6A3D).withOpacity(0.35), blurRadius: 14, offset: Offset(0, 4))]
+                            : null,
+                      ),
                       child: Row(children: [
                         if (canClaim)
                           Container(
                             margin: EdgeInsets.only(right: 7),
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle),
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                                color: streak > 0 ? Colors.white : HuntColors.hunter, shape: BoxShape.circle),
                           ),
-                        Text('$streak', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                        SizedBox(width: 4),
-                        Icon(Icons.local_fire_department_outlined, size: 18),
+                        Icon(Icons.local_fire_department_rounded,
+                            size: 18, color: streak > 0 ? Colors.white : HuntColors.muted),
+                        SizedBox(width: 3),
+                        Text('$streak',
+                            style: display(14,
+                                weight: FontWeight.w800, color: streak > 0 ? Colors.white : HuntColors.text)),
                       ]),
                     ),
                   ),
                 ]),
                 const HomeAnnouncement(),
-                SizedBox(height: 28),
-                Text('Find them.',
-                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1)),
-                Text('Or stay hidden.',
-                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1, color: HuntColors.muted)),
+                SizedBox(height: 26),
+                Stack(clipBehavior: Clip.none, children: [
+                  Positioned(
+                    right: -78,
+                    top: -36,
+                    child: IgnorePointer(
+                      child: Opacity(opacity: HuntColors.light ? 0.75 : 0.95, child: HeroRadar(size: 230)),
+                    ),
+                  ),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Find them.',
+                        style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, height: 1.02, letterSpacing: -0.8)),
+                    Text('Or stay hidden.',
+                        style: TextStyle(
+                            fontSize: 42,
+                            fontWeight: FontWeight.w900,
+                            height: 1.02,
+                            letterSpacing: -0.8,
+                            color: HuntColors.muted)),
+                    SizedBox(height: 10),
+                    Text('Real-life hide and seek with your crew.',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: HuntColors.muted)),
+                  ]),
+                ]),
                 Spacer(flex: 2),
                 GestureDetector(
                   onTap: () => shellTab.value = 2,
@@ -349,44 +392,52 @@ class _HomeScreenState extends State<HomeScreen> {
                   _CurrentGame(code: current, onOpen: () => openLobby(current)),
                   SizedBox(height: 12),
                 ],
-                SizedBox(
-                  height: 56,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      shape: StadiumBorder(),
-                      textStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                    ),
-                    onPressed: busy ? null : create,
-                    child: Text(busy ? 'Please wait...' : 'Create game'),
-                  ),
+                GlowButton(
+                  label: busy ? 'Please wait...' : 'Create game',
+                  icon: Icons.add_location_alt_rounded,
+                  onTap: busy ? null : create,
                 ),
                 SizedBox(height: 12),
-                Material(
-                  color: HuntColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: busy ? null : joinDialog,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(20, 16, 18, 16),
-                      child: Row(children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Join game', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                            SizedBox(height: 2),
-                            Text('Enter a code', style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-                          ]),
+                PressScale(
+                  scale: 0.98,
+                  onTap: busy ? null : joinDialog,
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(12, 12, 14, 12),
+                    decoration: card(),
+                    child: Row(children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: HuntColors.hunter.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        Icon(Icons.arrow_forward, color: HuntColors.hunter, size: 22),
-                      ]),
-                    ),
+                        child: Icon(Icons.qr_code_scanner_rounded, color: HuntColors.hunter, size: 24),
+                      ),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Join game', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                          SizedBox(height: 1),
+                          Text('Enter a code or scan the QR',
+                              style: TextStyle(color: HuntColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+                        ]),
+                      ),
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(color: HuntColors.raised, shape: BoxShape.circle),
+                        child: Icon(Icons.arrow_forward_rounded, color: HuntColors.text, size: 19),
+                      ),
+                    ]),
                   ),
                 ),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  TextButton(
+                  TextButton.icon(
                     onPressed: () =>
                         Navigator.push(context, MaterialPageRoute(builder: (_) => HowItWorksScreen())),
-                    child: Text('How it works', style: TextStyle(color: HuntColors.muted)),
+                    icon: Icon(Icons.menu_book_rounded, size: 17, color: HuntColors.muted),
+                    label: Text('How it works', style: TextStyle(color: HuntColors.muted)),
                   ),
                   Text('·', style: TextStyle(color: HuntColors.muted)),
                   TextButton(
@@ -396,7 +447,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (r == 'host') create();
                       if (r == 'join') joinDialog();
                     },
-                    child: Text('Try a demo', style: TextStyle(color: HuntColors.muted)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.play_circle_rounded, size: 17, color: HuntColors.hunter),
+                      SizedBox(width: 6),
+                      Text('Try a demo', style: TextStyle(color: HuntColors.hunter)),
+                    ]),
                   ),
                 ]),
               ]),

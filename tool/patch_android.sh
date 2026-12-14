@@ -47,6 +47,8 @@ echo "Manifest:"; cat "$MANIFEST"
 # switches which alias is enabled (see MainActivity.kt and lib/services/app_icon.dart).
 RES=android/app/src/main/res
 cp -r tool/season_icons/* "$RES"/
+# White status-bar sign for notifications (+ keep.xml so release builds keep it).
+cp -r tool/res_extra/* "$RES"/
 python3 - "$MANIFEST" <<'PY'
 import sys, re
 p = sys.argv[1]

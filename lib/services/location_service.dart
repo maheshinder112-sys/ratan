@@ -51,6 +51,7 @@ class LocationService {
       foregroundNotificationConfig: const ForegroundNotificationConfig(
         notificationTitle: 'Hunt game in progress',
         notificationText: 'Your location is shared during the game',
+        notificationIcon: AndroidResource(name: 'ic_stat_hunt', defType: 'drawable'),
         enableWakeLock: true,
       ),
     );

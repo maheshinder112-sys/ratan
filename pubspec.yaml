@@ -28,14 +28,38 @@ dependencies:
   permission_handler: ^11.3.1
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   flutter_launcher_icons: 0.14.1
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit_400Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Outfit_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Outfit_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Outfit_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Outfit_800ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Outfit_900Black.ttf
+          weight: 900
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/Unbounded_800ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Unbounded_900Black.ttf
+          weight: 900
   assets:
     - assets/logo.png
     - assets/avatars/
     - assets/modes/
+    - assets/shapes/
 
 flutter_launcher_icons:
   android: true

@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 class HuntColors {
   /// Light or dark look. Set once at start-up (see Prefs.light).
   static bool light = false;
-  static Color get bg => light ? const Color(0xFFF3F3F6) : const Color(0xFF0E0E10);
-  static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF18181B);
-  static Color get raised => light ? const Color(0xFFE8E8EE) : const Color(0xFF222226);
-  static Color get line => light ? const Color(0xFFDCDCE3) : const Color(0xFF26262A);
+  static Color get bg => light ? const Color(0xFFF2F3F7) : const Color(0xFF0B0C10);
+  static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF15171C);
+  static Color get raised => light ? const Color(0xFFE7E9EF) : const Color(0xFF1E2128);
+  static Color get line => light ? const Color(0xFFDADDE5) : const Color(0xFF252932);
   static Color get text => light ? const Color(0xFF111114) : const Color(0xFFF2F2F2);
   static Color get muted => light ? const Color(0xFF6A6D77) : const Color(0xFF8A8D96);
   static Color get hunter => light ? const Color(0xFF0A7FD0) : const Color(0xFF5CC8FF);
@@ -19,8 +19,15 @@ class HuntColors {
   static Color get onHunter => light ? Colors.white : const Color(0xFF04121B);
 }
 
+/// The app's text face.
+const huntFont = 'Outfit';
+
 ThemeData huntTheme() {
-  final base = HuntColors.light ? ThemeData.light(useMaterial3: true) : ThemeData.dark(useMaterial3: true);
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: HuntColors.light ? Brightness.light : Brightness.dark,
+    fontFamily: huntFont,
+  );
   final t = base.textTheme;
   TextStyle? w(TextStyle? x, FontWeight f) => x?.copyWith(fontWeight: f);
   return base.copyWith(
@@ -48,13 +55,18 @@ ThemeData huntTheme() {
       backgroundColor: HuntColors.light ? Colors.white : const Color(0xFF26262B),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: HuntColors.text),
-      contentTextStyle: TextStyle(fontSize: 15, height: 1.4, color: HuntColors.light ? const Color(0xFF44464F) : const Color(0xFFC4C6CE)),
+      titleTextStyle: TextStyle(fontFamily: huntFont, fontSize: 22, fontWeight: FontWeight.w800, color: HuntColors.text),
+      contentTextStyle: TextStyle(
+          fontFamily: huntFont,
+          fontSize: 15.5,
+          fontWeight: FontWeight.w600,
+          height: 1.4,
+          color: HuntColors.light ? const Color(0xFF44464F) : const Color(0xFFC4C6CE)),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: HuntColors.hunter,
-        textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(fontFamily: huntFont, fontSize: 15, fontWeight: FontWeight.w800),
       ),
     ),
     appBarTheme: AppBarTheme(
@@ -67,32 +79,40 @@ ThemeData huntTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: HuntColors.surface,
-      labelStyle: TextStyle(color: HuntColors.muted),
-      hintStyle: TextStyle(color: HuntColors.muted),
+      labelStyle: TextStyle(fontFamily: huntFont, color: HuntColors.muted, fontWeight: FontWeight.w600),
+      hintStyle: TextStyle(fontFamily: huntFont, color: HuntColors.muted, fontWeight: FontWeight.w600),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: HuntColors.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: HuntColors.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: HuntColors.hunter, width: 2),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: HuntColors.text,
-        foregroundColor: HuntColors.bg,
-        minimumSize: const Size.fromHeight(52),
-        textStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: HuntColors.hunter,
+        foregroundColor: HuntColors.onHunter,
+        disabledBackgroundColor: HuntColors.raised,
+        disabledForegroundColor: HuntColors.muted,
+        elevation: 0,
+        minimumSize: const Size.fromHeight(54),
+        textStyle: TextStyle(fontFamily: huntFont, fontWeight: FontWeight.w800, fontSize: 17),
+        shape: const StadiumBorder(),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: HuntColors.text,
-        minimumSize: const Size.fromHeight(48),
-        side: BorderSide(color: HuntColors.line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: const Size.fromHeight(50),
+        side: BorderSide(color: HuntColors.line, width: 1.5),
+        textStyle: TextStyle(fontFamily: huntFont, fontWeight: FontWeight.w800, fontSize: 16),
+        shape: const StadiumBorder(),
       ),
     ),
   );
@@ -100,8 +120,11 @@ ThemeData huntTheme() {
 
 BoxDecoration card({Color? border, Color? color}) => BoxDecoration(
       color: color ?? HuntColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       border: Border.all(color: border ?? HuntColors.line),
+      boxShadow: HuntColors.light
+          ? const [BoxShadow(color: Color(0x12000000), blurRadius: 18, offset: Offset(0, 6))]
+          : null,
     );
 
 String mmss(int ms) {
@@ -113,10 +136,10 @@ String mmss(int ms) {
 /// Fixed dark palette for screens that always sit on a night map (demo,
 /// How it works), so they stay readable in light mode too.
 class DarkColors {
-  static const bg = Color(0xFF0E0E10);
-  static const surface = Color(0xFF18181B);
-  static const raised = Color(0xFF222226);
-  static const line = Color(0xFF26262A);
+  static const bg = Color(0xFF0B0C10);
+  static const surface = Color(0xFF15171C);
+  static const raised = Color(0xFF1E2128);
+  static const line = Color(0xFF252932);
   static const text = Color(0xFFF2F2F2);
   static const muted = Color(0xFF8A8D96);
   static const hunter = Color(0xFF5CC8FF);

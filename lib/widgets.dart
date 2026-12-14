@@ -310,45 +310,119 @@ class MapPin extends StatelessWidget {
   static const width = 170.0;
   static double h(double size) => size * 1.3 + 24;
 
+  /// Avatars that have a sticker version: the pin takes the animal's shape.
+  static const shapes = {
+    'fox', 'wolf', 'owl', 'cat', 'bear', 'panda', 'eagle', 'ninja', 'ghost', 'robot', 'frog', 'penguin',
+    'monkey', 'koala', 'alien', 'rabbit', 'tiger', 'dragon', 'phantom', 'king', 'lion', 'unicorn', 'trex', 'shark',
+  };
+
+  /// The sticker id for [photo] ('asset:wolf' -> 'wolf'), or null.
+  static String? shapeOf(String? photo) {
+    if (photo == null || !photo.startsWith('asset:')) return null;
+    final id = photo.substring(6);
+    return shapes.contains(id) ? id : null;
+  }
+
+  Widget _label(Color r) => Container(
+        constraints: const BoxConstraints(maxWidth: width),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(color: Colors.black.withOpacity(0.82), borderRadius: BorderRadius.circular(8)),
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w800)),
+            if (sub != null)
+              TextSpan(
+                  text: '  $sub',
+                  style: TextStyle(color: r == HuntColors.danger ? const Color(0xFFFF8A93) : const Color(0xFFB8B8BE))),
+          ]),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, color: Colors.white),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final initials = name.isEmpty ? '?' : name.trim().split(RegExp(r'\s+')).map((w) => w[0]).take(2).join().toUpperCase();
     final r = ring;
+    final shape = shapeOf(photo);
+    final Widget pin;
+    if (shape != null) {
+      // Sticker in the avatar's own shape, outlined in the team colour,
+      // with a small pointer underneath that marks the exact spot.
+      final s = size * 1.12;
+      pin = SizedBox(
+        width: s,
+        height: size * 1.3,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+          Positioned(
+            bottom: 0,
+            child: CustomPaint(size: Size(size * 0.42, size * 0.42), painter: _Pointer(r)),
+          ),
+          if (glow)
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+              child: Image.asset('assets/shapes/${shape}_m.png',
+                  width: s, height: s, color: r.withOpacity(0.9), colorBlendMode: BlendMode.srcIn),
+            ),
+          Transform.translate(
+            offset: const Offset(0, 2),
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+              child: Image.asset('assets/shapes/${shape}_m.png',
+                  width: s, height: s, color: Colors.black.withOpacity(0.45), colorBlendMode: BlendMode.srcIn),
+            ),
+          ),
+          Image.asset('assets/shapes/${shape}_m.png', width: s, height: s, color: r, colorBlendMode: BlendMode.srcIn),
+          Image.asset('assets/shapes/$shape.png', width: s, height: s),
+        ]),
+      );
+    } else {
+      pin = SizedBox(
+        width: size,
+        height: size * 1.3,
+        child: Stack(alignment: Alignment.topCenter, children: [
+          CustomPaint(size: Size(size, size * 1.3), painter: _PinShape(r, glow)),
+          Padding(
+            padding: EdgeInsets.only(top: size * 0.09),
+            child: Avatar(initials, photo: photo, size: size * 0.82, color: Colors.white, bg: const Color(0xFF2A2A30)),
+          ),
+        ]),
+      );
+    }
     return Opacity(
       opacity: faded ? 0.55 : 1,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          constraints: const BoxConstraints(maxWidth: width),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(color: Colors.black.withOpacity(0.82), borderRadius: BorderRadius.circular(8)),
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w800)),
-              if (sub != null)
-                TextSpan(
-                    text: '  $sub',
-                    style: TextStyle(color: r == HuntColors.danger ? const Color(0xFFFF8A93) : const Color(0xFFB8B8BE))),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: Colors.white),
-          ),
-        ),
+        _label(r),
         const SizedBox(height: 2),
-        SizedBox(
-          width: size,
-          height: size * 1.3,
-          child: Stack(alignment: Alignment.topCenter, children: [
-            CustomPaint(size: Size(size, size * 1.3), painter: _PinShape(r, glow)),
-            Padding(
-              padding: EdgeInsets.only(top: size * 0.09),
-              child: Avatar(initials, photo: photo, size: size * 0.82, color: Colors.white, bg: const Color(0xFF2A2A30)),
-            ),
-          ]),
-        ),
+        pin,
       ]),
     );
   }
+}
+
+/// Little pointer under a sticker pin: a small drop in the team colour
+/// and a shadow dot exactly on the player's spot.
+class _Pointer extends CustomPainter {
+  final Color c;
+  _Pointer(this.c);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    canvas.drawOval(Rect.fromCenter(center: Offset(w / 2, h - 2), width: w * 0.7, height: 5),
+        Paint()..color = Colors.black.withOpacity(0.45)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+    final path = Path()
+      ..moveTo(w * 0.22, 0)
+      ..lineTo(w * 0.78, 0)
+      ..lineTo(w / 2, h - 2)
+      ..close();
+    canvas.drawPath(path, Paint()..color = c);
+    canvas.drawCircle(Offset(w / 2, h - 2), 2.4, Paint()..color = c);
+  }
+
+  @override
+  bool shouldRepaint(_Pointer o) => o.c != c;
 }
 
 class _PinShape extends CustomPainter {

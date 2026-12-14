@@ -5,6 +5,7 @@ import '../services/game_service.dart';
 import '../prefs.dart';
 import '../seasons.dart';
 import '../theme.dart';
+import '../ui/fx.dart';
 import '../widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -87,8 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(24, 20, 24, 24),
           children: [
-            Text('H U N T',
-                style: TextStyle(color: HuntColors.muted, fontSize: 16, letterSpacing: 6, fontWeight: FontWeight.w700)),
+            Text('HUNT', style: display(16, color: HuntColors.muted, letterSpacing: 6, weight: FontWeight.w900)),
             SizedBox(height: 28),
             Center(
               child: Container(
@@ -105,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
             SizedBox(height: 26),
             Text(signup ? 'JOIN THE\nHUNT' : 'WELCOME\nBACK',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 4, height: 1.2)),
+                style: display(30, weight: FontWeight.w900, letterSpacing: 2, height: 1.15)),
             SizedBox(height: 10),
             Text(signup ? 'Create your account in 10 seconds. Your crew is waiting.' : 'Log in and get back to the chase.',
                 textAlign: TextAlign.center,

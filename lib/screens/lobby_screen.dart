@@ -11,6 +11,7 @@ import '../plans.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
+import '../ui/fx.dart';
 import '../widgets.dart';
 import 'friends.dart';
 import 'game_screen.dart';
@@ -142,7 +143,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(widget.code,
-                                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 4)),
+                                style: display(36, weight: FontWeight.w900, letterSpacing: 5)),
                           ),
                         ]),
                       ),

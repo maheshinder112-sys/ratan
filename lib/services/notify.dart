@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Game alerts that reach the phone even when it is locked.
@@ -11,7 +13,7 @@ class Notify {
     if (_ready) return;
     try {
       await _p.initialize(
-          const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+          const InitializationSettings(android: AndroidInitializationSettings('ic_stat_hunt')));
       await _p
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
@@ -31,6 +33,8 @@ class Notify {
           priority: Priority.high,
           playSound: false,
           enableVibration: true,
+          icon: 'ic_stat_hunt',
+          color: Color(0xFF5CC8FF),
         ),
       );
       await _p.show(_id++, title, body, details);

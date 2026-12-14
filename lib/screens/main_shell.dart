@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../services/app_icon.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../ui/fx.dart';
 import 'home_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
@@ -40,10 +41,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   static const _items = [
-    (Icons.explore_outlined, 'Play'),
-    (Icons.leaderboard_outlined, 'Ranks'),
-    (Icons.confirmation_number_outlined, 'Pass'),
-    (Icons.person_outline, 'You'),
+    (Icons.explore_outlined, Icons.explore_rounded, 'Play'),
+    (Icons.leaderboard_outlined, Icons.leaderboard_rounded, 'Ranks'),
+    (Icons.confirmation_number_outlined, Icons.confirmation_number_rounded, 'Pass'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'You'),
   ];
 
   final _pages = [HomeScreen(), LeaderboardScreen(), SubscriptionScreen(), ProfileScreen()];
@@ -86,21 +87,33 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                         shellTab.value = i;
                       },
                       child: AnimatedContainer(
-                        duration: Duration(milliseconds: 200),
+                        duration: Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
                         height: 54,
                         decoration: BoxDecoration(
-                          color: i == index ? HuntColors.text : Colors.transparent,
-                          borderRadius: BorderRadius.circular(17),
+                          gradient: i == index
+                              ? LinearGradient(
+                                  colors: accentGradient(), begin: Alignment.topLeft, end: Alignment.bottomRight)
+                              : null,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: i == index
+                              ? [BoxShadow(color: accentGradient().first.withOpacity(0.35), blurRadius: 14, offset: Offset(0, 4))]
+                              : null,
                         ),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Icon(_items[i].$1,
-                              size: 22, color: i == index ? HuntColors.bg : HuntColors.muted),
+                          AnimatedScale(
+                            duration: Duration(milliseconds: 260),
+                            curve: Curves.easeOutBack,
+                            scale: i == index ? 1.12 : 1,
+                            child: Icon(i == index ? _items[i].$2 : _items[i].$1,
+                                size: 22, color: i == index ? HuntColors.onHunter : HuntColors.muted),
+                          ),
                           SizedBox(height: 2),
-                          Text(_items[i].$2,
+                          Text(_items[i].$3,
                               style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: i == index ? HuntColors.bg : HuntColors.muted)),
+                                  fontWeight: FontWeight.w900,
+                                  color: i == index ? HuntColors.onHunter : HuntColors.muted)),
                         ]),
                       ),
                     ),

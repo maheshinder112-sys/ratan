@@ -189,7 +189,7 @@ class _TrailPainter extends CustomPainter {
     }
     if (pts.length < 2) {
       final tp = TextPainter(
-        text: TextSpan(text: 'Route shows after a few pings', style: TextStyle(color: Colors.white54, fontSize: 12)),
+        text: TextSpan(text: 'Route shows after a few pings', style: TextStyle(fontFamily: huntFont, color: Colors.white54, fontSize: 12)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));

@@ -19,6 +19,7 @@ import '../services/location_service.dart';
 import '../services/notify.dart';
 import '../services/route_service.dart';
 import '../services/radio_service.dart';
+import 'start_countdown.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'chat_sheet.dart';
@@ -85,7 +86,7 @@ class _GameScreenState extends State<GameScreen> {
       setState(() => game = Game(widget.code, d));
       final g = game!;
       if (countdownEnd == 0 && g.startedAt > 0 && nowMs() - g.startedAt < 3500) {
-        countdownEnd = g.startedAt + 4000;
+        countdownEnd = g.startedAt + 3000;
       }
       if (lastRadarHandled == 0) lastRadarHandled = g.radarAt;
       final m = me;
@@ -409,32 +410,6 @@ class _GameScreenState extends State<GameScreen> {
       canPop: false,
       child: Stack(children: [
         view,
-        if (cdLeft > 0)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Container(
-                color: Colors.black.withOpacity(0.6),
-                alignment: Alignment.center,
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey(cdLeft ~/ 1000),
-                  tween: Tween(begin: 0, end: 1),
-                  duration: Duration(milliseconds: 600),
-                  curve: Curves.elasticOut,
-                  builder: (_, v, __) => Transform.scale(
-                    scale: 0.4 + 0.6 * v,
-                    child: Text(cdLeft > 1000 ? '${cdLeft ~/ 1000}' : 'HUNT!',
-                        style: TextStyle(
-                          fontSize: cdLeft > 1000 ? 160 : 90,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 4,
-                          color: Colors.white,
-                          shadows: [Shadow(color: Colors.white38, blurRadius: 30)],
-                        )),
-                  ),
-                ),
-              ),
-            ),
-          ),
         Positioned(
           right: 16,
           top: MediaQuery.of(context).padding.top + 124,
@@ -514,6 +489,8 @@ class _GameScreenState extends State<GameScreen> {
                   style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
+        if (cdLeft > -1700)
+          Positioned.fill(child: StartCountdown(endMs: countdownEnd, hunter: m.isHunter)),
       ]),
     );
   }
@@ -600,9 +577,82 @@ class HunterView extends StatefulWidget {
   State<HunterView> createState() => _HunterViewState();
 }
 
-class _HunterViewState extends State<HunterView> {
+class _HunterViewState extends State<HunterView> with SingleTickerProviderStateMixin {
   final map = MapController();
   final seenPing = <String, int>{};
+
+  // Ping sonar: a wave leaves the hunters and reveals hiders as it reaches them.
+  late final AnimationController wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  List<LatLng> waveFrom = [];
+  Set<String> waveHiders = {};
+  double waveMax = 400;
+  static final _dist = Distance();
+
+  @override
+  void initState() {
+    super.initState();
+    for (final h in widget.players.where((p) => p.role == 'hider' && p.lat != null)) {
+      seenPing[h.uid] = h.pingAt;
+    }
+  }
+
+  @override
+  void dispose() {
+    wave.dispose();
+    super.dispose();
+  }
+
+  void startWave(List<Player> fresh) {
+    final from = <LatLng>[];
+    final myPos = LocationService.instance.last;
+    if (myPos != null && widget.me.isHunter) from.add(LatLng(myPos.latitude, myPos.longitude));
+    for (final p in widget.players) {
+      if (!p.isHunter || p.uid == myUid) continue;
+      final la = p.liveLat ?? p.lat, ln = p.liveLng ?? p.lng;
+      if (la != null && ln != null) from.add(LatLng(la, ln));
+    }
+    if (from.isEmpty) from.add(startCenter);
+    var far = 0.0;
+    for (final h in fresh) {
+      final hp = LatLng(h.lat!, h.lng!);
+      final d = from.map((c) => _dist.distance(c, hp)).reduce(min);
+      far = max(far, d);
+    }
+    waveFrom = from;
+    waveHiders = fresh.map((h) => h.uid).toSet();
+    waveMax = max(300.0, far + 80);
+    HapticFeedback.heavyImpact();
+    wave.forward(from: 0);
+  }
+
+  /// How far the wave front has travelled, in metres.
+  double get waveFront => waveMax * Curves.easeOutCubic.transform((wave.value * 1.15).clamp(0.0, 1.0));
+
+  /// 0 = not reached yet, 1 = fully shown (with a small pop in between).
+  double revealOf(Player h) {
+    if (!wave.isAnimating || !waveHiders.contains(h.uid) || h.lat == null) return 1;
+    final hp = LatLng(h.lat!, h.lng!);
+    final d = waveFrom.map((c) => _dist.distance(c, hp)).reduce(min);
+    return ((waveFront - d) / (waveMax * 0.12)).clamp(0.0, 1.0);
+  }
+
+  List<CircleMarker> waveCircles() {
+    if (!wave.isAnimating) return const [];
+    final a = HuntColors.hunter;
+    return [
+      for (final c in waveFrom)
+        for (var k = 0; k < 3; k++)
+          if (wave.value * 1.15 - k * 0.1 > 0 && wave.value * 1.15 - k * 0.1 < 1)
+            CircleMarker(
+              point: c,
+              radius: waveMax * Curves.easeOutCubic.transform(wave.value * 1.15 - k * 0.1),
+              useRadiusInMeter: true,
+              color: k == 0 ? a.withOpacity(0.10 * (1 - wave.value)) : Colors.transparent,
+              borderColor: a.withOpacity(0.9 * (1 - (wave.value * 1.15 - k * 0.1))),
+              borderStrokeWidth: 3.0 - k,
+            ),
+    ];
+  }
   WalkRoute? route;
   String? routeTo;
   bool routing = false;
@@ -658,11 +708,16 @@ class _HunterViewState extends State<HunterView> {
     super.didUpdateWidget(old);
     // When a hider sends a new ping, bring everyone into view.
     var fresh = false;
+    final freshOnes = <Player>[];
     for (final h in widget.players.where((p) => p.role == 'hider' && !p.caught && p.lat != null)) {
       final prev = seenPing[h.uid];
-      if (prev == null || h.pingAt > prev) fresh = true;
+      if (prev == null || h.pingAt > prev) {
+        fresh = true;
+        freshOnes.add(h);
+      }
       seenPing[h.uid] = h.pingAt;
     }
+    if (freshOnes.isNotEmpty && !widget.spectator) startWave(freshOnes);
     if (fresh) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) fitAll(widget.players.where((p) => p.role == 'hider' && !p.caught).toList());
@@ -749,7 +804,9 @@ class _HunterViewState extends State<HunterView> {
 
     return Scaffold(
       body: Stack(children: [
-        FlutterMap(
+        AnimatedBuilder(
+          animation: wave,
+          builder: (context, _) => FlutterMap(
           mapController: map,
           options: MapOptions(initialCenter: startCenter, initialZoom: 15),
           children: [
@@ -758,6 +815,7 @@ class _HunterViewState extends State<HunterView> {
               userAgentPackageName: 'com.learnandearn.hunt',
               tileBuilder: mapTileBuilder,
             ),
+            CircleLayer(circles: waveCircles()),
             CircleLayer(circles: [
               if (g.centerLat != null && g.hasZone)
                 CircleMarker(
@@ -770,7 +828,7 @@ class _HunterViewState extends State<HunterView> {
                 ),
               if (!frozen)
                 for (final h in hiders)
-                  if (h.lat != null)
+                  if (h.lat != null && revealOf(h) > 0)
                     CircleMarker(
                       point: LatLng(h.lat!, h.lng!),
                       radius: 60,
@@ -793,7 +851,7 @@ class _HunterViewState extends State<HunterView> {
             MarkerLayer(markers: [
               if (!frozen)
                 for (final h in hiders)
-                  if (h.lat != null)
+                  if (h.lat != null && revealOf(h) > 0)
                     Marker(
                       point: LatLng(h.lat!, h.lng!),
                       width: MapPin.width,
@@ -801,13 +859,17 @@ class _HunterViewState extends State<HunterView> {
                       alignment: Alignment.topCenter,
                       child: GestureDetector(
                         onTap: () => routeToHider(h, LatLng(h.lat!, h.lng!)),
-                        child: MapPin(
+                        child: Transform.scale(
+                          scale: Curves.easeOutBack.transform(revealOf(h)),
+                          alignment: Alignment.bottomCenter,
+                          child: MapPin(
                           name: h.name,
                           photo: h.photo,
                           sub: agoText(h.pingAt),
                           faded: nowMs() - h.pingAt > 90000,
                           ring: routeTo == h.uid ? HuntColors.hunter : (h.color != 0 ? Color(h.color) : HuntColors.text),
                           glow: routeTo == h.uid,
+                        ),
                         ),
                       ),
                     ),
@@ -849,6 +911,7 @@ class _HunterViewState extends State<HunterView> {
               attributions: [TextSourceAttribution('OpenStreetMap contributors')],
             ),
           ],
+        ),
         ),
         if (routing || route != null)
           Positioned(

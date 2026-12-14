@@ -44,6 +44,14 @@ jobs:
       - name: App icon
         run: dart run flutter_launcher_icons
 
+      - name: Screenshots for review
+        continue-on-error: true
+        run: |
+          mkdir -p test && cp tool/shots/shots_test.dart test/
+          flutter test --update-goldens test/shots_test.dart || true
+          ls test/goldens || true
+          (cd test/goldens && zip -q ../../shots.zip *.png) || true
+
       - name: Build APK
         run: flutter build apk --release --target-platform android-arm,android-arm64 || (sleep 30 && flutter build apk --release --target-platform android-arm,android-arm64) || (sleep 60 && flutter build apk --release --target-platform android-arm,android-arm64)
 
@@ -56,4 +64,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Hunt build ${{ github.run_number }}
           body: "Phone pe Hunt.apk download karo aur install karo."
-          files: Hunt.apk
+          files: |
+            Hunt.apk
+            shots.zip
+          fail_on_unmatched_files: false

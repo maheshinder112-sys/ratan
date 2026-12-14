@@ -1,429 +1,835 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../prefs.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
+import '../ui/fx.dart';
 import '../widgets.dart';
 
-/// A pretend round on a real map with made-up players. Nothing is shared.
-/// Returns 'host' or 'join' if the player taps one of the end buttons.
+// =====================================================================
+// The demo: a pretend round on the map around you, with made-up players.
+// Nothing is shared. Tap anywhere to move on.
+// Returns 'host' or 'join' if one of the end buttons is tapped.
+// =====================================================================
+
 class DemoScreen extends StatefulWidget {
   /// First-run mode: ends with "Continue" instead of Host / Join.
   final VoidCallback? onDone;
-  const DemoScreen({super.key, this.onDone});
+
+  /// Real map tiles under the drawing (off for screenshots).
+  final bool tiles;
+  const DemoScreen({super.key, this.onDone, this.tiles = true});
   @override
   State<DemoScreen> createState() => _DemoScreenState();
 }
 
 class _Bot {
   final String name;
-  final String photo;
+  String photo;
   final bool hunter;
   final Offset home;
-  Offset pos, target;
+  Offset pos;
+  final List<Offset> path = [];
+  double speed = 62; // metres per second of demo time
+  final List<Offset> trail = [];
+  double trailT = 0;
   Offset? ghost; // where the last ping saw them
+  double ghostShow = -1; // when the sonar reached the ghost
   bool tagged = false;
-  _Bot(this.name, this.photo, this.hunter, this.home)
-      : pos = home,
-        target = home;
+  double popAt = -1;
+  _Bot(this.name, this.photo, this.hunter, this.home) : pos = home;
+
+  void go(List<Offset> pts, {double? speed}) {
+    path
+      ..clear()
+      ..addAll(pts);
+    if (speed != null) this.speed = speed;
+  }
+}
+
+class _Wave {
+  final Offset at; // metres
+  final double t0;
+  final double maxM;
+  _Wave(this.at, this.t0, this.maxM);
 }
 
 const _steps = [
-  ('THE ZONE', 'First, the circle.', 'The host draws the play area. Every round happens inside it, on your own streets.'),
-  ('HEAD START', 'Hiders get 3 minutes.', 'Hunters stay put at base while the hiders scatter and find a spot.'),
-  ('INVISIBLE', 'Hunters see nobody...', 'Hiders never show up on the hunters\' map. Not a single dot.'),
-  ('THE PING', '...until the ping.', 'Every 2 minutes, hunters get a snapshot of where every hider is.'),
-  ('GHOSTS', 'Only where you were.', 'Keep moving after a ping and the hunters chase an empty street.'),
-  ('THE SQUEEZE', 'The circle gets smaller.', 'Step outside it for 30 seconds and the hunters see you live until you get back in.'),
-  ('TAG', 'Then it gets real.', 'Hunters tag you in person. Anyone still free when time runs out wins.'),
+  ('01  THE ZONE', 'First, the circle.', 'The host draws the zone on your real streets. Every round happens inside it.'),
+  ('02  HEAD START', 'Hiders get a head start.', 'Hunters wait at base for 3 minutes while the hiders scatter and find a spot.'),
+  ('03  INVISIBLE', 'Hunters see... nobody.', 'Hiders never show up on the hunters\' map. Not a single dot. Just an empty radar.'),
+  ('04  THE PING', 'Then: PING.', 'Every few minutes a sonar wave leaves the hunters and shows where every hider is right now.'),
+  ('05  GHOSTS', 'Old news.', 'A ping only shows where you were. Keep moving and the hunters chase an empty street.'),
+  ('06  THE SQUEEZE', 'The circle shrinks.', 'Caught outside for 30 seconds? Hunters see you live until you get back in.'),
+  ('07  TAG', 'Then it gets real.', 'Hunters tag you in person and scan your QR. Stay free until the clock hits zero to win.'),
 ];
 
-class _DemoScreenState extends State<DemoScreen> {
-  int step = 0;
-  Timer? tick;
+class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateMixin {
+  late final Ticker ticker;
+  double now = 0, lastT = 0;
+  int frame = 0;
+  int step = -1;
+  double stepAt = 0;
+  double get st => now - stepAt;
+  final fired = <String>{};
+
   late LatLng centre;
   final map = MapController();
-  int stepAt = 0;
-  static const stepMs = 7500;
+  Size screen = const Size(360, 780);
 
-  // Round state shown in the HUD.
-  int headClock = 180; // seconds
-  int clock = 30 * 60;
-  int pingClock = 10;
-  double radius = 0, shownRadius = 0;
-  double zoom = 16.8, shownZoom = 16.8;
-  int pingAt = 0;
+  // Camera: the point (metres from the zone centre) in the middle of the screen.
+  Offset camA = const Offset(0, -70), camB = const Offset(0, -70), cam = const Offset(0, -70);
+  double zoomA = 13.4, zoomB = 13.4, zoom = 13.4, camAt = 0, camDur = 0.01;
+
+  // Zone
+  double rA = 260, rB = 260, rAt = 0, rDur = 0.01, radius = 260;
+  double drawAt = 1e9; // when the circle starts drawing itself
+
+  // HUD clocks, in game seconds
+  double head = 180, left = 1800, ping = 120;
+  bool released = false;
+  int lastBeat = -1;
+
+  // Effects
   String flash = '';
-  int flashAt = 0;
+  double flashAt = -9;
+  Color flashColor = Colors.white;
+  (IconData, String, String, Color)? banner;
+  double bannerAt = -9;
+  double shakeAt = -9, shakeAmp = 0;
+  final waves = <_Wave>[];
+  final confetti = <ConfettiBit>[];
+  double wipeAt = -9;
+  double scanAt = -9;
+  double outsideSince = -9;
+  bool riyaLive = false;
+  double questionAt = -9;
+  double resultsAt = -9;
+
   String myPhoto = 'asset:fox';
-
   late final List<_Bot> bots = [
-    _Bot('You', myPhoto, false, Offset(6, 8)),
-    _Bot('Riya', 'asset:cat', false, Offset(-8, 4)),
-    _Bot('Kabir', 'asset:owl', false, Offset(10, -4)),
-    _Bot('Meher', 'asset:eagle', false, Offset(-4, -9)),
-    _Bot('Arjun', 'asset:bear', true, Offset(2, 0)),
-    _Bot('Zoya', 'asset:ninja', true, Offset(-3, 2)),
+    _Bot('You', myPhoto, false, const Offset(0, 66)),
+    _Bot('Riya', 'asset:cat', false, const Offset(-62, 34)),
+    _Bot('Kabir', 'asset:owl', false, const Offset(62, 34)),
+    _Bot('Meher', 'asset:panda', false, const Offset(0, -58)),
+    _Bot('Arjun', 'asset:wolf', true, const Offset(-22, -4)),
+    _Bot('Zoya', 'asset:tiger', true, const Offset(22, -4)),
   ];
-
   _Bot get me => bots[0];
   _Bot get riya => bots[1];
   _Bot get kabir => bots[2];
   _Bot get meher => bots[3];
   _Bot get arjun => bots[4];
   _Bot get zoya => bots[5];
+  List<_Bot> get hiders => bots.sublist(0, 4);
+  List<_Bot> get hunters => bots.sublist(4);
 
-  int get nowMs => DateTime.now().millisecondsSinceEpoch;
-  bool get done => step >= _steps.length;
-  bool get hunterView => step >= 2 && !done;
+  bool get done => step >= 7;
+  bool get hunterView => step >= 2 && step <= 6;
+
+  static const _cams = <int, (Offset, double)>{
+    -1: (Offset(0, -70), 16.0),
+    0: (Offset(0, -70), 16.0),
+    1: (Offset(0, -70), 15.95),
+    2: (Offset(0, -70), 15.95),
+    3: (Offset(0, -70), 15.95),
+    4: (Offset(0, -60), 15.95),
+    5: (Offset(0, -55), 16.15),
+    6: (Offset(-165, -70), 16.5),
+    7: (Offset(0, -85), 15.8),
+  };
 
   @override
   void initState() {
     super.initState();
     final p = LocationService.instance.last;
     centre = p != null ? LatLng(p.latitude, p.longitude) : LatLng(30.9010, 75.8573);
-    if (FirebaseAuth.instance.currentUser != null) {
-      userRef().get().then((d) {
-        final ph = d.data()?['photo'] as String?;
-        if (ph != null && ph.isNotEmpty && mounted) setState(() => myPhoto = ph);
-      }).catchError((_) {});
-    }
-    apply();
-    var frame = 0;
-    tick = Timer.periodic(Duration(milliseconds: 40), (_) {
-      frame++;
-      final t = nowMs;
-      for (final b in bots) {
-        if (!b.tagged) b.pos = Offset.lerp(b.pos, b.target, b.hunter ? 0.035 : 0.045)!;
+    try {
+      if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null) {
+        userRef().get().then((d) {
+          final ph = d.data()?['photo'] as String?;
+          if (ph != null && ph.isNotEmpty && mounted) setState(() => me.photo = myPhoto = ph);
+        }).catchError((_) {});
       }
-      if (step >= 2 && !done) {
-        for (final b in [arjun, zoya]) {
-          b.pos += Offset(sin(t / 380 + b.name.length) * 0.7, cos(t / 460 + b.name.length) * 0.7);
-        }
-      }
-      if (step == 1 && headClock > 0 && t - stepAt > 700) {
-        headClock = max(0, headClock - 2);
-        if (headClock == 0) {
-          HapticFeedback.mediumImpact();
-          pop('GO!');
-        }
-      }
-      if (step >= 2 && !done && frame % 6 == 0 && clock > 0) clock--;
-      if ((step == 2 || step >= 4) && !done && frame % 12 == 0 && pingClock > 0) pingClock--;
-      shownRadius += (radius - shownRadius) * 0.07;
-      shownZoom += (zoom - shownZoom) * 0.05;
-      try {
-        map.move(centre, shownZoom);
-      } catch (_) {}
-      if (mounted) setState(() {});
-    });
+    } catch (_) {}
+    ticker = createTicker(_tick)..start();
+    goTo(-1);
   }
 
   @override
   void dispose() {
-    tick?.cancel();
+    ticker.dispose();
     super.dispose();
   }
 
-  void pop(String text) {
-    flash = text;
-    flashAt = nowMs;
+  // ------------------------------------------------------------ helpers
+
+  double get ppm => pow(2, zoom) * 256 / (40075016.686 * cos(centre.latitude * pi / 180));
+
+  Offset toScreen(Offset m) =>
+      Offset(screen.width / 2 + (m.dx - cam.dx) * ppm, screen.height / 2 - (m.dy - cam.dy) * ppm);
+
+  LatLng toLatLng(Offset m) => LatLng(
+        centre.latitude + m.dy / 111320,
+        centre.longitude + m.dx / (111320 * cos(centre.latitude * pi / 180)),
+      );
+
+  bool once(String k, double at) {
+    final key = '$step/$k';
+    if (st >= at && !fired.contains(key)) {
+      fired.add(key);
+      return true;
+    }
+    return false;
   }
 
-  void apply() {
-    stepAt = nowMs;
-    zoom = [15.7, 15.8, 15.6, 15.6, 15.6, 15.5, 16.0, 15.6][min(step, 7)];
-    switch (step) {
-      case 0:
-        radius = 260;
-        HapticFeedback.lightImpact();
-      case 1:
-        headClock = 180;
-        riya.target = Offset(-150, 110);
-        kabir.target = Offset(170, 70);
-        meher.target = Offset(-50, -170);
-        me.target = Offset(130, -120);
-      case 2:
-        pingClock = 10;
-      case 3:
-        pingAt = nowMs;
-        pingClock = 120;
-        HapticFeedback.heavyImpact();
-        pop('PING');
-        for (final h in [me, riya, kabir, meher]) {
-          h.ghost = h.pos;
-        }
-      case 4:
-        riya.target = Offset(-190, -30);
-        kabir.target = Offset(90, 190);
-        meher.target = Offset(70, -190);
-        me.target = Offset(200, -40);
-        arjun.target = kabir.ghost ?? Offset.zero;
-        zoya.target = (riya.ghost ?? Offset.zero) * 0.9;
-      case 5:
-        radius = 175;
-        riya.target = Offset(-215, -40);
-        Future.delayed(Duration(milliseconds: 2600), () {
-          if (mounted && step == 5) {
-            HapticFeedback.heavyImpact();
-            pop('OUT OF ZONE');
-          }
-        });
-      case 6:
-        arjun.target = riya.pos + Offset(12, 0);
-        zoya.target = riya.pos + Offset(-6, 10);
-        riya.target = riya.pos + Offset(10, 25);
-        Future.delayed(Duration(milliseconds: 3200), () {
-          if (!mounted || step != 6) return;
-          HapticFeedback.heavyImpact();
-          pop('CAUGHT!');
-          setState(() => riya.tagged = true);
-        });
-      default:
-        break;
+  void moveCam(Offset to, double z, double dur, {double delay = 0}) {
+    camA = cam;
+    zoomA = zoom;
+    camB = to;
+    zoomB = z;
+    camAt = now + delay;
+    camDur = dur;
+  }
+
+  void setRadius(double r, double dur) {
+    rA = radius;
+    rB = r;
+    rAt = now;
+    rDur = dur;
+  }
+
+  void flashIt(String text, Color c) {
+    flash = text;
+    flashAt = now;
+    flashColor = c;
+  }
+
+  void bannerIt(IconData icon, String title, String sub, Color c) {
+    banner = (icon, title, sub, c);
+    bannerAt = now;
+  }
+
+  void shake(double amp) {
+    shakeAt = now;
+    shakeAmp = amp;
+  }
+
+  double waveFront(_Wave w) => w.maxM * Curves.easeOutCubic.transform(((now - w.t0) / 1.7).clamp(0.0, 1.0));
+
+  // ------------------------------------------------------------ steps
+
+  void goTo(int n) {
+    step = n;
+    stepAt = now;
+    final c = _cams[n]!;
+    if (n == -1) {
+      moveCam(c.$1, c.$2, 2.8, delay: 0.35);
+    } else {
+      moveCam(c.$1, c.$2, n == 6 ? 1.6 : 1.1);
     }
+    enter(n);
   }
 
   void next() {
     if (done) return;
     HapticFeedback.selectionClick();
-    setState(() => step++);
-    apply();
+    goTo(step + 1);
+  }
+
+  /// State every step needs right away (so fast taps never skip anything).
+  void enter(int n) {
+    // finish any walk from the last step
+    for (final b in bots) {
+      if (b.path.isNotEmpty) {
+        b.pos = b.path.last;
+        b.path.clear();
+      }
+    }
+    switch (n) {
+      case 0:
+        drawAt = now + 0.15;
+        radius = rA = rB = 260;
+        for (var i = 0; i < bots.length; i++) {
+          bots[i].popAt = now + 0.95 + i * 0.11;
+        }
+      case 1:
+        if (drawAt > now) drawAt = now - 5;
+        for (final b in bots) {
+          if (b.popAt < 0 || b.popAt > now) b.popAt = now - 2;
+        }
+        me.go(const [Offset(60, 10), Offset(120, -60), Offset(150, -110)], speed: 62);
+        riya.go(const [Offset(-110, 58), Offset(-165, 105)], speed: 62);
+        kabir.go(const [Offset(120, 40), Offset(170, 80)], speed: 62);
+        meher.go(const [Offset(-30, -128), Offset(-60, -185)], speed: 62);
+        head = 180;
+      case 2:
+        released = true;
+        head = 0;
+        wipeAt = now;
+        ping = 120;
+        arjun.go(const [Offset(-60, -20), Offset(-35, -60)], speed: 30);
+        zoya.go(const [Offset(50, 28), Offset(32, 62)], speed: 30);
+      case 3:
+        ping = 120;
+        for (final h in hiders) {
+          h.ghost = h.pos;
+          h.ghostShow = -1;
+        }
+        waves
+          ..clear()
+          ..add(_Wave(arjun.pos, now, 430))
+          ..add(_Wave(zoya.pos, now + 0.08, 430));
+      case 4:
+        for (final h in hiders) {
+          if (h.ghostShow < 0) h.ghostShow = now - 1;
+        }
+        kabir.go(const [Offset(130, 140), Offset(80, 150)], speed: 45);
+        riya.go(const [Offset(-205, 40), Offset(-210, -20)], speed: 45);
+        meher.go(const [Offset(10, -200), Offset(40, -170)], speed: 45);
+        me.go(const [Offset(185, -40), Offset(160, 0)], speed: 45);
+        arjun.go([kabir.ghost ?? const Offset(170, 80)], speed: 88);
+        zoya.go(const [Offset(-120, 80), Offset(-150, 95)], speed: 55);
+      case 5:
+        setRadius(170, 2.2);
+        riya.go(const [Offset(-215, -45)], speed: 20);
+        me.go(const [Offset(120, -30)], speed: 40);
+        kabir.go(const [Offset(60, 125)], speed: 40);
+        meher.go(const [Offset(30, -140)], speed: 40);
+        outsideSince = -9.0;
+      case 6:
+        if (!riyaLive) {
+          riyaLive = true;
+          radius = rA = rB = 170;
+        }
+        riya.go(const [Offset(-196, -70), Offset(-178, -92)], speed: 24);
+        zoya.speed = 70;
+        arjun.speed = 120;
+        scanAt = -9.0;
+      case 7:
+        riya.tagged = true;
+        for (final b in hunters) {
+          b.path.clear();
+        }
+        left = 0;
+      default:
+        break;
+    }
   }
 
   void restart() {
-    setState(() {
-      step = 0;
-      radius = 0;
-      clock = 30 * 60;
-      pingAt = 0;
-      for (final b in bots) {
-        b
-          ..pos = b.home
-          ..target = b.home
-          ..ghost = null
-          ..tagged = false;
-      }
-    });
-    apply();
+    HapticFeedback.selectionClick();
+    for (final b in bots) {
+      b
+        ..pos = b.home
+        ..path.clear()
+        ..trail.clear()
+        ..ghost = null
+        ..ghostShow = -1
+        ..tagged = false
+        ..popAt = -1;
+    }
+    fired.clear();
+    waves.clear();
+    confetti.clear();
+    released = false;
+    riyaLive = false;
+    outsideSince = scanAt = questionAt = resultsAt = wipeAt = -9.0;
+    head = 180;
+    left = 1800;
+    ping = 120;
+    banner = null;
+    flash = '';
+    radius = rA = rB = 260;
+    drawAt = 1e9;
+    goTo(0);
   }
 
-  LatLng at(Offset m) => LatLng(
-        centre.latitude + m.dy / 111320,
-        centre.longitude + m.dx / (111320 * cos(centre.latitude * pi / 180)),
-      );
+  // ------------------------------------------------------------ the clock
 
-  Marker pin(_Bot b, Offset where, {String? sub, Color? ring, bool faded = false, bool glow = false}) => Marker(
-        point: at(where),
-        width: MapPin.width,
-        height: MapPin.h(32),
-        alignment: Alignment.topCenter,
-        child: MapPin(
-          name: b.name,
-          photo: b == me ? myPhoto : b.photo,
-          sub: sub,
-          ring: ring ?? (b.hunter ? DarkColors.hunter : DarkColors.hider),
-          faded: faded,
-          glow: glow,
-          size: 32,
+  void _tick(Duration d) {
+    final t = d.inMicroseconds / 1e6;
+    final dt = (t - lastT).clamp(0.0, 0.1);
+    lastT = t;
+    now = t;
+    frame++;
+
+    final cp = ((now - camAt) / camDur).clamp(0.0, 1.0);
+    final ce = Curves.easeInOutCubic.transform(cp);
+    cam = Offset.lerp(camA, camB, ce)!;
+    zoom = zoomA + (zoomB - zoomA) * ce;
+    final rp = ((now - rAt) / rDur).clamp(0.0, 1.0);
+    radius = rA + (rB - rA) * Curves.easeInOutCubic.transform(rp);
+
+    for (final b in bots) {
+      if (b.tagged) continue;
+      if (b.path.isNotEmpty) {
+        final v = b.path.first - b.pos;
+        final dist = v.distance;
+        final len = b.speed * dt;
+        if (dist <= len || dist < 0.01) {
+          b.pos = b.path.first;
+          b.path.removeAt(0);
+        } else {
+          b.pos += v / dist * len;
+        }
+        b.trailT += dt;
+        if (b.trailT > 0.07) {
+          b.trailT = 0;
+          b.trail.add(b.pos);
+          if (b.trail.length > 30) b.trail.removeAt(0);
+        }
+      } else if (b.trail.isNotEmpty && frame % 2 == 0) {
+        b.trail.removeAt(0);
+      }
+    }
+
+    _script(dt);
+    confettiStep(confetti, dt);
+    waves.removeWhere((w) => now - w.t0 > 2.6);
+
+    if (widget.tiles) {
+      try {
+        map.move(toLatLng(cam), zoom);
+      } catch (_) {}
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _script(double dt) {
+    switch (step) {
+      case -1:
+        if (once('auto', 3.5)) goTo(0);
+      case 0:
+        if (once('draw', 0.15)) HapticFeedback.lightImpact();
+        if (once('pop', 0.95)) HapticFeedback.selectionClick();
+      case 1:
+        head = max(0.0, 180 - st / 4.4 * 180);
+        final beat = (head / 30).ceil();
+        if (beat != lastBeat) {
+          lastBeat = beat;
+          if (head > 0) HapticFeedback.selectionClick();
+        }
+        if (once('go', 4.45)) {
+          released = true;
+          flashIt('GO!', Colors.white);
+          shake(9);
+          bannerIt(Icons.campaign_rounded, 'Hunters are out!', 'The head start is over', DarkColors.danger);
+          HapticFeedback.heavyImpact();
+          arjun.go(const [Offset(-50, -18)], speed: 30);
+          zoya.go(const [Offset(46, 22)], speed: 30);
+        }
+      case 2:
+        ping = max(4.0, 120 - st * 34);
+        if (arjun.path.isEmpty && st > 1) {
+          arjun.go([Offset(-40 + 30 * sin(now), -40 + 25 * cos(now * 1.3))], speed: 26);
+        }
+        if (zoya.path.isEmpty && st > 1) {
+          zoya.go([Offset(40 + 28 * cos(now * 1.1), 40 + 22 * sin(now))], speed: 26);
+        }
+      case 3:
+        if (once('ping', 0)) {
+          flashIt('PING', DarkColors.hunter);
+          bannerIt(Icons.my_location_rounded, 'PING · 4 hiders spotted', 'Here is where everyone is right now', DarkColors.hunter);
+          HapticFeedback.heavyImpact();
+        }
+        for (final h in hiders) {
+          if (h.ghost == null || h.ghostShow >= 0) continue;
+          for (final w in waves) {
+            if (now >= w.t0 && waveFront(w) >= (h.ghost! - w.at).distance) {
+              h.ghostShow = now;
+              HapticFeedback.lightImpact();
+              break;
+            }
+          }
+        }
+        ping = max(0.0, 120 - st * 6);
+      case 4:
+        ping = max(0.0, 108 - st * 6);
+        if (!fired.contains('4/q') && arjun.path.isEmpty && st > 0.5) {
+          fired.add('4/q');
+          questionAt = now;
+          bannerIt(Icons.help_outline_rounded, 'Nobody here...', 'Kabir moved after the ping', DarkColors.muted);
+          HapticFeedback.mediumImpact();
+        }
+      case 5:
+        ping = max(0.0, 80 - st * 6);
+        if (once('shrink', 0.15)) {
+          bannerIt(Icons.radio_button_checked, 'The zone is shrinking', 'Get back inside, fast', DarkColors.danger);
+          HapticFeedback.mediumImpact();
+        }
+        if (outsideSince < 0 && st > 0.4 && riya.pos.distance > radius + 3) outsideSince = now;
+        if (outsideSince > 0 && !riyaLive && now - outsideSince > 2.4) {
+          riyaLive = true;
+          flashIt('EXPOSED', DarkColors.danger);
+          shake(8);
+          bannerIt(Icons.warning_amber_rounded, 'Riya is outside the zone', 'Hunters can see her live', DarkColors.danger);
+          HapticFeedback.heavyImpact();
+        }
+      case 6:
+        ping = max(0.0, 60 - st * 6);
+        if (!riya.tagged && scanAt < 0) {
+          zoya.path
+            ..clear()
+            ..add(riya.pos + const Offset(-10, 8));
+          arjun.path
+            ..clear()
+            ..add(riya.pos + const Offset(14, 4));
+          if ((zoya.pos - riya.pos).distance < 16 && st > 0.6) {
+            scanAt = now;
+            for (final b in bots) {
+              b.path.clear();
+            }
+            HapticFeedback.mediumImpact();
+          }
+        }
+        if (scanAt > 0 && !riya.tagged && now - scanAt > 1.3) {
+          riya.tagged = true;
+          flashIt('CAUGHT!', DarkColors.danger);
+          shake(12);
+          confetti.addAll(confettiBurst(toScreen(riya.pos), count: 70, seed: 7, power: 0.8));
+          bannerIt(Icons.gps_fixed_rounded, 'Zoya tagged Riya', '3 hiders still free', DarkColors.danger);
+          HapticFeedback.heavyImpact();
+        }
+      case 7:
+        if (once('up', 0.05)) {
+          flashIt('TIME\'S UP', Colors.white);
+          shake(6);
+          HapticFeedback.heavyImpact();
+        }
+        if (once('res', 1.15)) {
+          resultsAt = now;
+          confetti.addAll(confettiBurst(Offset(screen.width / 2, screen.height * 0.42), count: 130, seed: 3));
+          HapticFeedback.mediumImpact();
+        }
+      default:
+        break;
+    }
+    if (released && step < 7) left = max(0.0, left - dt * 40);
+  }
+
+  // ------------------------------------------------------------ build
+
+  String mmss(double sec) {
+    final s = sec.ceil().clamp(0, 99999);
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+
+  Offset get shakeOffset {
+    final f = now - shakeAt;
+    if (f < 0 || f > 0.45) return Offset.zero;
+    final a = shakeAmp * (1 - f / 0.45);
+    return Offset(sin(now * 90) * a, cos(now * 77) * a * 0.6);
+  }
+
+  Widget _pin(_Bot b, Offset m, {String tag = 'live', String? sub, Color? ring, bool faded = false, bool glow = false, double scale = 1, double size = 30}) {
+    final p = toScreen(m);
+    final h = MapPin.h(size);
+    return Positioned(
+      key: ValueKey('${b.name}-$tag'),
+      left: p.dx - MapPin.width / 2,
+      top: p.dy - h,
+      width: MapPin.width,
+      height: h,
+      child: Transform.scale(
+        scale: scale,
+        alignment: Alignment.bottomCenter,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: MapPin(
+            name: b.name,
+            photo: b.photo,
+            sub: sub,
+            ring: ring ?? (b.hunter ? DarkColors.danger : DarkColors.hider),
+            faded: faded,
+            glow: glow,
+            size: size,
+          ),
         ),
-      );
+      ),
+    );
+  }
 
-  String mmss(int sec) => '${sec ~/ 60}:${(sec % 60).toString().padLeft(2, '0')}';
+  double popScale(double at, {double dur = 0.45}) {
+    if (at < 0) return 0;
+    final f = ((now - at) / dur).clamp(0.0, 1.0);
+    return Curves.easeOutBack.transform(f);
+  }
+
+  List<Widget> _pins() {
+    final out = <(double, Widget)>[];
+    void add(Offset m, Widget w) => out.add((toScreen(m).dy, w));
+
+    // ghosts: where the ping saw each hider
+    if (step >= 3 && step <= 6) {
+      for (final h in hiders) {
+        if (h.ghost == null || h.ghostShow < 0) continue;
+        final fresh = step == 3;
+        final nobody = h == kabir && questionAt > 0;
+        add(
+            h.ghost!,
+            _pin(h, h.ghost!,
+                tag: 'ghost',
+                sub: fresh ? 'just now' : (nobody ? 'nobody here' : '1 min ago'),
+                faded: !fresh,
+                scale: popScale(h.ghostShow)));
+      }
+    }
+    // hiders themselves
+    for (final h in hiders) {
+      if (step == -1) continue;
+      final popped = h.popAt >= 0 && now >= h.popAt;
+      if (!popped && step == 0) continue;
+      if (h == me) {
+        add(h.pos, _pin(h, h.pos, sub: hunterView ? 'only you see you' : null, ring: DarkColors.hunter, glow: !hunterView, scale: step == 0 ? popScale(h.popAt) : 1));
+        continue;
+      }
+      if (h == riya && (riyaLive || riya.tagged) && step >= 5) {
+        add(h.pos, _pin(h, h.pos, sub: h.tagged ? 'tagged' : 'LIVE', ring: h.tagged ? DarkColors.muted : DarkColors.danger, glow: !h.tagged, faded: h.tagged));
+        continue;
+      }
+      if (hunterView) {
+        // tutorial hint: where Kabir really is
+        if (step == 4 && h == kabir && questionAt > 0) {
+          add(h.pos, _pin(h, h.pos, tag: 'hint', sub: 'really here', faded: true));
+        }
+        continue;
+      }
+      add(h.pos, _pin(h, h.pos, sub: h.tagged ? 'tagged' : null, ring: h.tagged ? DarkColors.muted : null, faded: h.tagged, scale: step == 0 ? popScale(h.popAt) : 1));
+    }
+    // hunters
+    for (final b in hunters) {
+      if (step == -1) continue;
+      final popped = b.popAt >= 0 && now >= b.popAt;
+      if (!popped && step == 0) continue;
+      add(b.pos, _pin(b, b.pos, sub: released ? 'hunter' : 'waiting', ring: DarkColors.danger, scale: step == 0 ? popScale(b.popAt) : 1));
+    }
+    out.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final o in out) o.$2];
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = nowMs;
-    final riyaOut = step >= 5 && riya.pos.distance > shownRadius && !riya.tagged;
-    final riyaLive = riyaOut && t - stepAt > 2600 || step >= 6;
-    final markers = <Marker>[
-      // Old ping spots.
-      if (step >= 3 && !done)
-        for (final h in [riya, kabir, meher])
-          if (h.ghost != null)
-            pin(h, h.ghost!,
-                sub: step == 3
-                    ? 'just now'
-                    : (h == kabir && (arjun.pos - h.ghost!).distance < 25 ? 'nobody here' : '1 min ago'),
-                faded: step >= 4),
-      // Hiders: everyone sees them before the round, hunters only when exposed.
-      for (final h in [riya, kabir, meher])
-        if (!hunterView || (h == riya && (riyaLive || riya.tagged)))
-          pin(h, h.pos,
-              sub: h.tagged ? 'tagged' : (h == riya && riyaLive ? 'LIVE · outside zone' : null),
-              ring: h.tagged ? DarkColors.muted : (h == riya && riyaLive ? DarkColors.danger : null),
-              glow: h == riya && riyaLive && !h.tagged),
-      pin(me, me.pos, sub: hunterView ? 'only you see this' : null, ring: DarkColors.hunter, glow: true),
-      for (final h in [arjun, zoya]) pin(h, h.pos, sub: 'hunter', ring: DarkColors.danger.withOpacity(0.9)),
-    ];
-
-    final pulse = ((t - pingAt) % 2400) / 2400;
-    return Theme(data: darkHuntTheme(), child: Scaffold(
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: done ? null : next,
-        child: Stack(children: [
-        IgnorePointer(
-          child: FlutterMap(
-            mapController: map,
-            options: MapOptions(initialCenter: centre, initialZoom: 16.8),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.learnandearn.hunt',
-                tileBuilder: (context, widget, tile) => ColorFiltered(
-                  // grey "night aerial" look
-                  colorFilter: ColorFilter.matrix([
-                    0.33, 0.45, 0.12, 0, 6, //
-                    0.33, 0.45, 0.12, 0, 8, //
-                    0.33, 0.45, 0.12, 0, 12, //
-                    0, 0, 0, 1, 0,
-                  ]),
-                  child: darkModeTileBuilder(context, widget, tile),
-                ),
-              ),
-              CircleLayer(circles: [
-                if (shownRadius > 3)
-                  CircleMarker(
-                    point: centre,
-                    radius: shownRadius,
-                    useRadiusInMeter: true,
-                    color: DarkColors.hunter.withOpacity(0.05),
-                    borderColor: riyaOut && (t ~/ 300).isEven ? DarkColors.danger : DarkColors.hunter,
-                    borderStrokeWidth: 3,
-                  ),
-                if (step == 3)
-                  for (final h in [riya, kabir, meher])
-                    if (h.ghost != null)
-                      for (var k = 0; k < 2; k++)
-                        CircleMarker(
-                          point: at(h.ghost!),
-                          radius: 8 + ((pulse + k * 0.5) % 1) * 80,
-                          useRadiusInMeter: true,
-                          color: Colors.transparent,
-                          borderColor: DarkColors.hider.withOpacity(1 - (pulse + k * 0.5) % 1),
-                          borderStrokeWidth: 2,
+    return Theme(
+      data: darkHuntTheme(),
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0D0E11),
+        body: LayoutBuilder(builder: (context, box) {
+          screen = box.biggest;
+          final pad = MediaQuery.of(context).padding;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (step == -1) {
+                goTo(0);
+              } else if (!done) {
+                next();
+              }
+            },
+            child: Stack(children: [
+              // ---- the world (shakes)
+              Transform.translate(
+                offset: shakeOffset,
+                child: Stack(children: [
+                  Positioned.fill(child: CustomPaint(painter: _CityPainter(this))),
+                  if (widget.tiles)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: FlutterMap(
+                          mapController: map,
+                          options: MapOptions(
+                            initialCenter: toLatLng(cam),
+                            initialZoom: zoom,
+                            backgroundColor: Colors.transparent,
+                            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'com.learnandearn.hunt',
+                              tileBuilder: (context, widget, tile) => ColorFiltered(
+                                colorFilter: const ColorFilter.matrix([
+                                  0.33, 0.45, 0.12, 0, 6, //
+                                  0.33, 0.45, 0.12, 0, 8, //
+                                  0.33, 0.45, 0.12, 0, 12, //
+                                  0, 0, 0, 1, 0,
+                                ]),
+                                child: darkModeTileBuilder(context, widget, tile),
+                              ),
+                            ),
+                          ],
                         ),
-              ]),
-              MarkerLayer(markers: markers),
-            ],
-          ),
-        ),
-        // Soft dark edges so the HUD and cards read well.
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xAA000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)],
-                stops: [0, 0.25, 0.55, 1],
+                      ),
+                    ),
+                  Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FxPainter(this)))),
+                  ..._pins(),
+                  if (step == 4 && questionAt > 0) _question(),
+                ]),
               ),
-            ),
-            child: SizedBox.expand(),
-          ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(14, 8, 14, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _progress(t),
-              SizedBox(height: 8),
-              _hud(),
-              if (hunterView) ...[
-                SizedBox(height: 8),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: DarkColors.text, borderRadius: BorderRadius.circular(20)),
-                  child: Text('HUNTERS\' VIEW',
-                      style: TextStyle(color: DarkColors.bg, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              // soft dark edges so the HUD and the card read well
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xCC000000), Color(0x00000000), Color(0x00000000), Color(0xE6000000)],
+                      stops: [0, 0.26, 0.56, 1],
+                    ),
+                  ),
+                  child: SizedBox.expand(),
                 ),
-              ],
+              ),
+              if (step == 2) _wipe(),
+              if (step == -1) _intro(),
+              // ---- HUD
+              Positioned(
+                left: 14,
+                right: 14,
+                top: pad.top + 8,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 400),
+                  opacity: step == -1 ? 0 : 1,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _progress(),
+                    const SizedBox(height: 8),
+                    _hud(),
+                    const SizedBox(height: 8),
+                    _viewPill(),
+                  ]),
+                ),
+              ),
+              if (banner != null && now - bannerAt < 3.0) _banner(pad.top + 160),
+              if (scanAt > 0 && step == 6) _scanner(),
+              if (flash.isNotEmpty && now - flashAt < 1.25) _flash(),
+              Align(alignment: Alignment.bottomCenter, child: SafeArea(child: _card())),
+              Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: ConfettiPainter(confetti, frame)))),
             ]),
-          ),
-        ),
-        if (flash.isNotEmpty && t - flashAt < 1200) _flash(t),
-        Align(alignment: Alignment.bottomCenter, child: SafeArea(child: _card())),
-      ]),
+          );
+        }),
       ),
-    ));
+    );
   }
 
-  Widget _progress(int t) => Container(
-        padding: EdgeInsets.fromLTRB(14, 6, 6, 6),
-        decoration: BoxDecoration(color: Colors.black.withOpacity(0.7), borderRadius: BorderRadius.circular(16)),
+  // ------------------------------------------------------------ pieces
+
+  Widget _intro() {
+    final a = Curves.easeOut.transform((st / 0.6).clamp(0.0, 1.0)) * (1 - ((st - 2.6) / 0.6).clamp(0.0, 1.0));
+    return IgnorePointer(
+      child: Opacity(
+        opacity: a,
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Transform.scale(
+              scale: 0.85 + 0.15 * Curves.easeOutBack.transform((st / 0.7).clamp(0.0, 1.0)),
+              child: Image.asset('assets/logo.png', height: 74),
+            ),
+            const SizedBox(height: 18),
+            Text('HUNT',
+                style: display(54, color: Colors.white, weight: FontWeight.w900, letterSpacing: 10, shadows: const [
+                  Shadow(color: Colors.black, blurRadius: 24),
+                ])),
+            const SizedBox(height: 10),
+            const Text('Hide and seek. On real streets.',
+                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.black, blurRadius: 12)])),
+            const SizedBox(height: 26),
+            Opacity(
+              opacity: (0.4 + 0.6 * (0.5 + 0.5 * sin(now * 4))).clamp(0.0, 1.0),
+              child: const Text('Tap to start', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _progress() => Container(
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        decoration: BoxDecoration(color: Colors.black.withOpacity(0.55), borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
-          for (var i = 0; i < _steps.length; i++)
+          for (var i = 0; i < 8; i++)
             Expanded(
               child: Container(
                 height: 4,
-                margin: EdgeInsets.symmetric(horizontal: 2),
+                margin: const EdgeInsets.symmetric(horizontal: 2),
                 decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
-                  widthFactor: i <= step ? 1 : 0,
+                  widthFactor: i < step ? 1.0 : (i == step ? (st / 3.2).clamp(0.08, 1.0) : 0.0),
                   child: Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(
+                      color: i == step ? DarkColors.hunter : Colors.white,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
               ),
             ),
           TextButton(
             onPressed: () => widget.onDone != null ? widget.onDone!() : Navigator.pop(context),
-            child: Text(done ? 'Done' : 'Skip', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(done ? 'Done' : 'Skip', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
           ),
         ]),
       );
 
   Widget _hud() {
-    final pingFrac = step < 2 ? 0.0 : (step == 2 ? 1 - pingClock / 10 : 1 - pingClock / 120);
+    final headPhase = step <= 1;
+    final pingFrac = step < 2 ? 0.0 : 1 - (ping / 120).clamp(0.0, 1.0);
+    final pingNow = step == 3 && st < 1.6;
     return Container(
-      decoration: BoxDecoration(color: Colors.black.withOpacity(0.78), borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.72),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.08)),
+      ),
       child: IntrinsicHeight(
         child: Row(children: [
           Expanded(
             child: Padding(
-              padding: EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(step <= 1 ? 'Head start' : 'Time left',
-                    style: TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
-                SizedBox(height: 2),
-                Text(step <= 1 ? mmss(headClock) : mmss(clock),
-                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1)),
+                Text(headPhase ? 'HEAD START' : 'TIME LEFT',
+                    style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                const SizedBox(height: 4),
+                Text(headPhase ? mmss(head) : mmss(left),
+                    style: display(28,
+                        color: headPhase && head < 31 && step == 1 ? DarkColors.danger : Colors.white,
+                        weight: FontWeight.w800,
+                        height: 1.05)),
               ]),
             ),
           ),
           Container(width: 1, color: Colors.white12),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text('Next ping', style: TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
-                  Spacer(),
-                  Text(step < 2 ? '-' : mmss(pingClock), style: TextStyle(fontWeight: FontWeight.w800)),
-                ]),
-                SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: pingFrac.clamp(0.0, 1.0).toDouble(),
-                    minHeight: 4,
-                    color: DarkColors.hunter,
-                    backgroundColor: Colors.white12,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Row(children: [
+                SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: CustomPaint(
+                    painter: _RingPainter(pingNow ? 1.0 : pingFrac, pingNow ? DarkColors.hunter : DarkColors.hunter.withOpacity(0.9), pingNow ? (0.5 + 0.5 * sin(now * 14)) : 0.0),
+                    child: Center(child: Icon(Icons.my_location_rounded, size: 18, color: pingNow ? DarkColors.hunter : Colors.white70)),
                   ),
                 ),
-                SizedBox(height: 8),
-                Text('Hunters see every hider',
-                    style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w700)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Text('NEXT PING',
+                        style: TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                    const SizedBox(height: 2),
+                    Text(step < 2 ? '--:--' : (pingNow ? 'NOW' : mmss(ping)),
+                        style: display(17, color: pingNow ? DarkColors.hunter : Colors.white, weight: FontWeight.w800)),
+                  ]),
+                ),
               ]),
             ),
           ),
@@ -432,11 +838,86 @@ class _DemoScreenState extends State<DemoScreen> {
     );
   }
 
-  Widget _flash(int t) {
-    final f = (t - flashAt) / 1200;
-    final scale = f < 0.2 ? 0.5 + f / 0.2 * 0.65 : 1.15 - (f - 0.2) * 0.2;
-    final op = (f < 0.7 ? 1.0 : 1 - (f - 0.7) / 0.3).clamp(0.0, 1.0).toDouble();
-    final bad = flash == 'CAUGHT!' || flash == 'OUT OF ZONE';
+  Widget _viewPill() {
+    final show = hunterView;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 300),
+      opacity: show ? 1 : 0,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.7),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: DarkColors.danger.withOpacity(0.7)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: DarkColors.danger.withOpacity(0.5 + 0.5 * (0.5 + 0.5 * sin(now * 6))),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Text('HUNTERS\' VIEW', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+          if (step == 2) ...[
+            const SizedBox(width: 8),
+            const Text('· 0 hiders visible', style: TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w800)),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _banner(double top) {
+    final b = banner!;
+    final f = now - bannerAt;
+    final inP = Curves.easeOutBack.transform((f / 0.35).clamp(0.0, 1.0));
+    final outP = ((f - 2.5) / 0.5).clamp(0.0, 1.0);
+    return Positioned(
+      left: 16,
+      right: 16,
+      top: top,
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: (inP * (1 - outP)).clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, -24 * (1 - inP) - 16 * outP),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+              decoration: BoxDecoration(
+                color: const Color(0xF2111216),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: b.$4.withOpacity(0.7)),
+                boxShadow: [BoxShadow(color: b.$4.withOpacity(0.25), blurRadius: 22)],
+              ),
+              child: Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(color: b.$4.withOpacity(0.18), shape: BoxShape.circle),
+                  child: Icon(b.$1, color: b.$4, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(b.$2, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                    Text(b.$3, style: const TextStyle(color: Colors.white60, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _flash() {
+    final f = (now - flashAt) / 1.25;
+    final scale = f < 0.18 ? 0.4 + f / 0.18 * 0.75 : 1.15 - (f - 0.18) * 0.18;
+    final op = (f < 0.7 ? 1.0 : 1 - (f - 0.7) / 0.3).clamp(0.0, 1.0);
     return IgnorePointer(
       child: Center(
         child: Opacity(
@@ -445,13 +926,118 @@ class _DemoScreenState extends State<DemoScreen> {
             scale: scale,
             child: Text(flash,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 58,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 2,
-                  color: bad ? DarkColors.danger : Colors.white,
-                  shadows: [Shadow(blurRadius: 30, color: Colors.black)],
-                )),
+                style: display(flash.length > 6 ? 40 : 54, color: flashColor, weight: FontWeight.w900, letterSpacing: 2, shadows: [
+                  Shadow(blurRadius: 30, color: flashColor == Colors.white ? Colors.black : flashColor.withOpacity(0.8)),
+                  const Shadow(blurRadius: 6, color: Colors.black, offset: Offset(0, 3)),
+                ])),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _wipe() {
+    final f = now - wipeAt;
+    if (f < 0 || f > 1.25) return const SizedBox.shrink();
+    final dark = f < 0.25 ? f / 0.25 : (1 - (f - 0.25) / 1.0).clamp(0.0, 1.0);
+    final lineY = screen.height * Curves.easeInOut.transform(((f - 0.15) / 0.8).clamp(0.0, 1.0));
+    return IgnorePointer(
+      child: Stack(children: [
+        Positioned.fill(child: ColoredBox(color: Colors.black.withOpacity(0.78 * dark))),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: lineY - 1,
+          height: 3,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: DarkColors.danger,
+              boxShadow: [BoxShadow(color: DarkColors.danger.withOpacity(0.9), blurRadius: 18, spreadRadius: 2)],
+            ),
+          ),
+        ),
+        Center(
+          child: Opacity(
+            opacity: dark.clamp(0.0, 1.0),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.visibility_rounded, color: DarkColors.danger, size: 40),
+              const SizedBox(height: 10),
+              Text('HUNTERS\' VIEW', style: display(24, color: Colors.white, weight: FontWeight.w900, letterSpacing: 2)),
+              const SizedBox(height: 6),
+              const Text('This is all they can see', style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _question() {
+    final p = toScreen(arjun.pos);
+    final s = Curves.elasticOut.transform(((now - questionAt) / 0.8).clamp(0.0, 1.0));
+    return Positioned(
+      left: p.dx + 6,
+      top: p.dy - MapPin.h(30) - 30,
+      child: IgnorePointer(
+        child: Transform.scale(
+          scale: s,
+          child: Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 8)],
+            ),
+            child: Text('?', style: display(18, color: const Color(0xFF111111), weight: FontWeight.w900)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scanner() {
+    final f = now - scanAt;
+    final ok = f > 1.3;
+    final inP = Curves.easeOutBack.transform((f / 0.3).clamp(0.0, 1.0));
+    final outP = ((f - 1.9) / 0.4).clamp(0.0, 1.0);
+    if (outP >= 1) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: Center(
+        child: Opacity(
+          opacity: (1 - outP).clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: 0.7 + 0.3 * inP,
+            child: Container(
+              width: 210,
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+              decoration: BoxDecoration(
+                color: const Color(0xF2101114),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: (ok ? DarkColors.danger : Colors.white).withOpacity(0.6)),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox(
+                  width: 140,
+                  height: 140,
+                  child: CustomPaint(
+                    painter: _ScanPainter(ok ? 1 : (f / 1.3).clamp(0.0, 1.0), ok),
+                    child: Center(
+                      child: ok
+                          ? Transform.scale(
+                              scale: Curves.elasticOut.transform(((f - 1.3) / 0.5).clamp(0.0, 1.0)),
+                              child: const Icon(Icons.check_circle_rounded, color: DarkColors.danger, size: 64),
+                            )
+                          : const Icon(Icons.qr_code_2_rounded, color: Colors.white70, size: 96),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(ok ? 'Riya is out!' : 'Scanning Riya\'s QR...',
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+              ]),
+            ),
           ),
         ),
       ),
@@ -460,74 +1046,458 @@ class _DemoScreenState extends State<DemoScreen> {
 
   Widget _card() {
     final Widget body;
-    if (done && widget.onDone != null) {
-      body = Column(key: ValueKey('end1'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('THAT\'S THE GAME', style: TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
-        SizedBox(height: 6),
-        Text('You\'re ready to play.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-        SizedBox(height: 6),
-        Text('Sign in and promise to play safe. Then grab your crew.', style: TextStyle(color: Colors.white70)),
-        SizedBox(height: 16),
-        SizedBox(height: 54, child: ElevatedButton(onPressed: widget.onDone, child: Text('Continue'))),
-        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: DarkColors.muted))),
-      ]);
+    if (step == -1) {
+      body = const SizedBox(key: ValueKey('none'), height: 0);
     } else if (done) {
-      body = Column(key: ValueKey('end2'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('YOUR MOVE', style: TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
-        SizedBox(height: 6),
-        Text('Round up your crew.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-        SizedBox(height: 6),
-        Text('Best with 4 or more. One person hosts, the rest join free with the code.',
-            style: TextStyle(color: Colors.white70)),
-        SizedBox(height: 16),
-        SizedBox(height: 54, child: ElevatedButton(onPressed: () => Navigator.pop(context, 'host'), child: Text('Host a game'))),
-        SizedBox(height: 8),
-        SizedBox(height: 54, child: OutlinedButton(onPressed: () => Navigator.pop(context, 'join'), child: Text('Join with a code'))),
-        TextButton(onPressed: restart, child: Text('Watch again', style: TextStyle(color: DarkColors.muted))),
-        SizedBox(height: 4),
-        Text('These are the usual settings. The host can change the times, turn pings off or drop the zone.',
-            textAlign: TextAlign.center, style: TextStyle(color: DarkColors.muted, fontSize: 12)),
-        SizedBox(height: 6),
-        Text('Trouble during a round? Tap the red SOS button.',
-            textAlign: TextAlign.center, style: TextStyle(color: DarkColors.danger, fontSize: 12, fontWeight: FontWeight.w700)),
-      ]);
+      body = _results();
     } else {
       final s = _steps[step];
-      body = Column(key: ValueKey(step), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.$1, style: TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w800)),
-        SizedBox(height: 6),
-        Text(s.$2, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-        SizedBox(height: 8),
-        Text(s.$3, style: TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
-        SizedBox(height: 10),
-        Text('Tap to continue ›', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
-      ]);
-    }
-    return GestureDetector(
-      onTap: done ? null : next,
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.fromLTRB(12, 0, 12, 12),
-        padding: EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Color(0xF2141417),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white10),
-        ),
-        child: AnimatedSwitcher(
-          duration: Duration(milliseconds: 380),
-          transitionBuilder: (c, a) => FadeTransition(
-            opacity: a,
-            child: SlideTransition(
-              position: Tween(begin: Offset(0, 0.2), end: Offset.zero)
-                  .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-              child: c,
-            ),
+      final n = max(0, min(s.$2.length, ((st - 0.12) / 0.024).floor()));
+      final bodyOp = ((st - 0.3) / 0.35).clamp(0.0, 1.0);
+      body = Column(
+        key: ValueKey(step),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.$1, style: const TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Stack(children: [
+            // keeps the height steady while the title types out
+            Opacity(opacity: 0, child: Text(s.$2, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, height: 1.1))),
+            Text(s.$2.substring(0, n), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, height: 1.1, color: Colors.white)),
+          ]),
+          const SizedBox(height: 8),
+          Opacity(
+            opacity: bodyOp,
+            child: Text(s.$3, style: const TextStyle(color: Colors.white70, fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w600)),
           ),
-          layoutBuilder: (cur, prev) => Stack(alignment: Alignment.bottomLeft, children: [...prev, if (cur != null) cur]),
-          child: body,
-        ),
-      ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Opacity(
+              opacity: (0.45 + 0.55 * (0.5 + 0.5 * sin(now * 4))).clamp(0.0, 1.0),
+              child: const Icon(Icons.touch_app_rounded, size: 18, color: Colors.white54),
+            ),
+            const SizedBox(width: 6),
+            const Text('Tap anywhere to continue', style: TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w800)),
+          ]),
+        ],
+      );
+    }
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      child: step == -1
+          ? const SizedBox(width: double.infinity)
+          : Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+              decoration: BoxDecoration(
+                color: const Color(0xF0121317),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 30, offset: Offset(0, -4))],
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 380),
+                transitionBuilder: (c, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(begin: const Offset(0, 0.15), end: Offset.zero)
+                        .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+                    child: c,
+                  ),
+                ),
+                layoutBuilder: (cur, prev) => Stack(alignment: Alignment.bottomLeft, children: [...prev, if (cur != null) cur]),
+                child: body,
+              ),
+            ),
     );
   }
+
+  Widget _results() {
+    final xpF = resultsAt < 0 ? 0.0 : Curves.easeOutCubic.transform(((now - resultsAt) / 1.3).clamp(0.0, 1.0));
+    final xp = (xpF * 120).round();
+    Widget who(_Bot b) {
+      final out = b.tagged;
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          width: 54,
+          height: 54,
+          child: Stack(clipBehavior: Clip.none, children: [
+            Opacity(opacity: out ? 0.45 : 1, child: Avatar(b.name[0], photo: b.photo, size: 54, color: Colors.white, bg: DarkColors.raised)),
+            Positioned(
+              right: -4,
+              bottom: -4,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: out ? DarkColors.danger : const Color(0xFF3DD68C),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF121317), width: 2),
+                ),
+                child: Icon(out ? Icons.close_rounded : Icons.check_rounded, size: 13, color: Colors.white),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Text(b.name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: out ? Colors.white54 : Colors.white)),
+      ]);
+    }
+
+    return Column(
+      key: const ValueKey('results'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          const Expanded(
+            child: Text('TIME\'S UP', style: TextStyle(color: DarkColors.hunter, fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w900)),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: const Color(0x223DD68C), borderRadius: BorderRadius.circular(12)),
+            child: Text('+$xp XP', style: display(14, color: const Color(0xFF3DD68C), weight: FontWeight.w800)),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        const Text('Hiders win!', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1.05, color: Colors.white)),
+        const SizedBox(height: 4),
+        const Text('Three of you stayed free until the end. Riya got tagged.',
+            style: TextStyle(color: Colors.white70, fontSize: 14.5, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 14),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [for (final h in hiders) who(h)]),
+        const SizedBox(height: 16),
+        if (widget.onDone != null) ...[
+          GlowButton(label: 'Let\'s play', icon: Icons.arrow_forward_rounded, height: 54, onTap: widget.onDone),
+        ] else ...[
+          GlowButton(label: 'Host a game', icon: Icons.add_location_alt_rounded, height: 54, onTap: () => Navigator.pop(context, 'host')),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 50,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white24),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(fontFamily: huntFont, fontSize: 16, fontWeight: FontWeight.w900),
+              ),
+              onPressed: () => Navigator.pop(context, 'join'),
+              child: const Text('Join with a code'),
+            ),
+          ),
+        ],
+        TextButton.icon(
+          onPressed: restart,
+          icon: const Icon(Icons.replay_rounded, size: 18, color: Colors.white54),
+          label: const Text('Watch again', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.w800)),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- painters
+
+/// A made-up night city under everything (also shows while real tiles load).
+class _CityPainter extends CustomPainter {
+  final _DemoScreenState s;
+  _CityPainter(this.s);
+
+  static double _h(int a, int b) {
+    final x = sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return x - x.floorToDouble();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF121317));
+    final ppm = s.ppm;
+    const cell = 95.0; // metres
+    final half = Offset(size.width / 2, size.height / 2);
+    canvas.save();
+    canvas.translate(half.dx, half.dy);
+    canvas.rotate(-0.17);
+    // visible range in metres, with margin for the rotation
+    final spanX = size.width / ppm * 0.8 + cell * 2;
+    final spanY = size.height / ppm * 0.8 + cell * 2;
+    final cx = s.cam.dx, cy = s.cam.dy;
+    final i0 = ((cx - spanX) / cell).floor(), i1 = ((cx + spanX) / cell).ceil();
+    final j0 = ((cy - spanY) / cell).floor(), j1 = ((cy + spanY) / cell).ceil();
+    final block = Paint();
+    for (var i = i0; i <= i1; i++) {
+      for (var j = j0; j <= j1; j++) {
+        final h = _h(i, j);
+        final x = (i * cell - cx) * ppm, y = -(j * cell - cy) * ppm;
+        final road = (i % 3 == 0 ? 11.0 : 7.0) * ppm, roadV = (j % 3 == 0 ? 11.0 : 7.0) * ppm;
+        final r = Rect.fromLTWH(x + road, y - cell * ppm + roadV, cell * ppm - road * 2, cell * ppm - roadV * 2);
+        if (r.width <= 0 || r.height <= 0) continue;
+        block.color = h < 0.1
+            ? const Color(0xFF14221A) // park
+            : (h < 0.16 ? const Color(0xFF111C26) : Color.lerp(const Color(0xFF17181C), const Color(0xFF1C1D22), h)!);
+        canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(3 * ppm.clamp(0.3, 1.0))), block);
+        // little buildings inside larger blocks when zoomed in
+        if (ppm > 0.4 && h >= 0.16) {
+          final b = Paint()..color = const Color(0xFF1F2026);
+          final w = r.width / 2 - 2, hh = r.height / 2 - 2;
+          if (h > 0.5) canvas.drawRect(Rect.fromLTWH(r.left + 2, r.top + 2, w, hh), b);
+          if (h > 0.35 && h < 0.8) canvas.drawRect(Rect.fromLTWH(r.left + w + 2, r.top + hh + 2, w - 2, hh - 2), b);
+        }
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CityPainter o) => true;
+}
+
+/// Zone, trails, radar, sonar waves, routes and rings.
+class _FxPainter extends CustomPainter {
+  final _DemoScreenState s;
+  _FxPainter(this.s);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final now = s.now;
+    final ppm = s.ppm;
+    final zc = s.toScreen(Offset.zero);
+    final zr = s.radius * ppm;
+    const accent = DarkColors.hunter;
+    const red = DarkColors.danger;
+    if (s.step == -1) return;
+
+    // ---- zone
+    final drawF = ((now - s.drawAt) / 1.1).clamp(0.0, 1.0);
+    final riyaOut = s.step == 5 && s.outsideSince > 0 && !s.riyaLive;
+    if (drawF > 0) {
+      if (s.step >= 5) {
+        final shrinkF = s.step == 5 ? ((now - s.rAt) / 0.6).clamp(0.0, 1.0) : 1.0;
+        final outside = Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(Offset.zero & size)
+          ..addOval(Rect.fromCircle(center: zc, radius: zr));
+        canvas.drawPath(outside, Paint()..color = red.withOpacity(0.16 * shrinkF));
+        // the old, bigger circle fading out
+        if (s.step == 5 && now - s.rAt < 2.6) {
+          canvas.drawCircle(zc, 260 * ppm, Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = red.withOpacity(0.5 * (1 - ((now - s.rAt) / 2.6).clamp(0.0, 1.0))));
+        }
+      }
+      canvas.drawCircle(zc, zr, Paint()..color = accent.withOpacity(0.07 * drawF));
+      final border = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = riyaOut && (now * 3).floor().isEven ? red : accent;
+      canvas.drawArc(Rect.fromCircle(center: zc, radius: zr), -pi / 2, 2 * pi * Curves.easeInOut.transform(drawF), false, border);
+      if (drawF < 1) {
+        final a = -pi / 2 + 2 * pi * Curves.easeInOut.transform(drawF);
+        final head = zc + Offset(cos(a), sin(a)) * zr;
+        canvas.drawCircle(head, 9, Paint()..color = accent.withOpacity(0.35));
+        canvas.drawCircle(head, 4.5, Paint()..color = Colors.white);
+      }
+    }
+
+    // ---- radar sweep in the hunters' view before the first ping
+    if (s.step == 2) {
+      final base = s.toScreen((s.arjun.pos + s.zoya.pos) / 2);
+      final rr = 300 * ppm;
+      final ang = now * 2.6;
+      canvas.drawCircle(base, rr, Paint()
+        ..shader = SweepGradient(
+          colors: [red.withOpacity(0), red.withOpacity(0), red.withOpacity(0.28)],
+          stops: const [0, 0.8, 1],
+          transform: GradientRotation(ang - 2 * pi),
+        ).createShader(Rect.fromCircle(center: base, radius: rr)));
+      final ring = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = red.withOpacity(0.25);
+      for (final f in [1.0, 0.66, 0.33]) {
+        canvas.drawCircle(base, rr * f, ring);
+      }
+      canvas.drawLine(base, base + Offset(cos(ang), sin(ang)) * rr, Paint()
+        ..color = red.withOpacity(0.7)
+        ..strokeWidth = 1.5);
+    }
+
+    // ---- trails
+    for (final b in s.bots) {
+      if (b.trail.length < 2 || b.tagged) continue;
+      if (s.hunterView && !b.hunter && b != s.me && !(b == s.riya && s.riyaLive)) continue;
+      final c = b.hunter ? red : (b == s.me ? accent : Colors.white);
+      for (var i = 0; i < b.trail.length; i++) {
+        final f = (i + 1) / b.trail.length;
+        canvas.drawCircle(s.toScreen(b.trail[i]), 1.2 + 1.8 * f, Paint()..color = c.withOpacity(0.55 * f));
+      }
+    }
+
+    // ---- sonar waves from the hunters (the ping)
+    for (final w in s.waves) {
+      final age = now - w.t0;
+      if (age < 0) continue;
+      final c = s.toScreen(w.at);
+      for (var k = 0; k < 3; k++) {
+        final p = ((age - k * 0.14) / 1.7).clamp(0.0, 1.0);
+        if (p <= 0 || p >= 1) continue;
+        final r = w.maxM * ppm * Curves.easeOutCubic.transform(p);
+        if (k == 0) {
+          canvas.drawCircle(c, r, Paint()
+            ..shader = RadialGradient(
+              colors: [accent.withOpacity(0), accent.withOpacity(0.0), accent.withOpacity(0.16 * (1 - p))],
+              stops: const [0, 0.82, 1],
+            ).createShader(Rect.fromCircle(center: c, radius: r)));
+        }
+        canvas.drawCircle(c, r, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (k == 0 ? 3.5 : 1.8) * (1 - p) + 0.5
+          ..color = accent.withOpacity(0.9 * (1 - p)));
+      }
+    }
+
+    // ---- ripples on fresh ping spots
+    if (s.step == 3) {
+      for (final h in s.hiders) {
+        if (h.ghost == null || h.ghostShow < 0) continue;
+        final c = s.toScreen(h.ghost!);
+        for (var k = 0; k < 2; k++) {
+          final p = (((now - h.ghostShow) / 1.4 + k * 0.5) % 1);
+          canvas.drawCircle(c, 6 + p * 34, Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = Colors.white.withOpacity(0.7 * (1 - p)));
+        }
+      }
+    }
+
+    // ---- hint: the ghost and where Kabir really went
+    if (s.step == 4 && s.questionAt > 0 && s.kabir.ghost != null) {
+      _dashed(canvas, s.toScreen(s.kabir.ghost!), s.toScreen(s.kabir.pos), Colors.white.withOpacity(0.55), now * 30, 2);
+    }
+
+    // ---- exposure countdown ring around Riya
+    if (s.step == 5 && s.outsideSince > 0 && !s.riyaLive) {
+      final f = ((now - s.outsideSince) / 2.4).clamp(0.0, 1.0);
+      final c = s.toScreen(s.riya.pos) + const Offset(0, -20);
+      canvas.drawCircle(c, 30, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = Colors.white12);
+      canvas.drawArc(Rect.fromCircle(center: c, radius: 30), -pi / 2, 2 * pi * (1 - f), false, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..color = red);
+      final tp = TextPainter(
+        text: TextSpan(
+            text: '0:${(30 - f * 30).ceil().toString().padLeft(2, '0')}',
+            style: const TextStyle(fontFamily: 'Unbounded', fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, c + Offset(-tp.width / 2, -62));
+    }
+
+    // ---- live pulse on an exposed hider
+    if (s.riyaLive && !s.riya.tagged && s.step >= 5) {
+      final c = s.toScreen(s.riya.pos);
+      for (var k = 0; k < 2; k++) {
+        final p = ((now / 1.1 + k * 0.5) % 1);
+        canvas.drawCircle(c, 8 + p * 46, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..color = red.withOpacity(0.8 * (1 - p)));
+      }
+    }
+
+    // ---- the chase: marching routes from the hunters to Riya
+    if (s.step == 6 && !s.riya.tagged && s.scanAt < 0) {
+      for (final h in s.hunters) {
+        _dashed(canvas, s.toScreen(h.pos), s.toScreen(s.riya.pos), red.withOpacity(0.9), now * 60, 3);
+      }
+    }
+  }
+
+  void _dashed(Canvas canvas, Offset a, Offset b, Color c, double phase, double w) {
+    final d = b - a;
+    final len = d.distance;
+    if (len < 2) return;
+    final dir = d / len;
+    const dash = 10.0, gap = 8.0;
+    final p = Paint()
+      ..color = c
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round;
+    var x = -(phase % (dash + gap));
+    while (x < len) {
+      final s0 = max(0.0, x), s1 = min(len, x + dash);
+      if (s1 > s0) canvas.drawLine(a + dir * s0, a + dir * s1, p);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FxPainter o) => true;
+}
+
+class _RingPainter extends CustomPainter {
+  final double f;
+  final Color c;
+  final double glow;
+  _RingPainter(this.f, this.c, this.glow);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 3;
+    if (glow > 0) canvas.drawCircle(o, r + 3, Paint()..color = c.withOpacity(0.35 * glow));
+    canvas.drawCircle(o, r, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..color = Colors.white12);
+    canvas.drawArc(Rect.fromCircle(center: o, radius: r), -pi / 2, 2 * pi * f.clamp(0.0, 1.0), false, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..color = c);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) => o.f != f || o.glow != glow;
+}
+
+class _ScanPainter extends CustomPainter {
+  final double f;
+  final bool ok;
+  _ScanPainter(this.f, this.ok);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    final p = Paint()
+      ..color = ok ? DarkColors.danger : Colors.white
+      ..strokeWidth = 4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    const l = 24.0;
+    for (final c in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight]) {
+      final sx = c.dx == 0 ? 1.0 : -1.0, sy = c.dy == 0 ? 1.0 : -1.0;
+      canvas.drawLine(c, c + Offset(sx * l, 0), p);
+      canvas.drawLine(c, c + Offset(0, sy * l), p);
+    }
+    if (!ok) {
+      final y = size.height * (0.5 + 0.45 * sin(f * pi * 3));
+      canvas.drawLine(Offset(8, y), Offset(size.width - 8, y), Paint()
+        ..color = DarkColors.hunter
+        ..strokeWidth = 3
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScanPainter o) => o.f != f || o.ok != ok;
 }

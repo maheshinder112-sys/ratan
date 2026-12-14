@@ -74,9 +74,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 opacity: textIn,
                 child: Text('HUNT',
                     style: TextStyle(
-                      fontSize: 44,
+                      fontFamily: 'Unbounded',
+                      fontSize: 40,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 4 + 14 * textIn,
+                      letterSpacing: 4 + 12 * textIn,
                       color: HuntColors.text,
                       shadows: [Shadow(color: Colors.white.withOpacity(0.4 * glow), blurRadius: 20)],
                     )),
