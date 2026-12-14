@@ -64,7 +64,7 @@ class HuntApp extends StatelessWidget {
   }
 }
 
-/// Before sign-in: year of birth, then name (or "I already have an account").
+/// Before sign-in: just the name (or "I already have an account"). Age comes after sign-in.
 class StartGate extends StatefulWidget {
   const StartGate({super.key});
   @override
@@ -75,7 +75,6 @@ class _StartGateState extends State<StartGate> {
   @override
   Widget build(BuildContext context) {
     final returning = FirebaseAuth.instance.currentUser != null;
-    if (!returning && Prefs.birthYear == null) return AgeScreen(onDone: () => setState(() {}));
     if (!returning && Prefs.name == null && !Prefs.haveAccount) return NameScreen(onDone: () => setState(() {}));
     return const AuthGate();
   }
@@ -120,8 +119,8 @@ class _AuthGateState extends State<AuthGate> {
             nameSynced = true;
             if (extra.isNotEmpty) userRef(au.uid).set(extra, SetOptions(merge: true));
             final user = {...u, ...extra};
-            if (user['birthYear'] == null) return SetupScreen(user: user);
             if (user['username'] == null) return UsernameScreen(user: user);
+            if (user['birthYear'] == null) return AgeScreen(onDone: refresh);
             if (!Prefs.locSeen) return LocationIntroScreen(onDone: refresh);
             if (!Prefs.demoSeen) {
               return DemoScreen(onDone: () async {

@@ -76,7 +76,7 @@ class _SetupScreenState extends State<SetupScreen> {
   Widget _yearPage() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         dots(),
         SizedBox(height: 36),
-        Text('When were you born?', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1)),
+        Text('When were you born?', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1)),
         SizedBox(height: 10),
         Text('Only the year. It keeps HUNT right for your age and no other player ever sees it.',
             style: TextStyle(color: HuntColors.muted, fontSize: 15)),
@@ -110,12 +110,12 @@ class _SetupScreenState extends State<SetupScreen> {
       if (minor) (Icons.family_restroom_outlined, 'Tell a parent', 'Let someone at home know where you are playing.'),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      StepBar(3, 3),
+      StepBar(4, 4),
       SizedBox(height: 36),
-      Text('Play safe', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
+      Text('Play smart. Play safe.', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1)),
       SizedBox(height: 10),
-      Text('HUNT happens on real streets. Promise us these and you are in.',
-          style: TextStyle(color: HuntColors.muted, fontSize: 15)),
+      Text('HUNT happens on real streets. Promise us these four things and you are in.',
+          style: TextStyle(color: HuntColors.muted, fontSize: 16, fontWeight: FontWeight.w600, height: 1.4)),
       SizedBox(height: 24),
       Expanded(
         child: ListView(children: [
@@ -132,9 +132,9 @@ class _SetupScreenState extends State<SetupScreen> {
                 SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.$2, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    Text(r.$2, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                     SizedBox(height: 2),
-                    Text(r.$3, style: TextStyle(color: HuntColors.muted)),
+                    Text(r.$3, style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w600, height: 1.35)),
                   ]),
                 ),
               ]),
@@ -152,7 +152,7 @@ class _SetupScreenState extends State<SetupScreen> {
         Spacer(),
         Icon(Icons.hourglass_bottom, size: 48),
         SizedBox(height: 20),
-        Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+        Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
         SizedBox(height: 10),
         Text('Come back when you are a little older. We will keep your spot.',
             style: TextStyle(color: HuntColors.muted, fontSize: 15)),

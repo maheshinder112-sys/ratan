@@ -107,9 +107,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 4, height: 1.2)),
             SizedBox(height: 10),
-            Text(signup ? 'Create your account in 10 seconds.' : 'Log in and get back to the chase.',
+            Text(signup ? 'Create your account in 10 seconds. Your crew is waiting.' : 'Log in and get back to the chase.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: HuntColors.muted, fontSize: 15)),
+                style: TextStyle(color: HuntColors.muted, fontSize: 16, fontWeight: FontWeight.w600)),
             SizedBox(height: 24),
             Segmented(
               labels: ['LOG IN', 'SIGN UP'],

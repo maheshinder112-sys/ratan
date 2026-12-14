@@ -13,7 +13,8 @@ class Ach {
   const Ach(this.id, this.name, this.about, this.icon, this.tiers, this.value,
       {this.unit = '', this.color = const Color(0xFFE8913A)});
 
-  int tier(Map<String, dynamic> u) => tiers.where((t) => value(u) >= t).length;
+  int tier(Map<String, dynamic> u) =>
+      u['forceAch'] == true ? tiers.length : tiers.where((t) => value(u) >= t).length;
 }
 
 double _n(Map<String, dynamic> u, String k) => ((u[k] ?? 0) as num).toDouble();

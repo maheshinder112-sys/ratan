@@ -1,11 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../prefs.dart';
 import '../theme.dart';
+import 'onboard_flow.dart';
 
-/// Very first screen on a new install: year of birth, then a quick check.
+/// After sign-in: year of birth, then a quick "turning X?" check.
 class AgeScreen extends StatefulWidget {
   final VoidCallback onDone;
   const AgeScreen({super.key, required this.onDone});
@@ -41,19 +43,21 @@ class _AgeScreenState extends State<AgeScreen> {
   }
 
   Widget _pick() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('HUNT', style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.w700)),
-        SizedBox(height: 40),
-        Text('First things first.', style: TextStyle(color: HuntColors.muted, fontSize: 17)),
-        SizedBox(height: 6),
-        Text('What year were you born?', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.15)),
+        StepBar(2, 4),
+        SizedBox(height: 32),
+        Text('ALMOST THERE',
+            style: TextStyle(color: HuntColors.hunter, fontSize: 13, letterSpacing: 3, fontWeight: FontWeight.w900)),
         SizedBox(height: 8),
-        Text('Just the year. Nobody else sees it.', style: TextStyle(color: HuntColors.muted)),
+        Text('What year were you born?', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1)),
+        SizedBox(height: 10),
+        Text('Only the year. It keeps HUNT right for your age, and no other player ever sees it.',
+            style: TextStyle(color: HuntColors.muted, fontSize: 16, fontWeight: FontWeight.w600, height: 1.4)),
         Expanded(
           child: CupertinoTheme(
             data: CupertinoThemeData(
-              brightness: Brightness.dark,
+              brightness: HuntColors.light ? Brightness.light : Brightness.dark,
               textTheme: CupertinoTextThemeData(
-                pickerTextStyle: TextStyle(color: HuntColors.text, fontSize: 30, fontWeight: FontWeight.w700),
+                pickerTextStyle: TextStyle(color: HuntColors.text, fontSize: 30, fontWeight: FontWeight.w900),
               ),
             ),
             child: CupertinoPicker(
@@ -79,20 +83,21 @@ class _AgeScreenState extends State<AgeScreen> {
       ]);
 
   Widget _confirm() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('HUNT', style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.w700)),
+        StepBar(2, 4, onBack: () => setState(() => page = 0)),
         Spacer(),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: turning.toDouble()),
           duration: Duration(milliseconds: 700),
           curve: Curves.easeOutCubic,
           builder: (_, v, __) => Text('${v.round()}',
-              style: TextStyle(fontSize: 120, fontWeight: FontWeight.w800, height: 1)),
+              style: TextStyle(fontSize: 130, fontWeight: FontWeight.w900, height: 1, color: HuntColors.hunter)),
         ),
         SizedBox(height: 10),
         Text('So you\'re turning $turning this year?',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2)),
-        SizedBox(height: 8),
-        Text('Born in $year. Just making sure.', style: TextStyle(color: HuntColors.muted, fontSize: 15)),
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1.15)),
+        SizedBox(height: 10),
+        Text('Born in $year. Just double-checking before we let you in.',
+            style: TextStyle(color: HuntColors.muted, fontSize: 16, fontWeight: FontWeight.w600)),
         Spacer(),
         SizedBox(
           height: 56,
@@ -112,7 +117,7 @@ class _AgeScreenState extends State<AgeScreen> {
         SizedBox(height: 8),
         TextButton(
           onPressed: () => setState(() => page = 0),
-          child: Text('No, change it', style: TextStyle(color: HuntColors.muted)),
+          child: Text('No, change the year', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
         ),
       ]);
 
@@ -120,14 +125,18 @@ class _AgeScreenState extends State<AgeScreen> {
         Spacer(),
         Icon(Icons.hourglass_bottom, size: 48),
         SizedBox(height: 20),
-        Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+        Text('HUNT is for players 13 and up', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1.15)),
         SizedBox(height: 10),
-        Text('Come back in a little while. The streets will still be here.',
-            style: TextStyle(color: HuntColors.muted, fontSize: 15)),
+        Text('Come back when you are a little older. The streets will still be here, and so will your spot.',
+            style: TextStyle(color: HuntColors.muted, fontSize: 16, fontWeight: FontWeight.w600, height: 1.4)),
         Spacer(),
         TextButton(
           onPressed: () => setState(() => page = 0),
-          child: Text('I picked the wrong year', style: TextStyle(color: HuntColors.muted)),
+          child: Text('I picked the wrong year', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
+        ),
+        TextButton(
+          onPressed: () => FirebaseAuth.instance.signOut(),
+          child: Text('Log out', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
         ),
       ]);
 }

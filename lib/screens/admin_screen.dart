@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../achievements.dart';
+import '../achievements2.dart';
 import '../levels.dart';
 import '../plans.dart';
 import '../seasons.dart';
@@ -1580,16 +1580,16 @@ class _PlayerActions extends StatelessWidget {
             act(Icons.shield_outlined, 'Escapes', 'Now ${u['survived'] ?? 0}', () => setNum(context, 'survived', 'Escapes')),
             act(Icons.local_fire_department_outlined, 'Daily streak', 'Now ${u['streak'] ?? 0} days', () => setNum(context, 'streak', 'Streak')),
           ]),
-          _section('Badges'),
+          _section('Achievements'),
           group([
-            act(Icons.military_tech_outlined, 'Unlock all badges', 'Every badge on the profile', () async {
-              final ids = badges.map((b) => b.id).toList();
-              await userRef(uid).set({'forceBadges': ids, 'seenBadges': ids}, SetOptions(merge: true));
-              if (context.mounted) toast(context, 'All ${ids.length} badges unlocked');
-            }),
-            act(Icons.lock_reset, 'Reset badges', 'Only the badges really earned', () async {
-              await userRef(uid).set({'forceBadges': []}, SetOptions(merge: true));
-              if (context.mounted) toast(context, 'Badges reset');
+            act(Icons.emoji_events_outlined, 'Unlock all achievements', 'Every achievement at its top level',
+                () async {
+              await userRef(uid).set({'forceAch': true}, SetOptions(merge: true));
+              if (context.mounted) toast(context, 'All ${achievements.length} achievements unlocked');
+            }, color: Color(0xFFF0B429)),
+            act(Icons.lock_reset, 'Reset achievements', 'Back to only what was really earned', () async {
+              await userRef(uid).set({'forceAch': false}, SetOptions(merge: true));
+              if (context.mounted) toast(context, 'Achievements reset');
             }),
           ]),
           if (me) ...[

@@ -44,7 +44,7 @@ class StepBar extends StatelessWidget {
 Widget _title(String t) => Text(t, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1));
 Widget _sub(String t) => Padding(
       padding: EdgeInsets.only(top: 10),
-      child: Text(t, style: TextStyle(color: HuntColors.muted, fontSize: 16, height: 1.4)),
+      child: Text(t, style: TextStyle(color: HuntColors.muted, fontSize: 16, fontWeight: FontWeight.w600, height: 1.4)),
     );
 
 // ------------------------------------------------------------------ NAME
@@ -78,14 +78,14 @@ class _NameScreenState extends State<NameScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               StepBar(1, 2),
               SizedBox(height: 30),
-              _title('What should we call you?'),
-              _sub('This is the name your crew sees on the map and in chat.'),
+              _title('What do your friends call you?'),
+              _sub('This name shows up on the map, in chat and when you tag someone.'),
               SizedBox(height: 26),
               TextField(
                 controller: c,
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                 decoration: InputDecoration(hintText: 'First name', errorText: err),
                 onChanged: (_) => err == null ? null : setState(() => err = null),
                 onSubmitted: (_) => go(),
@@ -97,7 +97,7 @@ class _NameScreenState extends State<NameScreen> {
                   await Prefs.setFlag('haveAccount', true);
                   widget.onDone();
                 },
-                child: Text('I already have an account', style: TextStyle(color: HuntColors.muted)),
+                child: Text('I already have an account', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w800)),
               ),
             ]),
           ),
@@ -200,10 +200,10 @@ class _UsernameScreenState extends State<UsernameScreen> {
         child: Padding(
           padding: EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            StepBar(1, 3),
+            StepBar(1, 4),
             SizedBox(height: 30),
-            _title('Pick a username'),
-            _sub('Your name on the leaderboards. Nobody else can have it.'),
+            _title('Claim your @username'),
+            _sub('One of a kind. It is how friends find you, invite you and see you on the leaderboard.'),
             SizedBox(height: 26),
             TextField(
               controller: c,
@@ -213,7 +213,7 @@ class _UsernameScreenState extends State<UsernameScreen> {
                 LengthLimitingTextInputFormatter(15),
                 TextInputFormatter.withFunction((o, n) => n.copyWith(text: n.text.toLowerCase())),
               ],
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
               decoration: InputDecoration(
                 prefixText: '@',
                 suffixIcon: status == 'free' ? Icon(Icons.check_circle, color: HuntColors.hunter) : null,
@@ -251,9 +251,9 @@ class LocationIntroScreen extends StatelessWidget {
           SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(t, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
               SizedBox(height: 4),
-              Text(s, style: TextStyle(color: HuntColors.muted, height: 1.4)),
+              Text(s, style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w600, height: 1.4)),
             ]),
           ),
         ]),
@@ -265,10 +265,10 @@ class LocationIntroScreen extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              StepBar(2, 3),
+              StepBar(3, 4),
               SizedBox(height: 24),
               _title('Your location, your rules'),
-              _sub('HUNT is played on real streets. Here is exactly who sees you, and when.'),
+              _sub('HUNT is played on real streets. Here is exactly who sees you, and when. No surprises.'),
               SizedBox(height: 18),
               Container(
                 height: 120,
