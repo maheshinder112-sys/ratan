@@ -210,7 +210,7 @@ class _SafetyPanelState extends State<SafetyPanel> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Emergency contact', style: TextStyle(fontWeight: FontWeight.w500)),
+              const Text('Emergency contact', style: TextStyle(fontWeight: FontWeight.w600)),
               Text(cPhone.isEmpty ? 'Not set. Add a parent or a friend.' : '$cName · $cPhone',
                   style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
             ]),
@@ -229,7 +229,7 @@ class _SafetyPanelState extends State<SafetyPanel> {
         child: Column(children: [
           for (final h in helplines)
             ListTile(
-              title: Text(h.$1, style: const TextStyle(fontWeight: FontWeight.w500)),
+              title: Text(h.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(h.$2, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
               trailing: const Icon(Icons.call_outlined),
               onTap: () => callNumber(h.$1),
@@ -247,7 +247,7 @@ class _SafetyPanelState extends State<SafetyPanel> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w500)),
+                Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text(r.$2, style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
               ]),
             ),

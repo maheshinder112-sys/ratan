@@ -17,7 +17,20 @@ class HuntColors {
 
 ThemeData huntTheme() {
   final base = ThemeData.dark(useMaterial3: true);
+  final t = base.textTheme;
+  TextStyle? w(TextStyle? x, FontWeight f) => x?.copyWith(fontWeight: f);
   return base.copyWith(
+    textTheme: t.copyWith(
+      bodyLarge: w(t.bodyLarge, FontWeight.w600),
+      bodyMedium: w(t.bodyMedium, FontWeight.w600),
+      bodySmall: w(t.bodySmall, FontWeight.w600),
+      titleLarge: w(t.titleLarge, FontWeight.w700),
+      titleMedium: w(t.titleMedium, FontWeight.w600),
+      titleSmall: w(t.titleSmall, FontWeight.w600),
+      labelLarge: w(t.labelLarge, FontWeight.w700),
+      labelMedium: w(t.labelMedium, FontWeight.w600),
+      labelSmall: w(t.labelSmall, FontWeight.w600),
+    ),
     scaffoldBackgroundColor: HuntColors.bg,
     colorScheme: const ColorScheme.dark(
       primary: HuntColors.text,
@@ -29,13 +42,13 @@ ThemeData huntTheme() {
       backgroundColor: const Color(0xFF26262B),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      titleTextStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, color: HuntColors.text),
+      titleTextStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: HuntColors.text),
       contentTextStyle: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xFFC4C6CE)),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: HuntColors.hunter,
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     appBarTheme: const AppBarTheme(

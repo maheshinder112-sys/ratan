@@ -232,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             height: 6,
                             decoration: const BoxDecoration(color: HuntColors.hunter, shape: BoxShape.circle),
                           ),
-                        Text('$streak', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                        Text('$streak', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                         const SizedBox(width: 4),
                         const Icon(Icons.local_fire_department_outlined, size: 18),
                       ]),
@@ -270,11 +270,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                Center(
-                  child: Text('Hunter Lv ${levelForXp(hx)}  ·  Hider Lv ${levelForXp(hdx)}',
-                      style: const TextStyle(color: HuntColors.muted, fontSize: 13)),
-                ),
                 const Spacer(flex: 3),
                 _Invites(onJoin: (code) async {
                   codeCtrl.text = code;
@@ -289,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       shape: const StadiumBorder(),
-                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                     ),
                     onPressed: busy ? null : create,
                     child: Text(busy ? 'Please wait...' : 'Create game'),
@@ -307,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Join game', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                            Text('Join game', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                             SizedBox(height: 2),
                             Text('Enter a code', style: TextStyle(color: Color(0xFF6E7078), fontSize: 13)),
                           ]),
@@ -426,7 +421,7 @@ class _Invites extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text('${d.data()['fromName'] ?? 'A friend'} invited you',
-                      style: const TextStyle(fontWeight: FontWeight.w500)),
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
                 TextButton(
                   onPressed: () => d.reference.delete(),

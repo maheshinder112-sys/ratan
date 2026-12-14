@@ -113,7 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget navRow(IconData icon, String title, String sub, VoidCallback onTap) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         leading: Icon(icon),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(sub, style: const TextStyle(color: HuntColors.muted, fontSize: 12)),
         trailing: const Icon(Icons.chevron_right, color: HuntColors.muted),
         onTap: onTap,
