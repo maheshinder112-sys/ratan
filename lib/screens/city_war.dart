@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
@@ -46,7 +47,7 @@ class _CityWarCardState extends State<CityWarCard> {
     final base = (lat: (p.latitude * 100).floor(), lng: (p.longitude * 100).floor());
     final ids = [
       for (var dy = -1; dy <= 1; dy++)
-        for (var dx = -1; dx <= 1; dx++) 'c_${base.lat + dy}_${base.lng + dx}'
+        for (var dx = -2; dx <= 2; dx++) 'c_${base.lat + dy}_${base.lng + dx}'
     ];
     owners.clear();
     players.clear();
@@ -90,9 +91,11 @@ class _CityWarCardState extends State<CityWarCard> {
       final top = players.entries.reduce((a, b) => b.value > a.value ? b : a);
       leader = top.key == myUid ? 'You lead your area!' : '${names[top.key]} leads with ${top.value}';
     }
-    return Container(
-      margin: EdgeInsets.only(top: 14),
-      padding: EdgeInsets.all(12),
+    return _FixedHeight(
+      height: 210,
+      child: Container(
+      margin: EdgeInsets.only(top: 12),
+      padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: card(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -107,11 +110,11 @@ class _CityWarCardState extends State<CityWarCard> {
                 style: TextStyle(color: HuntColors.hunter, fontWeight: FontWeight.w800, fontSize: 12)),
           ),
         ]),
-        SizedBox(height: 10),
+        SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: SizedBox(
-            height: 190,
+            height: 128,
             child: loading
                 ? Center(child: CircularProgressIndicator())
                 : me == null
@@ -132,9 +135,11 @@ class _CityWarCardState extends State<CityWarCard> {
         Text(
           leader ?? 'No one owns your area yet. Win a game here to claim it!',
           style: TextStyle(color: HuntColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ]),
-    );
+    ));
   }
 
   Widget _map() {
@@ -142,7 +147,7 @@ class _CityWarCardState extends State<CityWarCard> {
     final polys = <Polygon>[];
     final pins = <Marker>[];
     for (var dy = -1; dy <= 1; dy++) {
-      for (var dx = -1; dx <= 1; dx++) {
+      for (var dx = -2; dx <= 2; dx++) {
         final la = la0 + dy, ln = ln0 + dx;
         final o = owners['c_${la}_$ln'];
         final mineCell = o?.uid == myUid;
@@ -156,10 +161,10 @@ class _CityWarCardState extends State<CityWarCard> {
         if (o != null) {
           pins.add(Marker(
             point: LatLng((la + 0.5) / 100, (ln + 0.5) / 100),
-            width: 70,
-            height: 56,
+            width: 64,
+            height: 46,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Avatar(o.name.isEmpty ? '?' : o.name[0], color: Colors.white, bg: c, size: 30, photo: o.photo),
+              Avatar(o.name.isEmpty ? '?' : o.name[0], color: Colors.white, bg: c, size: 24, photo: o.photo),
               Text(mineCell ? 'You' : o.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -175,7 +180,7 @@ class _CityWarCardState extends State<CityWarCard> {
       child: FlutterMap(
         options: MapOptions(
           initialCameraFit: CameraFit.bounds(
-            bounds: LatLngBounds(LatLng((la0 - 1) / 100, (ln0 - 1) / 100), LatLng((la0 + 2) / 100, (ln0 + 2) / 100)),
+            bounds: LatLngBounds(LatLng((la0 - 1) / 100, (ln0 - 2) / 100), LatLng((la0 + 2) / 100, (ln0 + 3) / 100)),
             padding: EdgeInsets.all(6),
           ),
         ),
@@ -200,5 +205,34 @@ class _CityWarCardState extends State<CityWarCard> {
         ],
       ),
     );
+  }
+}
+
+/// Answers intrinsic-size questions with a fixed height, so the map (which
+/// cannot report intrinsic sizes) can sit inside an IntrinsicHeight column.
+class _FixedHeight extends SingleChildRenderObjectWidget {
+  final double height;
+  const _FixedHeight({required this.height, super.child});
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFixedHeight(height);
+  @override
+  void updateRenderObject(BuildContext context, _RenderFixedHeight r) => r.h = height;
+}
+
+class _RenderFixedHeight extends RenderProxyBox {
+  double h;
+  _RenderFixedHeight(this.h);
+  @override
+  double computeMinIntrinsicHeight(double width) => h;
+  @override
+  double computeMaxIntrinsicHeight(double width) => h;
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
+  @override
+  void performLayout() {
+    child!.layout(constraints.tighten(height: h.clamp(constraints.minHeight, constraints.maxHeight)), parentUsesSize: true);
+    size = child!.size;
   }
 }

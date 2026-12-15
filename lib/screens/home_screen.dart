@@ -222,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Spacer(),
                   DropPill(user: u),
                 ]),
-                const UpdateCard(),
+                const UpdatePopup(),
                 LiveEventBanner(
                     onSale: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()))),
                 const HomeAnnouncement(),
@@ -288,6 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+                const CityWarCard(),
                 Spacer(flex: 6),
                 _Invites(onJoin: (code) async {
                   codeCtrl.text = code;
@@ -361,7 +362,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
               ]),
             ))),
-              Padding(padding: EdgeInsets.fromLTRB(22, 0, 22, 110), child: const CityWarCard()),
             ])));
           },
         ),

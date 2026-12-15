@@ -363,44 +363,150 @@ class _LiveEventBannerState extends State<LiveEventBanner> {
   }
 }
 
-/// Home card when the admin has released a newer version than this one.
-class UpdateCard extends StatelessWidget {
-  const UpdateCard({super.key});
+/// When the admin releases a newer version, a notification-style banner
+/// slides down from the top of the screen (once per app open).
+class UpdatePopup extends StatefulWidget {
+  const UpdatePopup({super.key});
+  @override
+  State<UpdatePopup> createState() => _UpdatePopupState();
+}
+
+class _UpdatePopupState extends State<UpdatePopup> {
+  static int _shownFor = 0;
+  StreamSubscription? sub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (appBuild == 0) return;
+    sub = appConfigRef.snapshots().listen((snap) {
+      final cfg = snap.data() ?? {};
+      final n = _n(cfg['latestBuild']);
+      final url = (cfg['latestApk'] ?? '').toString();
+      if (n <= appBuild || url.isEmpty || _shownFor >= n || !mounted) return;
+      _shownFor = n;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showUpdateBanner(context, n, url);
+      });
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.shrink();
+}
+
+void showUpdateBanner(BuildContext context, int build, String url) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  late OverlayEntry e;
+  e = OverlayEntry(builder: (_) => _UpdateBanner(build: build, url: url, onGone: () => e.remove()));
+  overlay.insert(e);
+}
+
+class _UpdateBanner extends StatefulWidget {
+  final int build;
+  final String url;
+  final VoidCallback onGone;
+  const _UpdateBanner({required this.build, required this.url, required this.onGone});
+  @override
+  State<_UpdateBanner> createState() => _UpdateBannerState();
+}
+
+class _UpdateBannerState extends State<_UpdateBanner> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: Duration(milliseconds: 420))..forward();
+  Timer? auto;
+  bool closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    auto = Timer(Duration(seconds: 12), close);
+  }
+
+  Future<void> close() async {
+    if (closing) return;
+    closing = true;
+    auto?.cancel();
+    await a.reverse();
+    widget.onGone();
+  }
+
+  @override
+  void dispose() {
+    auto?.cancel();
+    a.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (appBuild == 0) return SizedBox.shrink();
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: appConfigRef.snapshots(),
-      builder: (context, snap) {
-        final cfg = snap.data?.data() ?? {};
-        final n = _n(cfg['latestBuild']);
-        final url = (cfg['latestApk'] ?? '').toString();
-        if (n <= appBuild || url.isEmpty) return SizedBox.shrink();
-        return GestureDetector(
-          onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-          child: Container(
-            margin: EdgeInsets.only(top: 12),
-            padding: EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: HuntColors.hunter.withOpacity(0.14),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: HuntColors.hunter),
-            ),
-            child: Row(children: [
-              Icon(Icons.system_update, color: HuntColors.hunter, size: 28),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Update available', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-                  Text('New HUNT version $n is ready. Tap to download.',
-                      style: TextStyle(color: HuntColors.muted, fontSize: 12.5)),
-                ]),
+    final top = MediaQuery.of(context).padding.top + 8;
+    return Positioned(
+      left: 10,
+      right: 10,
+      top: top,
+      child: SlideTransition(
+        position: Tween(begin: Offset(0, -1.6), end: Offset.zero)
+            .animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn)),
+        child: GestureDetector(
+          onVerticalDragEnd: (d) {
+            if ((d.primaryVelocity ?? 0) < 0) close();
+          },
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(12, 10, 8, 10),
+              decoration: BoxDecoration(
+                color: Color(0xF21E2128),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: HuntColors.hunter.withOpacity(0.6)),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.45), blurRadius: 24, offset: Offset(0, 8))],
               ),
-              Icon(Icons.download, color: HuntColors.hunter),
-            ]),
+              child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: HuntColors.hunter, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Icons.system_update_rounded, color: HuntColors.onHunter),
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text('HUNT · now', style: TextStyle(color: Color(0xFF9AA0AA), fontSize: 11, fontWeight: FontWeight.w700)),
+                    Text('Update available', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                    Text('Version ${widget.build} is ready', style: TextStyle(color: Color(0xFFC8CCD4), fontSize: 12.5)),
+                  ]),
+                ),
+                TextButton(
+                  onPressed: () {
+                    launchUrl(Uri.parse(widget.url), mode: LaunchMode.externalApplication);
+                    close();
+                  },
+                  style: TextButton.styleFrom(
+                    backgroundColor: HuntColors.hunter,
+                    foregroundColor: HuntColors.onHunter,
+                    minimumSize: Size(0, 38),
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                    shape: StadiumBorder(),
+                  ),
+                  child: Text('Update', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+                IconButton(
+                  onPressed: close,
+                  icon: Icon(Icons.close, color: Color(0xFF9AA0AA), size: 20),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ]),
+            ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
