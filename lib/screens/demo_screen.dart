@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../services/game_service.dart';
 import '../services/location_service.dart';
+import '../services/route_service.dart';
 import '../theme.dart';
 import '../ui/fx.dart';
 import '../widgets.dart';
@@ -161,6 +162,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
       }
     } catch (_) {}
     ticker = createTicker(_tick)..start();
+    if (widget.tiles) fetchRoads();
     goTo(-1);
   }
 
@@ -168,6 +170,114 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
   void dispose() {
     ticker.dispose();
     super.dispose();
+  }
+
+  // ------------------------------------------------------------ roads
+  // Everyone walks along streets: real ones (walking routes from the map)
+  // when online, otherwise the streets of the drawn city.
+
+  /// step -> (bot index, target, seconds to get there)
+  static const _plan = <int, List<(int, Offset, double)>>{
+    1: [(0, Offset(140, -120), 3.6), (1, Offset(-160, 110), 3.6), (2, Offset(150, 132), 3.6), (3, Offset(-110, -170), 3.6)],
+    2: [(4, Offset(-40, -62), 3.0), (5, Offset(40, 52), 3.0)],
+    4: [
+      (2, Offset(205, 15), 3.0),
+      (1, Offset(-210, 5), 3.0),
+      (3, Offset(-160, -110), 3.0),
+      (0, Offset(175, -85), 3.0),
+      (4, Offset(150, 132), 2.8),
+      (5, Offset(-128, 88), 2.6),
+    ],
+    5: [(1, Offset(-216, -30), 1.8), (0, Offset(120, -62), 1.8), (2, Offset(148, 32), 1.8), (3, Offset(-108, -92), 1.8)],
+    6: [(1, Offset(-186, -70), 2.8), (5, Offset(-196, -62), 2.2), (4, Offset(-172, -66), 3.2)],
+  };
+
+  static const cityTurn = -0.17;
+  static const cityCell = 95.0;
+  final roads = <String, List<Offset>>{};
+
+  static Offset toGrid(Offset w) =>
+      Offset(w.dx * cos(cityTurn) - w.dy * sin(cityTurn), w.dx * sin(cityTurn) + w.dy * cos(cityTurn));
+  static Offset fromGrid(Offset g) =>
+      Offset(g.dx * cos(-cityTurn) - g.dy * sin(-cityTurn), g.dx * sin(-cityTurn) + g.dy * cos(-cityTurn));
+
+  String _key(Offset a, Offset b) => '${a.dx.round()},${a.dy.round()}>${b.dx.round()},${b.dy.round()}';
+
+  Offset toMetres(LatLng p) => Offset(
+        (p.longitude - centre.longitude) * 111320 * cos(centre.latitude * pi / 180),
+        (p.latitude - centre.latitude) * 111320,
+      );
+
+  /// Path along the drawn city's streets (an L or Z along the grid).
+  List<Offset> gridPath(Offset from, Offset to) {
+    const c = cityCell;
+    double rn(double v) => (v / c).roundToDouble() * c;
+    bool onV(Offset p) => ((p.dx / c) - (p.dx / c).roundToDouble()).abs() < 1e-6;
+    Offset snap(Offset p) =>
+        (p.dx - rn(p.dx)).abs() <= (p.dy - rn(p.dy)).abs() ? Offset(rn(p.dx), p.dy) : Offset(p.dx, rn(p.dy));
+    final a = snap(toGrid(from)), b = snap(toGrid(to));
+    final g = <Offset>[a];
+    if (onV(a)) {
+      if (onV(b)) {
+        if ((a.dx - b.dx).abs() > 1) {
+          final ym = rn(b.dy);
+          g
+            ..add(Offset(a.dx, ym))
+            ..add(Offset(b.dx, ym));
+        }
+      } else {
+        g.add(Offset(a.dx, b.dy));
+      }
+    } else {
+      if (onV(b)) {
+        g.add(Offset(b.dx, a.dy));
+      } else if ((a.dy - b.dy).abs() > 1) {
+        final xm = rn(b.dx);
+        g
+          ..add(Offset(xm, a.dy))
+          ..add(Offset(xm, b.dy));
+      }
+    }
+    g.add(b);
+    final out = <Offset>[];
+    for (final p in [...g.map(fromGrid), to]) {
+      if (out.isEmpty || (out.last - p).distance > 0.5) out.add(p);
+    }
+    return out;
+  }
+
+  List<Offset> roadPath(Offset from, Offset to) => roads[_key(from, to)] ?? gridPath(from, to);
+
+  /// Walk [b] to [to] along the streets, arriving after about [secs].
+  void walk(_Bot b, Offset to, double secs) {
+    final p = roadPath(b.pos, to);
+    var len = 0.0;
+    var prev = b.pos;
+    for (final q in p) {
+      len += (q - prev).distance;
+      prev = q;
+    }
+    b.go(p, speed: max(12.0, len / secs));
+  }
+
+  /// Real walking routes for every planned move, so on the real map
+  /// everyone follows real streets.
+  Future<void> fetchRoads() async {
+    final pos = [for (final b in bots) b.home];
+    final jobs = <Future<void>>[];
+    for (final n in [1, 2, 4, 5, 6]) {
+      for (final m in _plan[n]!) {
+        final from = pos[m.$1], to = m.$2;
+        pos[m.$1] = to;
+        jobs.add(WalkRoute.find(toLatLng(from), toLatLng(to)).then((r) {
+          if (r.straight || r.points.length < 3) return;
+          final pts = [for (final p in r.points.skip(1)) toMetres(p)];
+          pts.add(to);
+          roads[_key(from, to)] = pts;
+        }).catchError((_) {}));
+      }
+    }
+    await Future.wait(jobs);
   }
 
   // ------------------------------------------------------------ helpers
@@ -256,6 +366,9 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
         b.path.clear();
       }
     }
+    for (final m in _plan[n] ?? const <(int, Offset, double)>[]) {
+      walk(bots[m.$1], m.$2, m.$3);
+    }
     switch (n) {
       case 0:
         drawAt = now + 0.15;
@@ -268,18 +381,12 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
         for (final b in bots) {
           if (b.popAt < 0 || b.popAt > now) b.popAt = now - 2;
         }
-        me.go(const [Offset(90, 60), Offset(130, -30), Offset(140, -120)], speed: 62);
-        riya.go(const [Offset(-150, 80), Offset(-160, 110)], speed: 62);
-        kabir.go(const [Offset(150, 90), Offset(150, 132)], speed: 62);
-        meher.go(const [Offset(-60, -140), Offset(-110, -170)], speed: 62);
         head = 180;
       case 2:
         released = true;
         head = 0;
         wipeAt = now;
         ping = 120;
-        arjun.go(const [Offset(-62, -30), Offset(-40, -62)], speed: 30);
-        zoya.go(const [Offset(58, 20), Offset(40, 52)], speed: 30);
       case 3:
         ping = 120;
         for (final h in hiders) {
@@ -294,27 +401,14 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
         for (final h in hiders) {
           if (h.ghostShow < 0) h.ghostShow = now - 1;
         }
-        kabir.go(const [Offset(195, 80), Offset(205, 15)], speed: 45);
-        riya.go(const [Offset(-200, 60), Offset(-210, 5)], speed: 45);
-        meher.go(const [Offset(-150, -140), Offset(-160, -110)], speed: 45);
-        me.go(const [Offset(165, -100), Offset(175, -85)], speed: 45);
-        arjun.go([kabir.ghost ?? const Offset(150, 132)], speed: 88);
-        zoya.go(const [Offset(-100, 70), Offset(-128, 88)], speed: 55);
       case 5:
         setRadius(170, 2.2);
-        riya.go(const [Offset(-216, -30)], speed: 20);
-        me.go(const [Offset(120, -62)], speed: 40);
-        kabir.go(const [Offset(148, 32)], speed: 40);
-        meher.go(const [Offset(-108, -92)], speed: 40);
         outsideSince = -9.0;
       case 6:
         if (!riyaLive) {
           riyaLive = true;
           radius = rA = rB = 170;
         }
-        riya.go(const [Offset(-200, -52), Offset(-186, -70)], speed: 24);
-        zoya.speed = 70;
-        arjun.speed = 120;
         scanAt = -9.0;
       case 7:
         riya.tagged = true;
@@ -426,17 +520,9 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
           shake(9);
           bannerIt(Icons.campaign_rounded, 'Hunters are out!', 'The head start is over', DarkColors.danger);
           HapticFeedback.heavyImpact();
-          arjun.go(const [Offset(-50, -18)], speed: 30);
-          zoya.go(const [Offset(46, 22)], speed: 30);
         }
       case 2:
         ping = max(4.0, 120 - st * 34);
-        if (arjun.path.isEmpty && st > 1) {
-          arjun.go([Offset(-40 + 30 * sin(now), -40 + 25 * cos(now * 1.3))], speed: 26);
-        }
-        if (zoya.path.isEmpty && st > 1) {
-          zoya.go([Offset(40 + 28 * cos(now * 1.1), 40 + 22 * sin(now))], speed: 26);
-        }
       case 3:
         if (once('ping', 0)) {
           flashIt('PING', DarkColors.hunter);
@@ -479,13 +565,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
       case 6:
         ping = max(0.0, 60 - st * 6);
         if (!riya.tagged && scanAt < 0) {
-          zoya.path
-            ..clear()
-            ..add(riya.pos + const Offset(-10, 8));
-          arjun.path
-            ..clear()
-            ..add(riya.pos + const Offset(14, 4));
-          if ((zoya.pos - riya.pos).distance < 16 && st > 0.6) {
+          if (((zoya.pos - riya.pos).distance < 16 || zoya.path.isEmpty) && st > 0.6) {
             scanAt = now;
             for (final b in bots) {
               b.path.clear();
@@ -1223,23 +1303,25 @@ class _CityPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF121317));
     final ppm = s.ppm;
     const cell = 95.0; // metres
-    final half = Offset(size.width / 2, size.height / 2);
+    final origin = s.toScreen(Offset.zero);
     canvas.save();
-    canvas.translate(half.dx, half.dy);
-    canvas.rotate(-0.17);
-    // visible range in metres, with margin for the rotation
+    canvas.translate(origin.dx, origin.dy);
+    canvas.rotate(_DemoScreenState.cityTurn);
+    // visible range in street-grid metres, with margin for the turn
     final spanX = size.width / ppm * 0.8 + cell * 2;
     final spanY = size.height / ppm * 0.8 + cell * 2;
-    final cx = s.cam.dx, cy = s.cam.dy;
+    final gc = _DemoScreenState.toGrid(s.cam);
+    final cx = gc.dx, cy = gc.dy;
     final i0 = ((cx - spanX) / cell).floor(), i1 = ((cx + spanX) / cell).ceil();
     final j0 = ((cy - spanY) / cell).floor(), j1 = ((cy + spanY) / cell).ceil();
     final block = Paint();
     for (var i = i0; i <= i1; i++) {
       for (var j = j0; j <= j1; j++) {
         final h = _h(i, j);
-        final x = (i * cell - cx) * ppm, y = -(j * cell - cy) * ppm;
+        final x = i * cell * ppm, y = -(j * cell) * ppm;
         final road = (i % 3 == 0 ? 11.0 : 7.0) * ppm, roadV = (j % 3 == 0 ? 11.0 : 7.0) * ppm;
         final r = Rect.fromLTWH(x + road, y - cell * ppm + roadV, cell * ppm - road * 2, cell * ppm - roadV * 2);
+        // (block spans street lines i..i+1 and j..j+1)
         if (r.width <= 0 || r.height <= 0) continue;
         block.color = h < 0.1
             ? const Color(0xFF14221A) // park
@@ -1424,7 +1506,13 @@ class _FxPainter extends CustomPainter {
     // ---- the chase: marching routes from the hunters to Riya
     if (s.step == 6 && !s.riya.tagged && s.scanAt < 0) {
       for (final h in s.hunters) {
-        _dashed(canvas, s.toScreen(h.pos), s.toScreen(s.riya.pos), red.withOpacity(0.9), now * 60, 3);
+        final pts = [h.pos, ...h.path];
+        var phase = now * 60;
+        for (var i = 0; i + 1 < pts.length; i++) {
+          final a = s.toScreen(pts[i]), b = s.toScreen(pts[i + 1]);
+          _dashed(canvas, a, b, red.withOpacity(0.9), phase, 3);
+          phase -= (b - a).distance;
+        }
       }
     }
   }

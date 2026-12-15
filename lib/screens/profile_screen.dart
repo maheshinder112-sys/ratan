@@ -135,7 +135,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             final survived = ((u['survived'] ?? 0) as num).toInt();
             final hx = ((u['hunterXp'] ?? 0) as num).toInt();
             final hdx = ((u['hiderXp'] ?? 0) as num).toInt();
-            final best = ((u['bestStreak'] ?? 0) as num).toInt();
             final code = (u['friendCode'] ?? friendCodeFor(myUid)) as String;
             final s = currentSeason;
 

@@ -23,6 +23,7 @@ import 'splash_screen.dart';
 import 'subscription_screen.dart';
 import 'mode_card.dart';
 import 'gates.dart';
+import 'daily_drop.dart';
 import '../ui/fx.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -67,73 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> claimBonus(Map<String, dynamic> u) async {
-    if (claiming) return;
-    setState(() => claiming = true);
-    final today = dayNumber(DateTime.now());
-    final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
-    final streak = last == today - 1 ? ((u['streak'] ?? 0) as num).toInt() + 1 : 1;
-    final r = dailyReward(streak);
-    final best = ((u['bestStreak'] ?? 0) as num).toInt();
-    await userRef().set({
-      'lastBonusDay': today,
-      'streak': streak,
-      'bestStreak': streak > best ? streak : best,
-      'hunterXp': FieldValue.increment(r ~/ 2),
-      'hiderXp': FieldValue.increment(r - r ~/ 2),
-      ...seasonXp(r),
-    }, SetOptions(merge: true));
-    if (mounted) {
-      setState(() => claiming = false);
-      showFx(context, '+$r XP', icon: Icons.card_giftcard, color: HuntColors.gold, sub: 'Day $streak streak! Come back tomorrow');
-    }
-  }
 
-  Widget bonusCard(Map<String, dynamic> u) {
-    final today = dayNumber(DateTime.now());
-    final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
-    final claimed = last == today;
-    final streak = ((u['streak'] ?? 0) as num).toInt();
-    final next = last == today - 1 ? streak + 1 : 1;
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(colors: [HuntColors.surface, HuntColors.surface]),
-        border: Border.all(color: HuntColors.gold.withOpacity(0.6)),
-      ),
-      child: Row(children: [
-        Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: HuntColors.gold.withOpacity(0.15)),
-          child: Icon(Icons.card_giftcard, color: HuntColors.gold),
-        ),
-        SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('DAILY BONUS',
-                style: TextStyle(color: HuntColors.gold, fontWeight: FontWeight.w900, letterSpacing: 2.5)),
-            SizedBox(height: 2),
-            Text(claimed ? '🔥 $streak-day streak · come back tomorrow' : 'Claim +${dailyReward(next)} XP · day $next',
-                style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-          ]),
-        ),
-        if (!claimed)
-          GestureDetector(
-            onTap: () => claimBonus(u),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: HuntColors.gold, borderRadius: BorderRadius.circular(12)),
-              child: Text(claiming ? '...' : 'CLAIM',
-                  style: TextStyle(color: HuntColors.bg, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-            ),
-          )
-        else
-          Icon(Icons.check_circle, color: HuntColors.gold),
-      ]),
-    );
-  }
   final codeCtrl = TextEditingController();
   bool busy = false;
 
@@ -254,10 +189,6 @@ class _HomeScreenState extends State<HomeScreen> {
             myPlan = activePlan(u);
             if (snap.hasData) checkBadges(u);
 
-            final today = dayNumber(DateTime.now());
-            final last = ((u['lastBonusDay'] ?? 0) as num).toInt();
-            final streak = last >= today - 1 ? ((u['streak'] ?? 0) as num).toInt() : 0;
-            final canClaim = snap.hasData && last != today;
             return LayoutBuilder(builder: (context, box) => SingleChildScrollView(
               child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight),
@@ -287,38 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   SizedBox(width: 8),
                   Text('HUNT', style: display(17, weight: FontWeight.w900, letterSpacing: 4)),
                   Spacer(),
-                  PressScale(
-                    onTap: canClaim && !claiming ? () => claimBonus(u) : null,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(30),
-                        color: streak > 0 ? null : HuntColors.raised,
-                        gradient: streak > 0
-                            ? LinearGradient(colors: [Color(0xFFFFA43D), Color(0xFFFF5A3D)])
-                            : null,
-                        boxShadow: streak > 0
-                            ? [BoxShadow(color: Color(0xFFFF6A3D).withOpacity(0.35), blurRadius: 14, offset: Offset(0, 4))]
-                            : null,
-                      ),
-                      child: Row(children: [
-                        if (canClaim)
-                          Container(
-                            margin: EdgeInsets.only(right: 7),
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                                color: streak > 0 ? Colors.white : HuntColors.hunter, shape: BoxShape.circle),
-                          ),
-                        Icon(Icons.local_fire_department_rounded,
-                            size: 18, color: streak > 0 ? Colors.white : HuntColors.muted),
-                        SizedBox(width: 3),
-                        Text('$streak',
-                            style: display(14,
-                                weight: FontWeight.w800, color: streak > 0 ? Colors.white : HuntColors.text)),
-                      ]),
-                    ),
-                  ),
+                  DropPill(user: u),
                 ]),
                 const HomeAnnouncement(),
                 SizedBox(height: 26),

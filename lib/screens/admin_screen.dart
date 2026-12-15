@@ -1524,7 +1524,7 @@ class _PlayerActions extends StatelessWidget {
               _mini('Games', '${u['games'] ?? 0}'),
               _mini('Wins', '${u['wins'] ?? 0}'),
               _mini('Tags', '${u['catches'] ?? 0}'),
-              _mini('Streak', '${u['streak'] ?? 0}🔥'),
+              _mini('Drops', '${u['drops'] ?? 0}'),
             ],
           ),
           SizedBox(height: 8),
@@ -1578,7 +1578,10 @@ class _PlayerActions extends StatelessWidget {
             act(Icons.emoji_events_outlined, 'Wins', 'Now ${u['wins'] ?? 0}', () => setNum(context, 'wins', 'Wins')),
             act(Icons.track_changes, 'Tags', 'Now ${u['catches'] ?? 0}', () => setNum(context, 'catches', 'Tags')),
             act(Icons.shield_outlined, 'Escapes', 'Now ${u['survived'] ?? 0}', () => setNum(context, 'survived', 'Escapes')),
-            act(Icons.local_fire_department_outlined, 'Daily streak', 'Now ${u['streak'] ?? 0} days', () => setNum(context, 'streak', 'Streak')),
+            act(Icons.redeem_rounded, 'Daily Drop', 'Give a fresh crate today', () async {
+              await userRef(uid).set({'lastDropDay': -1}, SetOptions(merge: true));
+              if (context.mounted) toast(context, 'A new Daily Drop is ready');
+            }),
           ]),
           _section('Achievements'),
           group([
