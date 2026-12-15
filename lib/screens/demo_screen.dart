@@ -48,14 +48,50 @@ class _Bot {
   double ghostShow = -1; // when the sonar reached the ghost
   bool tagged = false;
   double popAt = -1;
+  double moved = 0, total = 0; // metres along the current walk
   _Bot(this.name, this.photo, this.hunter, this.home) : pos = home;
 
   void go(List<Offset> pts, {double? speed}) {
+    final smooth = roundCorners([pos, ...pts]);
     path
       ..clear()
-      ..addAll(pts);
+      ..addAll(smooth.skip(1));
+    moved = 0;
+    total = 0;
+    for (var i = 1; i < smooth.length; i++) {
+      total += (smooth[i] - smooth[i - 1]).distance;
+    }
     if (speed != null) this.speed = speed;
   }
+
+  /// 0.3..1: starts gently, slows down before stopping.
+  double get ease {
+    final a = (moved / 22).clamp(0.0, 1.0), b = ((total - moved) / 22).clamp(0.0, 1.0);
+    return (0.3 + 0.7 * Curves.easeOut.transform(a)) * (0.35 + 0.65 * Curves.easeOut.transform(b));
+  }
+}
+
+/// Rounds the sharp turns of a walk so people curve round corners.
+List<Offset> roundCorners(List<Offset> p, {double r = 11}) {
+  if (p.length < 3) return p;
+  final out = <Offset>[p.first];
+  for (var i = 1; i < p.length - 1; i++) {
+    final a = p[i - 1], b = p[i], c = p[i + 1];
+    final ab = a - b, cb = c - b;
+    final la = ab.distance, lc = cb.distance;
+    if (la < 0.5 || lc < 0.5) {
+      out.add(b);
+      continue;
+    }
+    final p1 = b + ab / la * min(r, la / 2), p2 = b + cb / lc * min(r, lc / 2);
+    for (var k = 0; k <= 5; k++) {
+      final t = k / 5;
+      final q = p1 * ((1 - t) * (1 - t)) + b * (2 * (1 - t) * t) + p2 * (t * t);
+      out.add(q);
+    }
+  }
+  out.add(p.last);
+  return out;
 }
 
 class _Wave {
@@ -86,6 +122,10 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
 
   late LatLng centre;
   final map = MapController();
+  Offset lastCam = const Offset(9999, 9999);
+  double lastZoom = 0;
+  late final ThemeData theme = darkHuntTheme();
+  Widget? mapLayer; // built once: the map moves itself through [map]
   Size screen = const Size(360, 780);
 
   // Camera: the point (metres from the zone centre) in the middle of the screen.
@@ -519,14 +559,20 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
     for (final b in bots) {
       if (b.tagged) continue;
       if (b.path.isNotEmpty) {
-        final v = b.path.first - b.pos;
-        final dist = v.distance;
-        final len = b.speed * dt;
-        if (dist <= len || dist < 0.01) {
-          b.pos = b.path.first;
-          b.path.removeAt(0);
-        } else {
-          b.pos += v / dist * len;
+        // walk this frame's distance, possibly past several path points
+        var len = b.speed * 1.15 * b.ease * dt;
+        while (len > 0 && b.path.isNotEmpty) {
+          final v = b.path.first - b.pos;
+          final dist = v.distance;
+          if (dist <= len) {
+            b.pos = b.path.removeAt(0);
+            len -= dist;
+            b.moved += dist;
+          } else {
+            b.pos += v / dist * len;
+            b.moved += len;
+            len = 0;
+          }
         }
         b.trailT += dt;
         if (b.trailT > 0.07) {
@@ -543,9 +589,11 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
     confettiStep(confetti, dt);
     waves.removeWhere((w) => now - w.t0 > 2.6);
 
-    if (widget.tiles) {
+    if (widget.tiles && ((cam - lastCam).distance > 0.05 || (zoom - lastZoom).abs() > 0.0005)) {
       try {
         map.move(toLatLng(cam), zoom);
+        lastCam = cam;
+        lastZoom = zoom;
       } catch (_) {}
     }
     if (mounted) setState(() {});
@@ -677,7 +725,8 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
         alignment: Alignment.bottomCenter,
         child: Align(
           alignment: Alignment.bottomCenter,
-          child: MapPin(
+          child: RepaintBoundary(
+            child: MapPin(
             name: b.name,
             photo: b.photo,
             sub: sub,
@@ -685,6 +734,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
             faded: faded,
             glow: glow,
             size: size,
+          ),
           ),
         ),
       ),
@@ -757,7 +807,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Theme(
-      data: darkHuntTheme(),
+      data: theme,
       child: Scaffold(
         backgroundColor: const Color(0xFF0D0E11),
         body: LayoutBuilder(builder: (context, box) {
@@ -777,11 +827,9 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
               Transform.translate(
                 offset: shakeOffset,
                 child: Stack(children: [
-                  Positioned.fill(child: CustomPaint(painter: _CityPainter(this))),
+                  Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _CityPainter(this)))),
                   if (widget.tiles)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: FlutterMap(
+                    Positioned.fill(child: RepaintBoundary(child: mapLayer ??= IgnorePointer(child: FlutterMap(
                           mapController: map,
                           options: MapOptions(
                             initialCenter: toLatLng(cam),
@@ -804,10 +852,8 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ),
-                  Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FxPainter(this)))),
+                        )))),
+                  Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _FxPainter(this))))),
                   ..._pins(),
                   if (step == 4 && questionAt > 0) _question(),
                 ]),
@@ -1342,7 +1388,11 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
 /// A made-up night city under everything (also shows while real tiles load).
 class _CityPainter extends CustomPainter {
   final _DemoScreenState s;
-  _CityPainter(this.s);
+  final Offset cam;
+  final double zoom;
+  _CityPainter(this.s)
+      : cam = s.cam,
+        zoom = s.zoom;
 
   static double _h(int a, int b) {
     final x = sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -1391,7 +1441,7 @@ class _CityPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CityPainter o) => true;
+  bool shouldRepaint(_CityPainter o) => o.cam != cam || o.zoom != zoom;
 }
 
 /// Zone, trails, radar, sonar waves, routes and rings.
