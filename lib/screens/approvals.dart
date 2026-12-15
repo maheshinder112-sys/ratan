@@ -37,16 +37,17 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: proposalsRef.orderBy('createdMs', descending: true).limit(60).snapshots(),
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: proposalsDoc.snapshots(),
       builder: (context, snap) {
-        final docs = snap.data?.docs ?? [];
-        final pending = docs.where((d) => d.data()['status'] == 'pending').toList();
-        final done = docs.where((d) => d.data()['status'] != 'pending').take(15).toList();
+        final docs = proposalsFrom(snap.data);
+        final pending = docs.where((d) => d.data['status'] == 'pending').toList();
+        final done = docs.where((d) => d.data['status'] != 'pending').take(15).toList();
         return ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
           _LiveNow(),
           Row(children: [
             Expanded(
+              flex: 3,
               child: SizedBox(
                 height: 50,
                 child: ElevatedButton.icon(
@@ -62,8 +63,8 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
               ),
             ),
             SizedBox(width: 10),
-            SizedBox(
-              height: 50,
+            Expanded(
+              flex: 2,
               child: OutlinedButton.icon(
                 onPressed: thinking ? null : () => think(),
                 icon: thinking
@@ -85,7 +86,13 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
               ),
           ]),
           SizedBox(height: 10),
-          if (!snap.hasData)
+          if (snap.hasError)
+            Container(
+              padding: EdgeInsets.all(16),
+              decoration: card(border: HuntColors.danger),
+              child: Text('Could not load: ${snap.error}', style: TextStyle(color: HuntColors.danger)),
+            )
+          else if (!snap.hasData)
             Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator()))
           else if (pending.isEmpty)
             Container(
@@ -100,7 +107,7 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
                     textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 12.5)),
               ]),
             ),
-          for (final d in pending) _ProposalCard(doc: d),
+          for (final d in pending) _ProposalCard(key: ValueKey(d.id), p: d),
           if (done.isNotEmpty) ...[
             SizedBox(height: 18),
             Text('HISTORY', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.2)),
@@ -109,10 +116,10 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                leading: Icon(d.data()['status'] == 'approved' ? Icons.check_circle : Icons.cancel,
-                    color: d.data()['status'] == 'approved' ? Color(0xFF3DD68C) : HuntColors.muted),
-                title: Text('${d.data()['title'] ?? ''}', style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(d.data()['status'] == 'approved' ? 'Approved' : 'Rejected',
+                leading: Icon(d.data['status'] == 'approved' ? Icons.check_circle : Icons.cancel,
+                    color: d.data['status'] == 'approved' ? Color(0xFF3DD68C) : HuntColors.muted),
+                title: Text('${d.data['title'] ?? ''}', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(d.data['status'] == 'approved' ? 'Approved' : 'Rejected',
                     style: TextStyle(color: HuntColors.muted, fontSize: 12)),
               ),
           ],
@@ -160,26 +167,26 @@ class _LiveNow extends StatelessWidget {
 }
 
 class _ProposalCard extends StatefulWidget {
-  final QueryDocumentSnapshot<Map<String, dynamic>> doc;
-  const _ProposalCard({required this.doc});
+  final Proposal p;
+  const _ProposalCard({super.key, required this.p});
   @override
   State<_ProposalCard> createState() => _ProposalCardState();
 }
 
 class _ProposalCardState extends State<_ProposalCard> {
   late List<Map<String, dynamic>> actions =
-      ((widget.doc.data()['actions'] ?? []) as List).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+      ((widget.p.data['actions'] ?? []) as List).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
   bool busy = false;
 
   Future<void> approve() async {
-    final d = widget.doc.data();
+    final d = widget.p.data;
     final ok = await confirm(context, 'Approve "${d['title']}"?',
         actions.map((a) => '• ${describeAction(a)}').join('\n'));
     if (!ok) return;
     setState(() => busy = true);
     try {
       await applyActions(actions);
-      await widget.doc.reference.update({'status': 'approved', 'actions': actions, 'decidedMs': DateTime.now().millisecondsSinceEpoch});
+      await updateProposal(widget.p.id, {'status': 'approved', 'actions': actions, 'decidedMs': DateTime.now().millisecondsSinceEpoch});
       HapticFeedback.heavyImpact();
       if (mounted) toast(context, 'Approved and live');
     } catch (e) {
@@ -191,7 +198,7 @@ class _ProposalCardState extends State<_ProposalCard> {
   }
 
   Future<void> reject() async {
-    await widget.doc.reference.update({'status': 'rejected', 'decidedMs': DateTime.now().millisecondsSinceEpoch});
+    await updateProposal(widget.p.id, {'status': 'rejected', 'decidedMs': DateTime.now().millisecondsSinceEpoch});
   }
 
   Future<void> edit(int i) async {
@@ -220,7 +227,7 @@ class _ProposalCardState extends State<_ProposalCard> {
 
   @override
   Widget build(BuildContext context) {
-    final d = widget.doc.data();
+    final d = widget.p.data;
     final brain = d['by'] == 'brain';
     return Container(
       margin: EdgeInsets.only(bottom: 12),
@@ -336,7 +343,7 @@ class _NewRequestState extends State<_NewRequest> {
         name = t.isEmpty ? 'To-do' : t;
         actions.add({'t': 'note', 'text': text.text.trim()});
     }
-    await proposalsRef.add({
+    await saveProposal('req_$now', {
       'title': name,
       'why': '',
       'actions': actions,

@@ -124,10 +124,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
             stream: paymentsRef.where('status', isEqualTo: 'pending').snapshots(),
             builder: (context, snap) {
               final pending = snap.data?.docs.length ?? 0;
-              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-               stream: proposalsRef.where('status', isEqualTo: 'pending').snapshots(),
+              return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+               stream: proposalsDoc.snapshots(),
                builder: (context, snap2) {
-              final ideas = snap2.data?.docs.length ?? 0;
+              final ideas = proposalsFrom(snap2.data).where((p) => p.data['status'] == 'pending').length;
               return SizedBox(
                 height: 56,
                 child: ListView(

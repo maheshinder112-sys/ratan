@@ -14,8 +14,29 @@ import 'theme.dart';
 /// only writes ideas to `proposals`, and an idea runs only after the admin
 /// taps Approve in Command Center → Approvals.
 
-CollectionReference<Map<String, dynamic>> get proposalsRef =>
-    FirebaseFirestore.instance.collection('proposals');
+/// All proposals live in one doc (config/proposals → items.{id}), because
+/// the Firestore rules already let the admin write to `config`.
+DocumentReference<Map<String, dynamic>> get proposalsDoc =>
+    FirebaseFirestore.instance.collection('config').doc('proposals');
+
+typedef Proposal = ({String id, Map<String, dynamic> data});
+
+List<Proposal> proposalsFrom(DocumentSnapshot<Map<String, dynamic>>? snap) {
+  final items = snap?.data()?['items'];
+  if (items is! Map) return [];
+  final out = <Proposal>[
+    for (final e in items.entries)
+      if (e.value is Map) (id: '${e.key}', data: Map<String, dynamic>.from(e.value as Map)),
+  ];
+  out.sort((a, b) => _n(b.data['createdMs']).compareTo(_n(a.data['createdMs'])));
+  return out;
+}
+
+Future<void> saveProposal(String id, Map<String, dynamic> data) =>
+    proposalsDoc.set({'items': {id: data}}, SetOptions(merge: true));
+
+Future<void> updateProposal(String id, Map<String, dynamic> fields) =>
+    proposalsDoc.set({'items': {id: fields}}, SetOptions(merge: true));
 
 /// This app's build number (set by CI). 0 on local builds.
 const appBuild = int.fromEnvironment('BUILD');
@@ -255,15 +276,13 @@ Future<int> runBrain() async {
     }
   } catch (_) {}
 
-  var added = 0;
-  for (final e in ideas.entries) {
-    final ref = proposalsRef.doc(e.key);
-    final s = await ref.get();
-    if (s.exists) continue;
-    await ref.set({...e.value, 'status': 'pending', 'by': 'brain', 'createdMs': _now()});
-    added++;
-  }
-  return added;
+  final have = proposalsFrom(await proposalsDoc.get()).map((p) => p.id).toSet();
+  final fresh = <String, dynamic>{
+    for (final e in ideas.entries)
+      if (!have.contains(e.key)) e.key: {...e.value, 'status': 'pending', 'by': 'brain', 'createdMs': _now()},
+  };
+  if (fresh.isNotEmpty) await proposalsDoc.set({'items': fresh}, SetOptions(merge: true));
+  return fresh.length;
 }
 
 // ---------------------------------------------------------------- PLAYER UI
