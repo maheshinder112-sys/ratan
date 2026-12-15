@@ -28,6 +28,7 @@ import 'result_screen.dart';
 import 'safety.dart';
 import 'subscription_screen.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:vibration/vibration.dart';
 
 class GameScreen extends StatefulWidget {
   final String code;
@@ -1164,8 +1165,8 @@ class HiderView extends StatelessWidget {
     final p = LocationService.instance.last;
     if (p == null) return null;
     double? best;
-    for (final h in players.where((x) => x.isHunter && x.lat != null)) {
-      final d = Geolocator.distanceBetween(p.latitude, p.longitude, h.lat!, h.lng!);
+    for (final h in players.where((x) => x.isHunter && (x.liveLat ?? x.lat) != null)) {
+      final d = Geolocator.distanceBetween(p.latitude, p.longitude, h.liveLat ?? h.lat!, h.liveLng ?? h.lng!);
       if (best == null || d < best) best = d;
     }
     return best;
@@ -1267,6 +1268,7 @@ class HiderView extends StatelessWidget {
           SizedBox(height: 16),
           _HiderMap(game: game, players: players, me: me),
           SizedBox(height: 16),
+          ProximityBuzz(near: me.caught ? null : near, alertM: alertM.toDouble()),
           if (near != null && near < alertM)
             Container(
               padding: EdgeInsets.all(14),
@@ -1878,4 +1880,61 @@ class _RadioButton extends StatelessWidget {
       ),
     ]);
   }
+}
+
+
+/// Hider's phone buzzes while a hunter is close: slow at the edge of the
+/// alert range, fast when the hunter is right next to you.
+class ProximityBuzz extends StatefulWidget {
+  final double? near;
+  final double alertM;
+  const ProximityBuzz({super.key, required this.near, required this.alertM});
+  @override
+  State<ProximityBuzz> createState() => _ProximityBuzzState();
+}
+
+class _ProximityBuzzState extends State<ProximityBuzz> {
+  Timer? t;
+  bool? canVibrate;
+
+  @override
+  void initState() {
+    super.initState();
+    Vibration.hasVibrator().then((v) => canVibrate = v == true).catchError((_) => canVibrate = false);
+    loop();
+  }
+
+  void loop() {
+    final n = widget.near;
+    var next = 1000;
+    if (n != null && n < widget.alertM) {
+      final k = ((n - 25) / (widget.alertM - 25)).clamp(0.0, 1.0); // 0 = very close
+      final strong = k < 0.35;
+      try {
+        if (canVibrate == true) {
+          Vibration.vibrate(pattern: strong ? [0, 110, 90, 70] : [0, 60]);
+        } else {
+          HapticFeedback.heavyImpact();
+        }
+      } catch (_) {
+        HapticFeedback.heavyImpact();
+      }
+      next = (350 + 1850 * k).round();
+    }
+    t = Timer(Duration(milliseconds: next), () {
+      if (mounted) loop();
+    });
+  }
+
+  @override
+  void dispose() {
+    t?.cancel();
+    try {
+      Vibration.cancel();
+    } catch (_) {}
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.shrink();
 }

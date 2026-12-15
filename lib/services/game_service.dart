@@ -40,6 +40,9 @@ String weekKey([DateTime? d]) {
 String seasonKey([DateTime? d]) => seasonPassId(d);
 
 /// Fields that add XP to this month's season score.
+/// City War: the city is cut into ~1 km squares.
+String cellId(double lat, double lng) => 'c_${(lat * 100).floor()}_${(lng * 100).floor()}';
+
 Map<String, dynamic> seasonXp(int xp) => {'s_${seasonKey()}': FieldValue.increment(xp)};
 
 String friendCodeFor(String uid) => uid.substring(0, 6).toUpperCase();
@@ -672,6 +675,19 @@ class GameService {
     if (top > f('topKmh')) upd['topKmh'] = double.parse(top.toStringAsFixed(1));
     if (wasHider && !caughtNow && timeMs > f('bestEscapeMs')) upd['bestEscapeMs'] = timeMs;
     await userRef().update(upd);
+    if (win) {
+      try {
+        final la = (g0['centerLat'] as num?)?.toDouble(), ln = (g0['centerLng'] as num?)?.toDouble();
+        if (la != null && ln != null) {
+          await gameRef(code).update({
+            'cell': cellId(la, ln),
+            'winners': FieldValue.arrayUnion([
+              {'uid': myUid, 'name': u0['name'] ?? 'Player', 'photo': u0['photo'] ?? ''}
+            ]),
+          });
+        }
+      } catch (_) {}
+    }
     try {
       final g = (await gameRef(code).get()).data() ?? {};
       await userRef().collection('history').add({

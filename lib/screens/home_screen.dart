@@ -26,6 +26,7 @@ import 'gates.dart';
 import 'daily_drop.dart';
 import '../ui/fx.dart';
 import '../live_ops.dart';
+import 'city_war.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -191,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (snap.hasData) checkBadges(u);
 
             return LayoutBuilder(builder: (context, box) => SingleChildScrollView(
-              child: ConstrainedBox(
+              child: Column(children: [ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: IntrinsicHeight(
               child: Padding(
@@ -359,7 +360,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ]),
               ]),
-            )))));
+            ))),
+              Padding(padding: EdgeInsets.fromLTRB(22, 0, 22, 110), child: const CityWarCard()),
+            ])));
           },
         ),
       ),
