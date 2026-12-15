@@ -195,7 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: IntrinsicHeight(
               child: Padding(
-              padding: EdgeInsets.fromLTRB(22, 16, 22, 104),
+              padding: EdgeInsets.fromLTRB(22, 16, 22, 94),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   PressScale(
@@ -249,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: HuntColors.muted)),
                   ]),
                 ]),
-                Spacer(flex: 2),
+                Spacer(flex: 1),
                 GestureDetector(
                   onTap: () => shellTab.value = 2,
                   child: SeasonArt(
@@ -287,7 +287,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                Spacer(flex: 3),
+                Spacer(flex: 6),
                 _Invites(onJoin: (code) async {
                   codeCtrl.text = code;
                   await join();
