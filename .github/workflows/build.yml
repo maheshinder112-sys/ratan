@@ -53,7 +53,7 @@ jobs:
           (cd test/goldens && zip -q ../../shots.zip *.png) || true
 
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64 || (sleep 30 && flutter build apk --release --target-platform android-arm,android-arm64) || (sleep 60 && flutter build apk --release --target-platform android-arm,android-arm64)
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=BUILD=${{ github.run_number }} || (sleep 30 && flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=BUILD=${{ github.run_number }}) || (sleep 60 && flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=BUILD=${{ github.run_number }})
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk Hunt.apk

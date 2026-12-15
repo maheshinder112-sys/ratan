@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'plans.dart';
 import 'seasons.dart';
@@ -13,6 +16,10 @@ import 'theme.dart';
 
 CollectionReference<Map<String, dynamic>> get proposalsRef =>
     FirebaseFirestore.instance.collection('proposals');
+
+/// This app's build number (set by CI). 0 on local builds.
+const appBuild = int.fromEnvironment('BUILD');
+const _repo = 'maheshinder112-sys/ratan';
 
 int _now() => DateTime.now().millisecondsSinceEpoch;
 int _n(dynamic v) => v is num ? v.toInt() : 0;
@@ -225,6 +232,29 @@ Future<int> runBrain() async {
     };
   }
 
+  // 6. A new app version is built → release it to everyone?
+  try {
+    final r = await http
+        .get(Uri.parse('https://api.github.com/repos/$_repo/releases/latest'))
+        .timeout(Duration(seconds: 8));
+    if (r.statusCode == 200) {
+      final j = jsonDecode(r.body) as Map<String, dynamic>;
+      final n = int.tryParse('${j['tag_name']}'.replaceAll('build-', '')) ?? 0;
+      final live = _n(cfg['latestBuild']);
+      if (n > live) {
+        final apk = 'https://github.com/$_repo/releases/download/build-$n/Hunt.apk';
+        ideas['update_$n'] = {
+          'title': 'Release version $n to everyone',
+          'why': 'A new version is built. Approve and every player gets an "Update available" card with the download.',
+          'actions': [
+            {'t': 'set', 'key': 'latestBuild', 'value': n},
+            {'t': 'set', 'key': 'latestApk', 'value': apk},
+          ],
+        };
+      }
+    }
+  } catch (_) {}
+
   var added = 0;
   for (final e in ideas.entries) {
     final ref = proposalsRef.doc(e.key);
@@ -309,6 +339,48 @@ class _LiveEventBannerState extends State<LiveEventBanner> {
             strip('🏷️', '${s['title'] ?? 'Sale'} · Pass ₹${passPrice(cfg)}', 'Normally ₹${basePassPrice(cfg)}. Tap to get it',
                 _n(s['endMs']), [Color(0xFFFF8A3D), HuntColors.danger], onTap: widget.onSale),
         ]);
+      },
+    );
+  }
+}
+
+/// Home card when the admin has released a newer version than this one.
+class UpdateCard extends StatelessWidget {
+  const UpdateCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (appBuild == 0) return SizedBox.shrink();
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: appConfigRef.snapshots(),
+      builder: (context, snap) {
+        final cfg = snap.data?.data() ?? {};
+        final n = _n(cfg['latestBuild']);
+        final url = (cfg['latestApk'] ?? '').toString();
+        if (n <= appBuild || url.isEmpty) return SizedBox.shrink();
+        return GestureDetector(
+          onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+          child: Container(
+            margin: EdgeInsets.only(top: 12),
+            padding: EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: HuntColors.hunter.withOpacity(0.14),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: HuntColors.hunter),
+            ),
+            child: Row(children: [
+              Icon(Icons.system_update, color: HuntColors.hunter, size: 28),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Update available', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  Text('New HUNT version $n is ready. Tap to download.',
+                      style: TextStyle(color: HuntColors.muted, fontSize: 12.5)),
+                ]),
+              ),
+              Icon(Icons.download, color: HuntColors.hunter),
+            ]),
+          ),
+        );
       },
     );
   }

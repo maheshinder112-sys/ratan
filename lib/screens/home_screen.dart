@@ -221,6 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Spacer(),
                   DropPill(user: u),
                 ]),
+                const UpdateCard(),
                 LiveEventBanner(
                     onSale: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()))),
                 const HomeAnnouncement(),
