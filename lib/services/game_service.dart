@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../levels.dart';
 import '../plans.dart';
 import '../seasons.dart';
+import '../live_ops.dart';
 
 final _db = FirebaseFirestore.instance;
 
@@ -652,6 +653,12 @@ class GameService {
     } else {
       xp = xpHunterGame;
       upd['hunterXp'] = FieldValue.increment(xp);
+    }
+    final boosted = await boostedXp(xp);
+    if (boosted != xp) {
+      final key = upd.containsKey('hiderXp') ? 'hiderXp' : 'hunterXp';
+      upd[key] = FieldValue.increment(boosted);
+      xp = boosted;
     }
     upd.addAll(seasonXp(xp));
     final u0 = (await userRef().get()).data() ?? {};

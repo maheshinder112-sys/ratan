@@ -25,6 +25,7 @@ import 'mode_card.dart';
 import 'gates.dart';
 import 'daily_drop.dart';
 import '../ui/fx.dart';
+import '../live_ops.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -220,6 +221,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   Spacer(),
                   DropPill(user: u),
                 ]),
+                LiveEventBanner(
+                    onSale: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()))),
                 const HomeAnnouncement(),
                 SizedBox(height: 26),
                 Stack(clipBehavior: Clip.none, children: [

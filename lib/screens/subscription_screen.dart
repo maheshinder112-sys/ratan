@@ -11,6 +11,7 @@ import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'terms_screen.dart';
+import '../live_ops.dart';
 
 /// HUNT Pass: one festival season at a time, one-time payment, never renews.
 class SubscriptionScreen extends StatefulWidget {
@@ -37,7 +38,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     super.dispose();
   }
 
-  int price(Map<String, dynamic> cfg) => ((cfg['pass'] ?? defaultPrices['pass'] ?? 79) as num).toInt();
+  int price(Map<String, dynamic> cfg) => passPrice(cfg);
 
   Future<void> pay(Map<String, dynamic> cfg, Season s) async {
     final cfgUpi = (cfg['upiId'] ?? '') as String;
@@ -221,8 +222,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             : (cfg['salesPaused'] == true
                                 ? () => toast(context, 'Pass sales are paused for a short while. Please try again later.')
                                 : () => pay(cfg, s)),
-                        child: Text('Get the Pass · ₹${price(cfg)}',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text('Get the Pass · ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                          if (activeSale(cfg) != null) ...[
+                            Text('₹${basePassPrice(cfg)}',
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w600, decoration: TextDecoration.lineThrough)),
+                            SizedBox(width: 6),
+                          ],
+                          Text('₹${price(cfg)}', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                        ]),
                       ),
                     ),
                   SizedBox(height: 10),

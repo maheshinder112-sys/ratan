@@ -11,6 +11,8 @@ import '../seasons.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../live_ops.dart';
+import 'approvals.dart';
 
 // =====================================================================
 // HUNT Command Center: the admin panel. Only visible to the admin email.
@@ -73,10 +75,11 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStateMixin {
-  late final TabController tabs = TabController(length: 7, vsync: this);
+  late final TabController tabs = TabController(length: 8, vsync: this);
 
   static const _tabs = [
     (Icons.dashboard_outlined, 'Overview'),
+    (Icons.verified_outlined, 'Approvals'),
     (Icons.payments_outlined, 'Payments'),
     (Icons.people_alt_outlined, 'Players'),
     (Icons.map_outlined, 'Games'),
@@ -121,6 +124,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
             stream: paymentsRef.where('status', isEqualTo: 'pending').snapshots(),
             builder: (context, snap) {
               final pending = snap.data?.docs.length ?? 0;
+              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+               stream: proposalsRef.where('status', isEqualTo: 'pending').snapshots(),
+               builder: (context, snap2) {
+              final ideas = snap2.data?.docs.length ?? 0;
               return SizedBox(
                 height: 56,
                 child: ListView(
@@ -134,19 +141,21 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                           icon: _tabs[i].$1,
                           label: _tabs[i].$2,
                           on: tabs.index == i,
-                          badge: i == 1 ? pending : 0,
+                          badge: i == 2 ? pending : (i == 1 ? ideas : 0),
                           onTap: () => tabs.animateTo(i),
                         ),
                       ),
                   ],
                 ),
               );
+               });
             },
           ),
         ),
       ),
       body: TabBarView(controller: tabs, children: [
         _Overview(goTo: (i) => tabs.animateTo(i)),
+        const ApprovalsTab(),
         const _Payments(),
         const _Players(),
         const _Games(),
@@ -384,7 +393,7 @@ class _Overview extends StatelessWidget {
               if (pending > 0) ...[
                 SizedBox(height: 12),
                 GestureDetector(
-                  onTap: () => goTo(1),
+                  onTap: () => goTo(2),
                   child: Container(
                     padding: EdgeInsets.all(14),
                     decoration: card(color: HuntColors.danger.withOpacity(0.1), border: HuntColors.danger.withOpacity(0.6)),
@@ -410,15 +419,15 @@ class _Overview extends StatelessWidget {
                 crossAxisSpacing: 10,
                 childAspectRatio: 1.25,
                 children: [
-                  _Stat(Icons.people_alt_outlined, 'Players', '$total', sub: '+$newWeek in 7 days', onTap: () => goTo(2)),
+                  _Stat(Icons.people_alt_outlined, 'Players', '$total', sub: '+$newWeek in 7 days', onTap: () => goTo(3)),
                   _Stat(Icons.workspace_premium_outlined, 'Pass holders', '$passUsers',
                       sub: total == 0 ? '' : '${(passUsers * 100 / total).toStringAsFixed(0)}% of players',
                       color: Color(0xFFF0B429)),
                   _Stat(Icons.currency_rupee, 'Total revenue', _rupees(revenue),
                       sub: '${approved.length} approved payments', color: Color(0xFF3DD68C)),
                   _Stat(Icons.hourglass_top, 'Pending', '$pending',
-                      sub: 'Payments to check', color: pending > 0 ? HuntColors.danger : HuntColors.muted, onTap: () => goTo(1)),
-                  _Stat(Icons.sensors, 'Live games', '$live', sub: '$lobby waiting in lobby', color: Color(0xFFFF6A3D), onTap: () => goTo(3)),
+                      sub: 'Payments to check', color: pending > 0 ? HuntColors.danger : HuntColors.muted, onTap: () => goTo(2)),
+                  _Stat(Icons.sensors, 'Live games', '$live', sub: '$lobby waiting in lobby', color: Color(0xFFFF6A3D), onTap: () => goTo(4)),
                   _Stat(Icons.today_outlined, 'Games today', '$today', sub: '${games.length} recent games', color: Color(0xFF8E6CF0)),
                 ],
               ),
@@ -428,7 +437,7 @@ class _Overview extends StatelessWidget {
               _Bars(values: new7, days: days, color: HuntColors.hunter),
               _section('Pass vs Free'),
               _SplitBar(pass: passUsers, total: total),
-              _section('Top players', trailing: TextButton(onPressed: () => goTo(2), child: Text('All players'))),
+              _section('Top players', trailing: TextButton(onPressed: () => goTo(3), child: Text('All players'))),
               Container(
                 decoration: card(),
                 child: Column(children: [

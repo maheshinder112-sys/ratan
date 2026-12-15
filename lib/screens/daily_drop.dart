@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../achievements.dart' show dayNumber;
+import '../live_ops.dart';
 import '../plans.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
@@ -172,7 +173,7 @@ class _DailyDropScreenState extends State<DailyDropScreen> with SingleTickerProv
     setState(() => saving = true);
     final r = roll();
     final pass = activePlan(widget.user) != Plan.free;
-    final amount = pass ? (r.xp * 1.5).round() : r.xp;
+    final amount = await boostedXp(pass ? (r.xp * 1.5).round() : r.xp);
     final hunter = Random().nextBool();
     final today = dayNumber(DateTime.now());
     final ref = userRef();
