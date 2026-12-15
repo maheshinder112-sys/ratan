@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -183,12 +185,11 @@ class _CityWarCardState extends State<CityWarCard> {
         }
       }
     }
-    return IgnorePointer(
+    return LayoutBuilder(builder: (context, box) => IgnorePointer(
       child: FlutterMap(
         options: MapOptions(
-          initialCameraFit: CameraFit.coverBounds(
-            bounds: LatLngBounds(LatLng((la0 + rows.first) / 100, (ln0 - 3) / 100), LatLng((la0 + rows.last + 1) / 100, (ln0 + 4) / 100)),
-          ),
+          initialCenter: LatLng((la0 + rows.first + (rows.length / 2)) / 100, (ln0 + 0.5) / 100),
+          initialZoom: zoomFor(box, (la0 + rows.first) / 100, (la0 + rows.last + 1) / 100, 0.07),
         ),
         children: [
           TileLayer(
@@ -216,7 +217,15 @@ class _CityWarCardState extends State<CityWarCard> {
           ]),
         ],
       ),
-    );
+    ));
+  }
+
+  /// Zoom that makes the zones fill the whole strip (cropping a little).
+  double zoomFor(BoxConstraints box, double lat1, double lat2, double lngSpan) {
+    double merc(double lat) => math.log(math.tan(math.pi / 4 + lat * math.pi / 360));
+    final zx = math.log(box.maxWidth * 360 / (256 * lngSpan)) / math.ln2;
+    final zy = math.log(box.maxHeight * 2 * math.pi / (256 * (merc(lat2) - merc(lat1)))) / math.ln2;
+    return math.max(zx, zy) + 0.02;
   }
 }
 
