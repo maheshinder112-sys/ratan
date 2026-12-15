@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../services/game_service.dart';
@@ -189,8 +191,14 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
       (5, Offset(-128, 88), 2.6),
     ],
     5: [(1, Offset(-216, -30), 1.8), (0, Offset(120, -62), 1.8), (2, Offset(148, 32), 1.8), (3, Offset(-108, -92), 1.8)],
-    6: [(1, Offset(-186, -70), 2.8), (5, Offset(-196, -62), 2.2), (4, Offset(-172, -66), 3.2)],
+    6: [(1, Offset(-186, -70), 2.8), (5, Offset(-196, -62), 2.2)],
   };
+
+  /// The plan in use (targets moved onto real streets when online).
+  late final Map<int, List<(int, Offset, double)>> plan = {
+    for (final e in _plan.entries) e.key: [...e.value],
+  };
+  bool realRoads = false;
 
   static const cityTurn = -0.17;
   static const cityCell = 95.0;
@@ -246,7 +254,8 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
     return out;
   }
 
-  List<Offset> roadPath(Offset from, Offset to) => roads[_key(from, to)] ?? gridPath(from, to);
+  List<Offset> roadPath(Offset from, Offset to) =>
+      roads[_key(from, to)] ?? (realRoads ? [to] : gridPath(from, to));
 
   /// Walk [b] to [to] along the streets, arriving after about [secs].
   void walk(_Bot b, Offset to, double secs) {
@@ -260,17 +269,58 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
     b.go(p, speed: max(12.0, len / secs));
   }
 
-  /// Real walking routes for every planned move, so on the real map
-  /// everyone follows real streets.
+  /// Nearest point on a real walkable street, or null.
+  Future<Offset?> nearestStreet(Offset m) async {
+    try {
+      final ll = toLatLng(m);
+      final url = Uri.parse('https://routing.openstreetmap.de/routed-foot/nearest/v1/foot/${ll.longitude},${ll.latitude}');
+      final res = await http.get(url, headers: {'User-Agent': 'HUNT-app'}).timeout(const Duration(seconds: 6));
+      if (res.statusCode != 200) return null;
+      final j = jsonDecode(res.body) as Map<String, dynamic>;
+      final loc = ((j['waypoints'] as List).first as Map<String, dynamic>)['location'] as List;
+      return toMetres(LatLng((loc[1] as num).toDouble(), (loc[0] as num).toDouble()));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// On the real map: move every hiding spot onto a nearby street, then
+  /// fetch short walking routes between them. Long detours are dropped.
   Future<void> fetchRoads() async {
+    // 1. snap targets to streets (only small moves that keep the story:
+    //    who is inside or outside the zone stays the same)
+    final targets = <Offset>{
+      for (final l in _plan.values)
+        for (final m in l) m.$2
+    };
+    final snapped = <Offset, Offset>{};
+    await Future.wait(targets.map((t) async {
+      final s = await nearestStreet(t);
+      if (s == null || (s - t).distance > 45) return;
+      final d0 = t.distance, d1 = s.distance;
+      if (d0 < 170 && d1 > 160) return; // must stay inside the small zone
+      if (d0 > 170 && d1 < 182) return; // Riya must stay outside it
+      if (d0 < 260 && d1 > 248) return; // everyone inside the big zone
+      snapped[t] = s;
+    }));
+    if (!mounted || snapped.isEmpty) return;
+    for (final e in plan.entries) {
+      e.value.setAll(0, [for (final m in e.value) (m.$1, snapped[m.$2] ?? m.$2, m.$3)]);
+    }
+    // Zoya tags Riya where Riya stops
+    final riyaEnd = plan[6]!.firstWhere((m) => m.$1 == 1).$2;
+    plan[6] = [for (final m in plan[6]!) m.$1 == 5 ? (5, riyaEnd + const Offset(-6, 4), m.$3) : m];
+    // 2. routes between the snapped spots
     final pos = [for (final b in bots) b.home];
     final jobs = <Future<void>>[];
     for (final n in [1, 2, 4, 5, 6]) {
-      for (final m in _plan[n]!) {
+      for (final m in plan[n]!) {
         final from = pos[m.$1], to = m.$2;
         pos[m.$1] = to;
         jobs.add(WalkRoute.find(toLatLng(from), toLatLng(to)).then((r) {
           if (r.straight || r.points.length < 3) return;
+          final straight = (to - from).distance;
+          if (r.metres > straight * 1.6 + 60) return; // a big detour looks silly: walk straight instead
           final pts = [for (final p in r.points.skip(1)) toMetres(p)];
           pts.add(to);
           roads[_key(from, to)] = pts;
@@ -278,6 +328,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
       }
     }
     await Future.wait(jobs);
+    if (mounted) realRoads = roads.isNotEmpty;
   }
 
   // ------------------------------------------------------------ helpers
@@ -366,7 +417,7 @@ class _DemoScreenState extends State<DemoScreen> with SingleTickerProviderStateM
         b.path.clear();
       }
     }
-    for (final m in _plan[n] ?? const <(int, Offset, double)>[]) {
+    for (final m in plan[n] ?? const <(int, Offset, double)>[]) {
       walk(bots[m.$1], m.$2, m.$3);
     }
     switch (n) {
@@ -1506,6 +1557,7 @@ class _FxPainter extends CustomPainter {
     // ---- the chase: marching routes from the hunters to Riya
     if (s.step == 6 && !s.riya.tagged && s.scanAt < 0) {
       for (final h in s.hunters) {
+        if (h.path.isEmpty) continue;
         final pts = [h.pos, ...h.path];
         var phase = now * 60;
         for (var i = 0; i + 1 < pts.length; i++) {
