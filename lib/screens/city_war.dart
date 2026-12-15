@@ -46,8 +46,8 @@ class _CityWarCardState extends State<CityWarCard> {
     me = LatLng(p.latitude, p.longitude);
     final base = (lat: (p.latitude * 100).floor(), lng: (p.longitude * 100).floor());
     final ids = [
-      for (var dy = -1; dy <= 1; dy++)
-        for (var dx = -2; dx <= 2; dx++) 'c_${base.lat + dy}_${base.lng + dx}'
+      for (final dy in rows)
+        for (var dx = -3; dx <= 3; dx++) 'c_${base.lat + dy}_${base.lng + dx}'
     ];
     owners.clear();
     players.clear();
@@ -76,6 +76,13 @@ class _CityWarCardState extends State<CityWarCard> {
     if (mounted) setState(() => loading = false);
   }
 
+  /// The player's row plus the neighbouring row closest to them.
+  List<int> get rows {
+    if (me == null) return [0, 1];
+    final f = me!.latitude * 100 - (me!.latitude * 100).floor();
+    return f >= 0.5 ? [0, 1] : [-1, 0];
+  }
+
   List<LatLng> square(int la, int ln) => [
         LatLng(la / 100, ln / 100),
         LatLng(la / 100, (ln + 1) / 100),
@@ -92,7 +99,7 @@ class _CityWarCardState extends State<CityWarCard> {
       leader = top.key == myUid ? 'You lead your area!' : '${names[top.key]} leads with ${top.value}';
     }
     return _FixedHeight(
-      height: 210,
+      height: 192,
       child: Container(
       margin: EdgeInsets.only(top: 12),
       padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -114,7 +121,7 @@ class _CityWarCardState extends State<CityWarCard> {
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: SizedBox(
-            height: 128,
+            height: 108,
             child: loading
                 ? Center(child: CircularProgressIndicator())
                 : me == null
@@ -133,7 +140,7 @@ class _CityWarCardState extends State<CityWarCard> {
         ),
         SizedBox(height: 8),
         Text(
-          leader ?? 'No one owns your area yet. Win a game here to claim it!',
+          leader ?? 'No owners yet. Win a game here to claim a zone!',
           style: TextStyle(color: HuntColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -146,17 +153,17 @@ class _CityWarCardState extends State<CityWarCard> {
     final la0 = (me!.latitude * 100).floor(), ln0 = (me!.longitude * 100).floor();
     final polys = <Polygon>[];
     final pins = <Marker>[];
-    for (var dy = -1; dy <= 1; dy++) {
-      for (var dx = -2; dx <= 2; dx++) {
+    for (final dy in rows) {
+      for (var dx = -3; dx <= 3; dx++) {
         final la = la0 + dy, ln = ln0 + dx;
         final o = owners['c_${la}_$ln'];
         final mineCell = o?.uid == myUid;
-        final c = o == null ? HuntColors.muted : (mineCell ? HuntColors.hunter : HuntColors.danger);
+        final c = o == null ? Colors.white : (mineCell ? HuntColors.hunter : HuntColors.danger);
         polys.add(Polygon(
           points: square(la, ln),
-          color: c.withOpacity(o == null ? 0.08 : 0.30),
-          borderColor: c.withOpacity(0.9),
-          borderStrokeWidth: o == null ? 1 : 2.5,
+          color: o == null ? Colors.transparent : c.withOpacity(0.28),
+          borderColor: c.withOpacity(o == null ? 0.14 : 0.85),
+          borderStrokeWidth: o == null ? 1 : 2,
         ));
         if (o != null) {
           pins.add(Marker(
@@ -179,25 +186,30 @@ class _CityWarCardState extends State<CityWarCard> {
     return IgnorePointer(
       child: FlutterMap(
         options: MapOptions(
-          initialCameraFit: CameraFit.bounds(
-            bounds: LatLngBounds(LatLng((la0 - 1) / 100, (ln0 - 2) / 100), LatLng((la0 + 2) / 100, (ln0 + 3) / 100)),
-            padding: EdgeInsets.all(6),
+          initialCameraFit: CameraFit.coverBounds(
+            bounds: LatLngBounds(LatLng((la0 + rows.first) / 100, (ln0 - 3) / 100), LatLng((la0 + rows.last + 1) / 100, (ln0 + 4) / 100)),
           ),
         ),
         children: [
-          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.learnandearn.hunt'),
+          TileLayer(
+            urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+            subdomains: const ['a', 'b', 'c', 'd'],
+            retinaMode: true,
+            userAgentPackageName: 'com.learnandearn.hunt',
+          ),
           PolygonLayer(polygons: polys),
           MarkerLayer(markers: [
             ...pins,
             Marker(
               point: me!,
-              width: 16,
-              height: 16,
+              width: 18,
+              height: 18,
               child: Container(
                 decoration: BoxDecoration(
                   color: HuntColors.hunter,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: [BoxShadow(color: HuntColors.hunter.withOpacity(0.7), blurRadius: 12, spreadRadius: 3)],
                 ),
               ),
             ),
