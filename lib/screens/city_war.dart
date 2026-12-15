@@ -231,6 +231,9 @@ class _RenderFixedHeight extends RenderProxyBox {
   @override
   double computeMaxIntrinsicWidth(double height) => 0;
   @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(Size(constraints.maxWidth, h.clamp(constraints.minHeight, constraints.maxHeight)));
+  @override
   void performLayout() {
     child!.layout(constraints.tighten(height: h.clamp(constraints.minHeight, constraints.maxHeight)), parentUsesSize: true);
     size = child!.size;
