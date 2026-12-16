@@ -69,13 +69,27 @@ class CityZones {
     // 1. Saved on the phone from an earlier visit: instant.
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString('zones_v1_$key');
+      final saved = prefs.getString('zones_v2_$key');
       if (saved != null) {
         final z = _fromRaw(jsonDecode(saved) as Map<String, dynamic>, s, w, n, e);
         if (z.zones.isNotEmpty) out = z;
       }
     } catch (_) {}
-    // 2. Download the roads and work out the zones (first visit only).
+    // 2. Ready-made zone tiles (built from OpenStreetMap, hosted on GitHub).
+    if (out == null) {
+      final r = await _tiles(s, w, n, e);
+      if (r != null) {
+        final z = _fromRaw(r, s, w, n, e);
+        if (z.zones.isNotEmpty) {
+          out = z;
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('zones_v2_$key', jsonEncode(r));
+          } catch (_) {}
+        }
+      }
+    }
+    // 3. No tiles for this area: download the roads and work them out here.
     if (out == null) {
       final body = await _fetch(s, w, n, e);
       if (body != null) {
@@ -86,7 +100,7 @@ class CityZones {
             out = z;
             try {
               final prefs = await SharedPreferences.getInstance();
-              await prefs.setString('zones_v1_$key', jsonEncode(r));
+              await prefs.setString('zones_v2_$key', jsonEncode(r));
             } catch (_) {}
           }
         } catch (_) {}
@@ -131,6 +145,32 @@ class CityZones {
     ];
     final borders = <List<LatLng>>[for (final b in r['borders'] as List) pts(b as List)];
     return CityZones(zones, borders, true, s, w, n, e);
+  }
+
+  static const _tileUrl = 'https://raw.githubusercontent.com/maheshinder112-sys/ratan/zones-data/tiles';
+
+  static Future<Map<String, dynamic>?> _tiles(double s, double w, double n, double e) async {
+    final keys = [
+      for (var a = (s * 10).floor(); a <= (n * 10).floor(); a++)
+        for (var b = (w * 10).floor(); b <= (e * 10).floor(); b++) '${a}_$b'
+    ];
+    final res = await Future.wait(keys.map((k) async {
+      try {
+        final r = await http.get(Uri.parse('$_tileUrl/$k.json')).timeout(Duration(seconds: 15));
+        return r.statusCode == 200 ? jsonDecode(r.body) as Map<String, dynamic> : null;
+      } catch (_) {
+        return null;
+      }
+    }));
+    final zones = [], borders = [];
+    var any = false;
+    for (final t in res) {
+      if (t == null) continue;
+      any = true;
+      zones.addAll(t['zones'] as List);
+      borders.addAll(t['borders'] as List);
+    }
+    return any ? {'zones': zones, 'borders': borders} : null;
   }
 
   static Future<String?> _fetch(double s, double w, double n, double e) async {
