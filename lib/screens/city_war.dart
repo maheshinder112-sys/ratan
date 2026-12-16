@@ -127,21 +127,34 @@ Marker meMarker(LatLng p) => Marker(
       ),
     );
 
-/// Loads location, zones and owners once; shared by the card and the screen.
+/// Loads location, then zones, then owners, step by step, so the map can show
+/// up at once and fill in as data arrives. Shared by the card and the screen.
 class _CityData {
   static LatLng? me;
   static CityZones? zones;
   static Map<String, ZoneOwner> owners = {};
+  static bool noLocation = false;
+  static final changed = ValueNotifier<int>(0);
   static Future<void>? _job;
+
+  static void _ping() => changed.value++;
 
   static Future<void> load({bool force = false}) {
     if (!force && _job != null) return _job!;
     return _job = () async {
+      noLocation = false;
       final p = LocationService.instance.last ?? await LocationService.instance.current();
-      if (p == null) return;
+      if (p == null) {
+        noLocation = true;
+        _ping();
+        return;
+      }
       me = LatLng(p.latitude, p.longitude);
+      _ping();
       zones = await CityZones.around(me!);
+      _ping();
       owners = await loadOwners(zones!);
+      _ping();
     }();
   }
 }
@@ -157,22 +170,26 @@ class CityWarCard extends StatefulWidget {
 class _CityWarCardState extends State<CityWarCard> {
   // 12 top gap + 20 card padding + 30 header + 8 + map + 8 + 18 text + 20 bottom gap
   static const total = 224.0;
-  bool loading = true;
 
   @override
   void initState() {
     super.initState();
-    load();
+    _CityData.changed.addListener(_update);
+    _CityData.load();
   }
 
-  Future<void> load({bool force = false}) async {
-    setState(() => loading = true);
-    await _CityData.load(force: force);
-    if (mounted) setState(() => loading = false);
+  @override
+  void dispose() {
+    _CityData.changed.removeListener(_update);
+    super.dispose();
+  }
+
+  void _update() {
+    if (mounted) setState(() {});
   }
 
   void open() {
-    if (_CityData.me == null || _CityData.zones == null) return;
+    if (_CityData.me == null) return;
     Navigator.push(context, MaterialPageRoute(builder: (_) => const CityWarScreen()));
   }
 
@@ -190,7 +207,7 @@ class _CityWarCardState extends State<CityWarCard> {
       final top = count.entries.reduce((a, b) => b.value > a.value ? b : a);
       line = top.key == myUid ? 'You rule this area!' : '${names[top.key]} leads with ${top.value} zones';
     }
-    final ready = !loading && _CityData.me != null && _CityData.zones != null;
+    final me = _CityData.me;
     return _FixedHeight(
       height: total,
       child: Padding(
@@ -223,14 +240,14 @@ class _CityWarCardState extends State<CityWarCard> {
                   borderRadius: BorderRadius.circular(14),
                   child: SizedBox(
                     width: double.infinity,
-                    child: loading
+                    child: me == null && !_CityData.noLocation
                         ? Center(child: CircularProgressIndicator())
-                        : !ready
+                        : me == null
                             ? Center(
                                 child: TextButton.icon(
                                   onPressed: () async {
                                     await LocationService.instance.ensurePermission();
-                                    load(force: true);
+                                    _CityData.load(force: true);
                                   },
                                   icon: Icon(Icons.location_on_outlined),
                                   label: Text('Turn on location to see your city'),
@@ -240,8 +257,10 @@ class _CityWarCardState extends State<CityWarCard> {
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: FlutterMap(
-                                      options: MapOptions(initialCenter: _CityData.me!, initialZoom: 12.9),
-                                      children: zoneLayers(_CityData.zones!, owners, _CityData.me!, pin: 20),
+                                      options: MapOptions(initialCenter: me, initialZoom: 12.9),
+                                      children: _CityData.zones == null
+                                          ? [nightTiles(), MarkerLayer(markers: [meMarker(me)])]
+                                          : zoneLayers(_CityData.zones!, owners, me, pin: 20),
                                     ),
                                   ),
                                 ),
@@ -253,9 +272,12 @@ class _CityWarCardState extends State<CityWarCard> {
                                     decoration: BoxDecoration(
                                         color: Colors.black.withOpacity(0.6), borderRadius: BorderRadius.circular(99)),
                                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                      Icon(Icons.open_in_full, size: 12, color: Colors.white),
+                                      if (_CityData.zones == null)
+                                        SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: Colors.white))
+                                      else
+                                        Icon(Icons.open_in_full, size: 12, color: Colors.white),
                                       SizedBox(width: 5),
-                                      Text('Open map',
+                                      Text(_CityData.zones == null ? 'Finding zones…' : 'Open map',
                                           style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                                     ]),
                                   ),
@@ -279,12 +301,34 @@ class _CityWarCardState extends State<CityWarCard> {
 
 // ---------------------------------------------------------------- FULL MAP
 
-class CityWarScreen extends StatelessWidget {
+class CityWarScreen extends StatefulWidget {
   const CityWarScreen({super.key});
+  @override
+  State<CityWarScreen> createState() => _CityWarScreenState();
+}
+
+class _CityWarScreenState extends State<CityWarScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _CityData.changed.addListener(_update);
+  }
+
+  @override
+  void dispose() {
+    _CityData.changed.removeListener(_update);
+    super.dispose();
+  }
+
+  void _update() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
-    final me = _CityData.me!, cz = _CityData.zones!, owners = _CityData.owners;
+    final me = _CityData.me!, owners = _CityData.owners;
+    final cz = _CityData.zones ??
+        CityZones([], [], true, me.latitude - 0.05, me.longitude - 0.06, me.latitude + 0.05, me.longitude + 0.06);
     final count = <String, int>{};
     final byUid = <String, ZoneOwner>{};
     for (final o in owners.values) {
@@ -320,7 +364,10 @@ class CityWarScreen extends StatelessWidget {
               IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.arrow_back)),
               Text('⚔️  CITY WAR', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 1.2)),
               Spacer(),
-              Text('${cz.zones.length} zones', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
+              if (_CityData.zones == null)
+                SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                Text('${cz.zones.length} zones', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),

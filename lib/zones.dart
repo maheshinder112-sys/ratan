@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// City War zones = neighbourhoods enclosed by big roads and railway lines.
 ///
@@ -65,13 +66,31 @@ class CityZones {
     if (hit != null) return hit;
     final s = la - 0.05, n = la + 0.05, w = ln - 0.06, e = ln + 0.06;
     CityZones? out;
-    final body = await _fetch(s, w, n, e);
-    if (body != null) {
-      try {
-        final r = await compute(buildZones, body);
-        final z = _fromRaw(r, s, w, n, e);
+    // 1. Saved on the phone from an earlier visit: instant.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString('zones_v1_$key');
+      if (saved != null) {
+        final z = _fromRaw(jsonDecode(saved) as Map<String, dynamic>, s, w, n, e);
         if (z.zones.isNotEmpty) out = z;
-      } catch (_) {}
+      }
+    } catch (_) {}
+    // 2. Download the roads and work out the zones (first visit only).
+    if (out == null) {
+      final body = await _fetch(s, w, n, e);
+      if (body != null) {
+        try {
+          final r = await compute(buildZones, body);
+          final z = _fromRaw(r, s, w, n, e);
+          if (z.zones.isNotEmpty) {
+            out = z;
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('zones_v1_$key', jsonEncode(r));
+            } catch (_) {}
+          }
+        } catch (_) {}
+      }
     }
     out ??= squares(s, w, n, e);
     if (out.streets) _cache[key] = out;
@@ -129,7 +148,7 @@ class CityZones {
             .post(Uri.parse(host),
                 headers: {'User-Agent': 'HUNT-game/1.0 (com.learnandearn.hunt)', 'Accept': 'application/json'},
                 body: {'data': q})
-            .timeout(Duration(seconds: 30));
+            .timeout(Duration(seconds: 15));
         if (r.statusCode == 200 && r.body.contains('"elements"')) return r.body;
       } catch (_) {}
     }
