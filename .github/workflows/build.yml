@@ -61,10 +61,13 @@ jobs:
       - name: Road sample for City War (dev)
         continue-on-error: true
         run: |
-          [ -s roads.json ] && head -c 20 roads.json | grep -q elements || curl -s -m 90 -A 'HUNT-game/1.0 (com.learnandearn.hunt)' -H 'Accept: application/json' -X POST https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:json][timeout:60];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"](30.84,75.76,30.96,75.94);way["railway"="rail"](30.84,75.76,30.96,75.94););out geom;' -o roads.json || true
-          [ -s roads.json ] && head -c 20 roads.json | grep -q elements || curl -s -m 90 -A 'HUNT-game/1.0 (com.learnandearn.hunt)' -H 'Accept: application/json' -X POST https://overpass.kumi.systems/api/interpreter --data-urlencode 'data=[out:json][timeout:60];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"](30.84,75.76,30.96,75.94);way["railway"="rail"](30.84,75.76,30.96,75.94););out geom;' -o roads.json || true
-          [ -s roads.json ] && head -c 20 roads.json | grep -q elements || curl -s -m 90 -A 'HUNT-game/1.0 (com.learnandearn.hunt)' -H 'Accept: application/json' -X POST https://overpass.private.coffee/api/interpreter --data-urlencode 'data=[out:json][timeout:60];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"](30.84,75.76,30.96,75.94);way["railway"="rail"](30.84,75.76,30.96,75.94););out geom;' -o roads.json || true
-          ls -la roads.json || true
+          sudo apt-get install -y -qq osmium-tool >/dev/null
+          curl -sL -m 600 -o nz.pbf https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf
+          osmium extract -b 75.70,30.80,76.00,31.00 nz.pbf -o ldh.pbf --overwrite
+          osmium tags-filter ldh.pbf w/highway=motorway,trunk,primary,secondary,tertiary,motorway_link,trunk_link,primary_link w/railway=rail -o roads.pbf --overwrite
+          osmium export roads.pbf -f geojsonseq --add-unique-id=type_id -o roads.geojsonl --overwrite
+          gzip -c roads.geojsonl > roads.json
+          ls -la roads.json
 
       - name: Upload APK to Releases
         uses: softprops/action-gh-release@v2
