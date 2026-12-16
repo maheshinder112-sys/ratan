@@ -176,9 +176,12 @@ class ZoneGeo {
     final q = '[out:json][timeout:20];'
         'way["highway"~"^(trunk|primary|secondary|tertiary)\$"]($s,$w,$n,$e);'
         'out geom;';
-    for (final host in ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    for (final host in ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
       try {
-        final r = await http.post(Uri.parse(host), body: {'data': q}).timeout(Duration(seconds: 25));
+        final r = await http.post(Uri.parse(host), headers: {
+          'User-Agent': 'HUNT-game/1.0 (com.learnandearn.hunt)',
+          'Accept': 'application/json',
+        }, body: {'data': q}).timeout(Duration(seconds: 25));
         if (r.statusCode != 200) continue;
         final j = jsonDecode(r.body) as Map<String, dynamic>;
         final els = (j['elements'] as List? ?? []).whereType<Map>();
