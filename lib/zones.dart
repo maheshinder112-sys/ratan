@@ -1,215 +1,420 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' show LatLng;
 
-/// City War zone shapes that follow real streets.
+/// City War zones = neighbourhoods enclosed by big roads and railway lines.
 ///
-/// Zones are still the ~1 km squares used for ownership (0.01°), but each
-/// corner is moved onto a nearby main-road crossing and each side follows the
-/// road between two corners when they share one. Without road data the sides
-/// get a soft, hand-drawn wobble. Neighbouring zones share every corner and
-/// side, so the map stays a clean puzzle with no gaps.
-class ZoneGeo {
-  final Map<(int, int), LatLng> _verts = {};
-  final Map<(int, int, int, int), List<LatLng>> _edges = {};
-  final Map<(int, int), (int, int)> _vertNode = {}; // corner → (way, index)
-  final Set<String> _used = {}; // crossings already taken by a corner
-  final List<_Way> _ways;
-  ZoneGeo._(this._ways);
+/// The app downloads the main roads around the player (OpenStreetMap), finds
+/// every area the roads close off, and joins small areas into their biggest
+/// neighbour until each zone is a proper neighbourhood (about 2 km² or more).
+/// Every zone gets a stable id from its centre, so ownership keeps working.
+class Zone {
+  final String id;
+  final List<List<LatLng>> parts; // filled pieces that make the zone
+  final double km2;
+  final LatLng center;
+  Zone(this.id, this.parts, this.km2, this.center);
 
-  static final _cache = <String, ZoneGeo>{};
-
-  /// Shape data for rows × cols. Uses cached road data when it has it.
-  static Future<ZoneGeo> load(List<int> rows, List<int> cols) async {
-    final key = '${rows.first}_${rows.last}_${cols.first}_${cols.last}';
-    final hit = _cache[key];
-    if (hit != null) return hit;
-    final ways = await _fetchRoads(
-      (rows.first - 0.3) / 100,
-      (cols.first - 0.3) / 100,
-      (rows.last + 1.3) / 100,
-      (cols.last + 1.3) / 100,
-    );
-    final g = ZoneGeo._(ways);
-    if (ways.isNotEmpty) _cache[key] = g;
-    return g;
-  }
-
-  /// Wobbly shapes only (no network), shown while roads load.
-  static ZoneGeo plain() => ZoneGeo._(const []);
-
-  // ------------------------------------------------------------ geometry
-
-  static double _hash(int a, int b, int salt) {
-    var h = a * 374761393 + b * 668265263 + salt * 2147483647;
-    h = (h ^ (h >> 13)) * 1274126177;
-    h = h ^ (h >> 16);
-    return ((h & 0xffff) / 0xffff) * 2 - 1; // -1..1
-  }
-
-  LatLng vertex(int r, int c) => _verts.putIfAbsent((r, c), () {
-        final base = LatLng(r / 100, c / 100);
-        final snap = _snap(base);
-        if (snap != null) {
-          _vertNode[(r, c)] = (snap.$2, snap.$3);
-          return snap.$1;
-        }
-        return LatLng(base.latitude + _hash(r, c, 1) * 0.0014, base.longitude + _hash(r, c, 2) * 0.0014);
-      });
-
-  /// Nearest road crossing (or road point) to a grid corner.
-  (LatLng, int, int)? _snap(LatLng p) {
-    (LatLng, int, int)? best;
-    var bestD = double.infinity;
-    for (var w = 0; w < _ways.length; w++) {
-      final way = _ways[w];
-      for (var i = 0; i < way.pts.length; i++) {
-        final q = way.pts[i];
-        final d = _d2(p, q);
-        final limit = way.cross[i] ? 0.0034 : 0.0018;
-        final score = way.cross[i] ? d * 0.45 : d; // prefer crossings
-        if (d < limit * limit && score < bestD && !_used.contains(_k(q))) {
-          bestD = score;
-          best = (q, w, i);
+  bool contains(LatLng p) {
+    for (final poly in parts) {
+      var inside = false;
+      for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        final a = poly[i], b = poly[j];
+        if ((a.latitude > p.latitude) != (b.latitude > p.latitude) &&
+            p.longitude <
+                (b.longitude - a.longitude) * (p.latitude - a.latitude) / (b.latitude - a.latitude) + a.longitude) {
+          inside = !inside;
         }
       }
+      if (inside) return true;
     }
-    if (best != null) _used.add(_k(best.$1));
-    return best;
+    return false;
   }
+}
 
-  static String _k(LatLng q) => '${(q.latitude * 1e5).round()}_${(q.longitude * 1e5).round()}';
+class CityZones {
+  final List<Zone> zones;
+  final List<List<LatLng>> borders; // lines between zones
+  final bool streets; // false = road data missing, plain squares instead
+  final double s, w, n, e; // area covered
+  CityZones(this.zones, this.borders, this.streets, this.s, this.w, this.n, this.e);
 
-  static double _d2(LatLng a, LatLng b) {
-    final dy = a.latitude - b.latitude, dx = (a.longitude - b.longitude) * 0.86;
-    return dx * dx + dy * dy;
-  }
-
-  /// Points of the side from corner a to corner b (a and b included).
-  List<LatLng> edge((int, int) a, (int, int) b) {
-    final flip = a.$1 > b.$1 || (a.$1 == b.$1 && a.$2 > b.$2);
-    final k = flip ? (b.$1, b.$2, a.$1, a.$2) : (a.$1, a.$2, b.$1, b.$2);
-    final pts = _edges.putIfAbsent(k, () => _buildEdge((k.$1, k.$2), (k.$3, k.$4)));
-    return flip ? pts.reversed.toList() : pts;
-  }
-
-  List<LatLng> _buildEdge((int, int) a, (int, int) b) {
-    final pa = vertex(a.$1, a.$2), pb = vertex(b.$1, b.$2);
-    final na = _vertNode[a], nb = _vertNode[b];
-    final straight = math.sqrt(_d2(pa, pb));
-    // Both corners on the same road: follow it.
-    if (na != null && nb != null) {
-      final path = _alongWay(na, nb) ?? _alongShared(pa, pb);
-      if (path != null && _length(path) < straight * 1.8) return path;
-    }
-    // Otherwise a gentle hand-drawn curve.
-    final key = a.$1 * 7 + a.$2 * 13 + b.$1 * 17 + b.$2 * 19;
-    final nx = -(pb.latitude - pa.latitude), ny = (pb.longitude - pa.longitude);
-    final out = <LatLng>[pa];
-    for (var i = 1; i <= 5; i++) {
-      final t = i / 6;
-      final w = math.sin(t * math.pi) * (0.18 * _hash(key, i, 3) + 0.09 * math.sin(t * math.pi * 3 + key));
-      out.add(LatLng(
-        pa.latitude + (pb.latitude - pa.latitude) * t + ny * w * 0.35,
-        pa.longitude + (pb.longitude - pa.longitude) * t + nx * w * 0.35,
-      ));
-    }
-    out.add(pb);
-    return out;
-  }
-
-  List<LatLng>? _alongWay((int, int) na, (int, int) nb) {
-    if (na.$1 != nb.$1) return null;
-    final pts = _ways[na.$1].pts;
-    final i = na.$2, j = nb.$2;
-    if (i == j) return null;
-    return i < j ? pts.sublist(i, j + 1) : pts.sublist(j, i + 1).reversed.toList();
-  }
-
-  /// Corners on different ways that still meet one road at both ends.
-  List<LatLng>? _alongShared(LatLng pa, LatLng pb) {
-    for (final w in _ways) {
-      int? ia, ib;
-      for (var i = 0; i < w.pts.length; i++) {
-        if (ia == null && _d2(w.pts[i], pa) < 1e-12) ia = i;
-        if (ib == null && _d2(w.pts[i], pb) < 1e-12) ib = i;
-      }
-      if (ia != null && ib != null && ia != ib) {
-        return ia < ib ? w.pts.sublist(ia, ib + 1) : w.pts.sublist(ib, ia + 1).reversed.toList();
-      }
+  Zone? at(LatLng p) {
+    for (final z in zones) {
+      if (z.contains(p)) return z;
     }
     return null;
   }
 
-  static double _length(List<LatLng> p) {
-    var s = 0.0;
-    for (var i = 1; i < p.length; i++) {
-      s += math.sqrt(_d2(p[i - 1], p[i]));
-    }
-    return s;
-  }
+  /// 1 km grid cells covering this area (games store the cell they were in).
+  List<String> cells() => [
+        for (var r = (s * 100).floor(); r <= (n * 100).floor(); r++)
+          for (var c = (w * 100).floor(); c <= (e * 100).floor(); c++) 'c_${r}_$c'
+      ];
 
-  /// Outline of zone (r, c), corners clockwise from bottom-left.
-  List<LatLng> polygon(int r, int c) {
-    final out = <LatLng>[];
-    void add(List<LatLng> e) => out.addAll(out.isEmpty ? e : e.skip(1));
-    add(edge((r, c), (r, c + 1)));
-    add(edge((r, c + 1), (r + 1, c + 1)));
-    add(edge((r + 1, c + 1), (r + 1, c)));
-    add(edge((r + 1, c), (r, c)));
-    if (out.length > 1) out.removeLast();
+  static final _cache = <String, CityZones>{};
+
+  /// Zones in a ~11 km box around [me]. Cached per area for the app session.
+  static Future<CityZones> around(LatLng me) async {
+    final la = (me.latitude * 50).round() / 50, ln = (me.longitude * 50).round() / 50; // 2 km steps
+    final key = '${la}_$ln';
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    final s = la - 0.05, n = la + 0.05, w = ln - 0.06, e = ln + 0.06;
+    CityZones? out;
+    final body = await _fetch(s, w, n, e);
+    if (body != null) {
+      try {
+        final r = await compute(buildZones, body);
+        final z = _fromRaw(r, s, w, n, e);
+        if (z.zones.isNotEmpty) out = z;
+      } catch (_) {}
+    }
+    out ??= squares(s, w, n, e);
+    if (out.streets) _cache[key] = out;
     return out;
   }
 
-  /// Middle of the zone outline, for the owner's pin.
-  LatLng center(int r, int c) {
-    final a = vertex(r, c), b = vertex(r, c + 1), d = vertex(r + 1, c + 1), e = vertex(r + 1, c);
-    return LatLng((a.latitude + b.latitude + d.latitude + e.latitude) / 4,
-        (a.longitude + b.longitude + d.longitude + e.longitude) / 4);
+  /// Fallback: plain 1 km squares (ids c_<row>_<col>).
+  static CityZones squares(double s, double w, double n, double e) {
+    final zones = <Zone>[];
+    final borders = <List<LatLng>>[];
+    for (var r = (s * 100).floor(); r <= (n * 100).floor(); r++) {
+      for (var c = (w * 100).floor(); c <= (e * 100).floor(); c++) {
+        final poly = [
+          LatLng(r / 100, c / 100),
+          LatLng(r / 100, (c + 1) / 100),
+          LatLng((r + 1) / 100, (c + 1) / 100),
+          LatLng((r + 1) / 100, c / 100),
+        ];
+        zones.add(Zone('c_${r}_$c', [poly], 1.1, LatLng((r + 0.5) / 100, (c + 0.5) / 100)));
+        borders.add([...poly, poly.first]);
+      }
+    }
+    return CityZones(zones, borders, false, s, w, n, e);
   }
 
-  // ------------------------------------------------------------ roads
-
-  static Future<List<_Way>> _fetchRoads(double s, double w, double n, double e) async {
-    final q = '[out:json][timeout:20];'
-        'way["highway"~"^(trunk|primary|secondary|tertiary)\$"]($s,$w,$n,$e);'
-        'out geom;';
-    for (final host in ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
-      try {
-        final r = await http.post(Uri.parse(host), headers: {
-          'User-Agent': 'HUNT-game/1.0 (com.learnandearn.hunt)',
-          'Accept': 'application/json',
-        }, body: {'data': q}).timeout(Duration(seconds: 25));
-        if (r.statusCode != 200) continue;
-        final j = jsonDecode(r.body) as Map<String, dynamic>;
-        final els = (j['elements'] as List? ?? []).whereType<Map>();
-        final raw = <(List<int>, List<LatLng>)>[];
-        final seen = <int, int>{};
-        for (final el in els) {
-          final ids = ((el['nodes'] as List?) ?? []).map((x) => (x as num).toInt()).toList();
-          final geo = ((el['geometry'] as List?) ?? [])
-              .whereType<Map>()
-              .map((g) => LatLng((g['lat'] as num).toDouble(), (g['lon'] as num).toDouble()))
-              .toList();
-          if (ids.length != geo.length || geo.length < 2) continue;
-          raw.add((ids, geo));
-          for (final id in ids) {
-            seen[id] = (seen[id] ?? 0) + 1;
-          }
-        }
-        return [
-          for (final (ids, geo) in raw) _Way(geo, [for (final id in ids) (seen[id] ?? 0) > 1])
+  static CityZones _fromRaw(Map<String, dynamic> r, double s, double w, double n, double e) {
+    List<LatLng> pts(List f) => [
+          for (var i = 0; i + 1 < f.length; i += 2) LatLng((f[i] as num).toDouble(), (f[i + 1] as num).toDouble())
         ];
+    final zones = <Zone>[
+      for (final z in (r['zones'] as List).cast<Map>())
+        Zone(
+          z['id'] as String,
+          [for (final p in z['parts'] as List) pts(p as List)],
+          (z['km2'] as num).toDouble(),
+          LatLng((z['c'][0] as num).toDouble(), (z['c'][1] as num).toDouble()),
+        ),
+    ];
+    final borders = <List<LatLng>>[for (final b in r['borders'] as List) pts(b as List)];
+    return CityZones(zones, borders, true, s, w, n, e);
+  }
+
+  static Future<String?> _fetch(double s, double w, double n, double e) async {
+    final q = '[out:json][timeout:25];('
+        'way["highway"~"^(motorway|trunk|primary|secondary|tertiary)\$"]($s,$w,$n,$e);'
+        'way["railway"="rail"]($s,$w,$n,$e););'
+        'out skel geom;';
+    for (final host in [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter',
+    ]) {
+      try {
+        final r = await http
+            .post(Uri.parse(host),
+                headers: {'User-Agent': 'HUNT-game/1.0 (com.learnandearn.hunt)', 'Accept': 'application/json'},
+                body: {'data': q})
+            .timeout(Duration(seconds: 30));
+        if (r.statusCode == 200 && r.body.contains('"elements"')) return r.body;
       } catch (_) {}
     }
-    return [];
+    return null;
   }
 }
 
-class _Way {
-  final List<LatLng> pts;
-  final List<bool> cross; // true where another main road meets this one
-  _Way(this.pts, this.cross);
+// ---------------------------------------------------------------- BUILDER
+// Runs in a background isolate on plain numbers.
+
+const _kmLat = 111.32;
+const _minKm2 = 2.0;
+
+Map<String, dynamic> buildZones(String body) {
+  final j = jsonDecode(body) as Map<String, dynamic>;
+  final pos = <int, List<double>>{}; // node → [lat, lng]
+  final adj = <int, Set<int>>{};
+  for (final el in (j['elements'] as List? ?? []).whereType<Map>()) {
+    final ids = ((el['nodes'] as List?) ?? []).map((v) => (v as num).toInt()).toList();
+    final geo = ((el['geometry'] as List?) ?? []).whereType<Map>().toList();
+    if (ids.length != geo.length || ids.length < 2) continue;
+    for (var i = 0; i < ids.length; i++) {
+      pos[ids[i]] = [(geo[i]['lat'] as num).toDouble(), (geo[i]['lon'] as num).toDouble()];
+      if (i > 0 && ids[i] != ids[i - 1]) {
+        adj.putIfAbsent(ids[i], () => {}).add(ids[i - 1]);
+        adj.putIfAbsent(ids[i - 1], () => {}).add(ids[i]);
+      }
+    }
+  }
+  if (pos.isEmpty) return {'zones': [], 'borders': []};
+  final lat0 = pos.values.first[0];
+  final kx = _kmLat * math.cos(lat0 * math.pi / 180);
+  double x(int n) => pos[n]![1] * kx;
+  double y(int n) => pos[n]![0] * _kmLat;
+  double dist(int a, int b) {
+    final dx = x(a) - x(b), dy = y(a) - y(b);
+    return math.sqrt(dx * dx + dy * dy);
+  }
+
+  // Join road ends that stop just short of another road (within 25 m).
+  final buckets = <String, List<int>>{};
+  String bk(int n, [int dx = 0, int dy = 0]) => '${(y(n) * 5).floor() + dy}_${(x(n) * 5).floor() + dx}';
+  for (final n in adj.keys) {
+    buckets.putIfAbsent(bk(n), () => []).add(n);
+  }
+  for (final n in adj.keys.where((n) => adj[n]!.length == 1).toList()) {
+    int? best;
+    var bd = 0.025;
+    for (var dx = -1; dx <= 1; dx++) {
+      for (var dy = -1; dy <= 1; dy++) {
+        for (final m in buckets[bk(n, dx, dy)] ?? const <int>[]) {
+          if (m == n || adj[n]!.contains(m)) continue;
+          final d = dist(n, m);
+          if (d < bd) {
+            bd = d;
+            best = m;
+          }
+        }
+      }
+    }
+    if (best != null) {
+      adj[n]!.add(best);
+      adj[best]!.add(n);
+    }
+  }
+
+  void prune() {
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final n in adj.keys.where((n) => adj[n]!.length <= 1).toList()) {
+        for (final m in adj[n]!) {
+          adj[m]?.remove(n);
+        }
+        adj.remove(n);
+        changed = true;
+      }
+    }
+  }
+
+  // Drop roads that don't close off any area (bridges in the graph).
+  prune();
+  while (true) {
+    final disc = <int, int>{}, low = <int, int>{};
+    final br = <List<int>>[];
+    var t = 0;
+    for (final s in adj.keys) {
+      if (disc.containsKey(s)) continue;
+      disc[s] = low[s] = t++;
+      final stack = <(int, int?, List<int>, int)>[(s, null, adj[s]!.toList(), 0)];
+      while (stack.isNotEmpty) {
+        var (v, p, ns, i) = stack.last;
+        var pushed = false;
+        while (i < ns.length) {
+          final w = ns[i++];
+          if (w == p) continue;
+          if (disc.containsKey(w)) {
+            low[v] = math.min(low[v]!, disc[w]!);
+          } else {
+            disc[w] = low[w] = t++;
+            stack[stack.length - 1] = (v, p, ns, i);
+            stack.add((w, v, adj[w]!.toList(), 0));
+            pushed = true;
+            break;
+          }
+        }
+        if (!pushed) {
+          stack.removeLast();
+          if (p != null) {
+            low[p] = math.min(low[p]!, low[v]!);
+            if (low[v]! > disc[p]!) br.add([p, v]);
+          }
+        }
+      }
+    }
+    if (br.isEmpty) break;
+    for (final e in br) {
+      adj[e[0]]?.remove(e[1]);
+      adj[e[1]]?.remove(e[0]);
+    }
+    prune();
+  }
+  if (adj.isEmpty) return {'zones': [], 'borders': []};
+
+  // Every closed-off area (face) of the road map.
+  final order = <int, List<int>>{};
+  final idx = <int, Map<int, int>>{};
+  for (final v in adj.keys) {
+    double ang(int a) => math.atan2(y(a) - y(v), x(a) - x(v));
+    final o = adj[v]!.toList()..sort((a, b) => ang(a).compareTo(ang(b)));
+    order[v] = o;
+    idx[v] = {for (var i = 0; i < o.length; i++) o[i]: i};
+  }
+  final fof = <int, Map<int, int>>{}; // a → b → face
+  final faces = <List<int>>[];
+  for (final u in adj.keys) {
+    for (final v in adj[u]!) {
+      if (fof[u]?.containsKey(v) == true) continue;
+      final fid = faces.length;
+      final f = <int>[];
+      var a = u, b = v;
+      for (var guard = 0; guard < 400000; guard++) {
+        fof.putIfAbsent(a, () => {})[b] = fid;
+        f.add(a);
+        final o = order[b]!;
+        final c = o[(idx[b]![a]! - 1) % o.length];
+        a = b;
+        b = c;
+        if (a == u && b == v) break;
+      }
+      faces.add(f);
+    }
+  }
+  final area = <double>[];
+  for (final f in faces) {
+    var s = 0.0;
+    for (var i = 0; i < f.length; i++) {
+      final p = f[i], q = f[(i + 1) % f.length];
+      s += x(p) * y(q) - x(q) * y(p);
+    }
+    area.add(s / 2);
+  }
+  final inner = <int>{for (var i = 0; i < faces.length; i++) if (area[i] > 0) i};
+
+  // Shared border length between neighbouring areas.
+  final nb = <int, Map<int, double>>{};
+  fof.forEach((a, m) => m.forEach((b, f) {
+        final g = fof[b]?[a];
+        if (g != null && f != g && inner.contains(f) && inner.contains(g)) {
+          final row = nb.putIfAbsent(f, () => {});
+          row[g] = (row[g] ?? 0) + dist(a, b);
+        }
+      }));
+
+  // Join small areas into the neighbour they share the longest border with.
+  final parent = <int, int>{for (final i in inner) i: i};
+  int find(int v) {
+    while (parent[v] != v) {
+      parent[v] = parent[parent[v]!]!;
+      v = parent[v]!;
+    }
+    return v;
+  }
+
+  final members = <int, List<int>>{for (final i in inner) i: [i]};
+  final garea = <int, double>{for (final i in inner) i: area[i]};
+  final stuck = <int>{};
+  while (true) {
+    var g = -1;
+    var ga = double.infinity;
+    for (final e in garea.entries) {
+      if (e.value < _minKm2 && e.value < ga && !stuck.contains(e.key)) {
+        g = e.key;
+        ga = e.value;
+      }
+    }
+    if (g < 0) break;
+    final acc = <int, double>{};
+    for (final f in members[g]!) {
+      nb[f]?.forEach((f2, len) {
+        final r = find(f2);
+        if (r != g) acc[r] = (acc[r] ?? 0) + len;
+      });
+    }
+    if (acc.isEmpty) {
+      stuck.add(g);
+      continue;
+    }
+    final best = acc.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    parent[g] = best;
+    members[best]!.addAll(members.remove(g)!);
+    garea[best] = garea[best]! + garea.remove(g)!;
+  }
+
+  List<double> flat(List<int> f) => [for (final n in f) ...pos[n]!];
+  final zones = <Map<String, dynamic>>[];
+  final keep = <int>{};
+  garea.forEach((g, a) {
+    if (a < 0.3) return; // lonely scraps
+    keep.add(g);
+    final big = members[g]!.reduce((p, q) => area[q] > area[p] ? q : p);
+    var cx = 0.0, cy = 0.0, s = 0.0;
+    final f = faces[big];
+    for (var i = 0; i < f.length; i++) {
+      final p = f[i], q = f[(i + 1) % f.length];
+      final cr = x(p) * y(q) - x(q) * y(p);
+      s += cr;
+      cx += (x(p) + x(q)) * cr;
+      cy += (y(p) + y(q)) * cr;
+    }
+    final lat = cy / (3 * s) / _kmLat, lng = cx / (3 * s) / kx;
+    zones.add({
+      'id': 'z_${(lat * 500).round()}_${(lng * 500).round()}',
+      'km2': a,
+      'c': [lat, lng],
+      'parts': [for (final m in members[g]!) flat(faces[m])],
+    });
+  });
+
+  // Lines between different zones, chained into long strokes.
+  int zoneOf(int f) {
+    if (!inner.contains(f)) return -1;
+    final r = find(f);
+    return keep.contains(r) ? r : -1;
+  }
+
+  final bAdj = <int, Set<int>>{};
+  fof.forEach((a, m) => m.forEach((b, f) {
+        if (a > b) return;
+        final g = fof[b]?[a];
+        if (g == null) return;
+        if (zoneOf(f) != zoneOf(g)) {
+          bAdj.putIfAbsent(a, () => {}).add(b);
+          bAdj.putIfAbsent(b, () => {}).add(a);
+        }
+      }));
+  final used = <String>{};
+  final borders = <List<double>>[];
+  String ek(int a, int b) => a < b ? '$a-$b' : '$b-$a';
+  void walk(int start, int next) {
+    final line = <int>[start];
+    var b = next;
+    var a = start;
+    while (true) {
+      used.add(ek(a, b));
+      line.add(b);
+      if (bAdj[b]!.length != 2) break;
+      final ns = bAdj[b]!.where((n) => !used.contains(ek(b, n))).toList();
+      if (ns.isEmpty) break;
+      a = b;
+      b = ns.first;
+    }
+    borders.add(flat(line));
+  }
+
+  for (final a in bAdj.keys) {
+    if (bAdj[a]!.length == 2) continue;
+    for (final b in bAdj[a]!) {
+      if (!used.contains(ek(a, b))) walk(a, b);
+    }
+  }
+  for (final a in bAdj.keys) {
+    for (final b in bAdj[a]!) {
+      if (!used.contains(ek(a, b))) walk(a, b);
+    }
+  }
+  return {'zones': zones, 'borders': borders};
 }

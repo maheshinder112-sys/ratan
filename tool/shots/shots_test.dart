@@ -15,6 +15,7 @@ import 'package:hunt/screens/demo_screen.dart';
 import 'package:hunt/screens/start_countdown.dart';
 import 'package:hunt/screens/age_screen.dart';
 import 'package:hunt/screens/onboard_flow.dart';
+import 'package:hunt/zones.dart';
 
 final rootKey = GlobalKey();
 
@@ -289,4 +290,60 @@ void main() {
     await tester.pump();
     await snap(tester, 'onboard_name');
   });
+
+  testWidgets('city zones', (tester) async {
+    final f = File('roads_overpass.json');
+    if (!f.existsSync()) return;
+    final r = buildZones(f.readAsStringSync());
+    final zones = (r['zones'] as List).cast<Map>();
+    final borders = (r['borders'] as List).cast<List>();
+    // ignore: avoid_print
+    print('CITY ZONES: ${zones.length} zones, ${borders.length} border lines, km2: '
+        '${zones.map((z) => (z['km2'] as num).toStringAsFixed(1)).join(' ')}');
+    tester.view.physicalSize = const Size(900, 760);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(RepaintBoundary(
+      key: rootKey,
+      child: CustomPaint(size: Size(900, 760), painter: _ZonePainter(zones, borders)),
+    ));
+    await expectLater(find.byKey(rootKey), matchesGoldenFile('goldens/city_zones.png'));
+  });
+}
+
+class _ZonePainter extends CustomPainter {
+  final List<Map> zones;
+  final List<List> borders;
+  _ZonePainter(this.zones, this.borders);
+  static const la0 = 30.85, la1 = 30.95, lo0 = 75.78, lo1 = 75.92;
+  Offset p(double la, double lo) => Offset((lo - lo0) / (lo1 - lo0) * 900, (la1 - la) / (la1 - la0) * 760);
+  Path path(List f) {
+    final pa = Path();
+    for (var i = 0; i + 1 < f.length; i += 2) {
+      final o = p((f[i] as num).toDouble(), (f[i + 1] as num).toDouble());
+      i == 0 ? pa.moveTo(o.dx, o.dy) : pa.lineTo(o.dx, o.dy);
+    }
+    return pa;
+  }
+
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF14161C));
+    var k = 0;
+    for (final z in zones) {
+      k++;
+      final col = HSVColor.fromAHSV(0.45, (k * 47) % 360.0, 0.6, 0.8).toColor();
+      for (final part in z['parts'] as List) {
+        c.drawPath(path(part as List)..close(), Paint()..color = col);
+      }
+    }
+    for (final b in borders) {
+      c.drawPath(path(b), Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_) => false;
 }

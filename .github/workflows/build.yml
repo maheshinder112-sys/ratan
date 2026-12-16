@@ -44,6 +44,18 @@ jobs:
       - name: App icon
         run: dart run flutter_launcher_icons
 
+      - name: Road sample for City War (dev)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq osmium-tool >/dev/null
+          curl -sL -m 600 -o nz.pbf https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf
+          osmium extract -b 75.70,30.80,76.00,31.00 nz.pbf -o ldh.pbf --overwrite
+          osmium tags-filter ldh.pbf w/highway=motorway,trunk,primary,secondary,tertiary,motorway_link,trunk_link,primary_link w/railway=rail -o roads.pbf --overwrite
+          osmium export roads.pbf -f geojsonseq --add-unique-id=type_id -o roads.geojsonl --overwrite
+          gzip -c roads.geojsonl > roads.json
+          python3 tool/geo2overpass.py roads.geojsonl roads_overpass.json
+          ls -la roads.json roads_overpass.json
+
       - name: Screenshots for review
         continue-on-error: true
         run: |
@@ -57,17 +69,6 @@ jobs:
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk Hunt.apk
-
-      - name: Road sample for City War (dev)
-        continue-on-error: true
-        run: |
-          sudo apt-get install -y -qq osmium-tool >/dev/null
-          curl -sL -m 600 -o nz.pbf https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf
-          osmium extract -b 75.70,30.80,76.00,31.00 nz.pbf -o ldh.pbf --overwrite
-          osmium tags-filter ldh.pbf w/highway=motorway,trunk,primary,secondary,tertiary,motorway_link,trunk_link,primary_link w/railway=rail -o roads.pbf --overwrite
-          osmium export roads.pbf -f geojsonseq --add-unique-id=type_id -o roads.geojsonl --overwrite
-          gzip -c roads.geojsonl > roads.json
-          ls -la roads.json
 
       - name: Upload APK to Releases
         uses: softprops/action-gh-release@v2
