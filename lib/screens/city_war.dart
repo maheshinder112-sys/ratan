@@ -10,6 +10,7 @@ import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../zones.dart';
 
 // City War: the city is cut into ~1 km squares (0.01°). Whoever has won the
 // most games inside a square owns it.
@@ -53,13 +54,6 @@ Future<Map<String, ZoneOwner>> loadOwners(List<String> ids) async {
   return out;
 }
 
-List<LatLng> _square(int r, int c) => [
-      LatLng(r / 100, c / 100),
-      LatLng(r / 100, (c + 1) / 100),
-      LatLng((r + 1) / 100, (c + 1) / 100),
-      LatLng((r + 1) / 100, c / 100),
-    ];
-
 /// Street map dimmed to a dark grey night map.
 Widget nightTiles() => ColorFiltered(
       colorFilter: const ColorFilter.matrix([
@@ -75,7 +69,7 @@ Widget nightTiles() => ColorFiltered(
     );
 
 /// Zone squares and owner pins for a block of rows × cols.
-(List<Polygon>, List<Marker>) zoneLayers(Iterable<int> rows, Iterable<int> cols, Map<String, ZoneOwner> owners,
+(List<Polygon>, List<Marker>) zoneLayers(Iterable<int> rows, Iterable<int> cols, Map<String, ZoneOwner> owners, ZoneGeo geo,
     {double pin = 24}) {
   final polys = <Polygon>[];
   final pins = <Marker>[];
@@ -85,14 +79,14 @@ Widget nightTiles() => ColorFiltered(
       final mine = o?.uid == myUid;
       final col = o == null ? Colors.white : (mine ? HuntColors.hunter : HuntColors.danger);
       polys.add(Polygon(
-        points: _square(r, c),
+        points: geo.polygon(r, c),
         color: o == null ? Colors.transparent : col.withOpacity(0.28),
         borderColor: col.withOpacity(o == null ? 0.16 : 0.85),
         borderStrokeWidth: o == null ? 1 : 2,
       ));
       if (o != null) {
         pins.add(Marker(
-          point: LatLng((r + 0.5) / 100, (c + 0.5) / 100),
+          point: geo.center(r, c),
           width: 74,
           height: pin + 22,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -139,6 +133,7 @@ class _CityWarCardState extends State<CityWarCard> {
   LatLng? me;
   bool loading = true;
   Map<String, ZoneOwner> owners = {};
+  ZoneGeo geo = ZoneGeo.plain();
 
   @override
   void initState() {
@@ -160,6 +155,10 @@ class _CityWarCardState extends State<CityWarCard> {
     final p = LocationService.instance.last ?? await LocationService.instance.current();
     if (p != null) {
       me = LatLng(p.latitude, p.longitude);
+      geo = ZoneGeo.plain();
+      ZoneGeo.load([rows.first - 1, rows.last + 1], [cols.first - 1, cols.last + 1]).then((g) {
+        if (mounted) setState(() => geo = g);
+      });
       owners = await loadOwners([for (final r in rows) for (final c in cols) 'c_${r}_$c']);
     }
     if (mounted) setState(() => loading = false);
@@ -261,7 +260,7 @@ class _CityWarCardState extends State<CityWarCard> {
   }
 
   Widget _map() {
-    final (polys, pins) = zoneLayers(rows, cols, owners);
+    final (polys, pins) = zoneLayers([rows.first - 1, ...rows, rows.last + 1], [cols.first - 1, ...cols, cols.last + 1], owners, geo);
     return LayoutBuilder(
       builder: (context, box) => IgnorePointer(
         child: FlutterMap(
@@ -300,6 +299,7 @@ class CityWarScreen extends StatefulWidget {
 class _CityWarScreenState extends State<CityWarScreen> {
   static const reach = 4; // 9 × 9 zones around you
   Map<String, ZoneOwner> owners = {};
+  ZoneGeo geo = ZoneGeo.plain();
   bool loading = true;
 
   int get r0 => _row(widget.center.latitude);
@@ -310,6 +310,9 @@ class _CityWarScreenState extends State<CityWarScreen> {
   @override
   void initState() {
     super.initState();
+    ZoneGeo.load(rows, cols).then((g) {
+      if (mounted) setState(() => geo = g);
+    });
     loadOwners([for (final r in rows) for (final c in cols) 'c_${r}_$c']).then((o) {
       if (mounted) {
         setState(() {
@@ -322,7 +325,7 @@ class _CityWarScreenState extends State<CityWarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final (polys, pins) = zoneLayers(rows, cols, owners, pin: 30);
+    final (polys, pins) = zoneLayers(rows, cols, owners, geo, pin: 30);
     final count = <String, int>{};
     final byUid = <String, ZoneOwner>{};
     for (final o in owners.values) {
