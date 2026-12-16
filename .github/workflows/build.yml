@@ -58,6 +58,12 @@ jobs:
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk Hunt.apk
 
+      - name: Road sample for City War (dev)
+        continue-on-error: true
+        run: |
+          curl -s -m 90 -X POST https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:json][timeout:60];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"](30.84,75.76,30.96,75.94);way["railway"="rail"](30.84,75.76,30.96,75.94););out geom;' -o roads.json || true
+          ls -la roads.json || true
+
       - name: Upload APK to Releases
         uses: softprops/action-gh-release@v2
         with:
@@ -67,4 +73,5 @@ jobs:
           files: |
             Hunt.apk
             shots.zip
+            roads.json
           fail_on_unmatched_files: false
