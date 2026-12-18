@@ -9,11 +9,11 @@
 @font-face{font-family:Outfit;src:url(fonts/Outfit_700Bold.ttf);font-weight:700}
 @font-face{font-family:Outfit;src:url(fonts/Outfit_800ExtraBold.ttf);font-weight:800}
 :root{--bg:#0B0C10;--surface:#15171C;--raised:#1E2128;--line:#252932;--text:#F2F2F2;--muted:#8A8D96;
-  --accent:#5CC8FF;--onAccent:#04121B;--danger:#FF5A66;--gold:#F0B429}
+  --accent:#FF3D57;--onAccent:#FFFFFF;--danger:#FF5A66;--glow:rgba(255,61,87,.08);--gold:#F0B429}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Outfit,system-ui,sans-serif;font-weight:700;overflow:hidden}
+html,body{margin:0;height:100%;background:radial-gradient(120% 60% at 50% 0%,rgba(255,61,87,.10),transparent 60%),var(--bg);color:var(--text);font-family:Outfit,system-ui,sans-serif;font-weight:700;overflow:hidden}
 button{font-family:inherit}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
+.screen{position:fixed;inset:0;display:none;background:radial-gradient(120% 55% at 50% 0%,rgba(255,61,87,.12),transparent 60%),var(--bg);flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
 .screen.on{display:flex;animation:fadeIn .25s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .title{font-size:28px;font-weight:800;margin:6px 0 2px}
@@ -32,7 +32,7 @@ input:focus{border:2px solid var(--accent);padding:14px 15px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
 .row{display:flex;gap:10px;align-items:center}.row>.grow{flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--raised);font-size:12.5px;font-weight:800}
-.chip.accent{background:rgba(92,200,255,.14);color:var(--accent)}
+.chip.accent{background:rgba(255,61,87,.14);color:var(--accent)}
 .av{border-radius:50%;background:#2A2A30;object-fit:cover;flex:none}
 .bar{height:8px;border-radius:8px;background:var(--raised);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:8px}
@@ -113,9 +113,9 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
 #controls{position:absolute;left:0;right:0;bottom:0;padding:16px 20px calc(20px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;background:linear-gradient(transparent,rgba(11,12,16,.85))}
 #ammo{font-weight:800;font-size:30px;font-variant-numeric:tabular-nums;min-width:76px}
 #ammo small{display:block;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:1px}
-#fire{width:116px;height:116px;border-radius:50%;border:none;background:var(--accent);color:var(--onAccent);font-weight:800;font-size:20px;letter-spacing:2px;box-shadow:0 0 0 6px rgba(92,200,255,.18),0 0 40px rgba(92,200,255,.35)}
+#fire{width:116px;height:116px;border-radius:50%;border:none;background:var(--accent);color:var(--onAccent);font-weight:800;font-size:20px;letter-spacing:2px;box-shadow:0 0 0 6px rgba(255,61,87,.18),0 0 40px rgba(255,61,87,.35)}
 #fire:active{transform:scale(.93)}
-#fire.lock{background:var(--danger);color:#fff;box-shadow:0 0 0 6px rgba(255,90,102,.22),0 0 40px rgba(255,90,102,.45)}
+#fire.lock{background:var(--gold);color:#1a1200;box-shadow:0 0 0 6px rgba(240,180,41,.25),0 0 40px rgba(240,180,41,.5)}
 #reload{width:76px;height:76px;border-radius:50%;border:1.5px solid var(--line);background:rgba(21,23,28,.88);color:var(--text);font-weight:800;font-size:12.5px}
 #dead{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(11,12,16,.88);text-align:center;gap:8px}
 #dead.on{display:flex}
@@ -182,8 +182,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;backgrou
   </div>
   <div id="hostSettings">
     <div class="modes" id="modeSeg">
-      <button class="mode on" data-m="duel"><svg viewBox="0 0 24 24" fill="none" stroke="#5CC8FF" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="#5CC8FF"/></svg><b>1 vs 1 Duel</b><span class="muted small">Just you and one rival</span></button>
-      <button class="mode" data-m="team"><svg viewBox="0 0 24 24" fill="none" stroke="#5CC8FF" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M10 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><b>Team Match</b><span class="muted small">Team A vs Team B, up to 6</span></button>
+      <button class="mode on" data-m="duel"><svg viewBox="0 0 24 24" fill="none" stroke="#FF3D57" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="#FF3D57"/></svg><b>1 vs 1 Duel</b><span class="muted small">Just you and one rival</span></button>
+      <button class="mode" data-m="team"><svg viewBox="0 0 24 24" fill="none" stroke="#FF3D57" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M10 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><b>Team Match</b><span class="muted small">Team A vs Team B, up to 6</span></button>
     </div>
     <div class="row" style="margin-top:4px">
       <div class="grow"><label>Kills to win</label><input id="killTarget" type="number" value="5" min="1" max="50"></div>
@@ -526,7 +526,7 @@ $("reload").onclick=doReload;
 $("quit").onclick=()=>{if(confirm("Leave this match?"))goHome()};
 function hitMark(){const h=$("hitmark");h.classList.remove("go");void h.offsetWidth;h.classList.add("go")}
 function setHP(hp){$("hpFill").style.width=hp+"%";$("hpTxt").textContent=hp+" HP";
-  $("hpFill").style.background=hp>50?"var(--accent)":hp>25?"var(--gold)":"var(--danger)"}
+  $("hpFill").style.background=hp>50?"#20D47A":hp>25?"var(--gold)":"var(--danger)"}
 function pill(p){return`<img src="${avSrc(p.avatar)}" style="box-shadow:0 0 0 2px ${COLORS[p.color]?COLORS[p.color].hex:"#fff"}"><span>${esc(p.name)}</span>`}
 function feed(a,kind,b){const d=document.createElement("div");
   d.innerHTML=kind==="kill"?pill(a)+'<span style="color:var(--danger)">✕</span>'+pill(b):kind==="left"?pill(a)+'<span class=muted>left</span>':pill(a)+'<span class=muted>hit</span>';
