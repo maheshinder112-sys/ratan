@@ -224,6 +224,34 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
+            SizedBox(height: 12),
+            SizedBox(
+              height: 56,
+              child: Material(
+                color: Color(0xFF1877F2),
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: busy
+                      ? null
+                      : () => setState(() => error = 'Facebook login is coming soon. Please use Google or email for now.'),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.bottomCenter,
+                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: Text('f',
+                          style: TextStyle(
+                              color: Color(0xFF1877F2), fontSize: 22, height: 1.05, fontWeight: FontWeight.w900)),
+                    ),
+                    SizedBox(width: 12),
+                    Text('Continue with Facebook',
+                        style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+              ),
+            ),
             SizedBox(height: 26),
             Text(
               'Your location is shared only during a game you join, and stops as soon as the game ends.',
