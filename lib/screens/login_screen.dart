@@ -54,6 +54,39 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) setState(() => busy = false);
   }
 
+  /// Google account sign-in (opens Google's own sign-in page).
+  Future<void> google() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final cred = await FirebaseAuth.instance.signInWithProvider(
+        GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
+      );
+      final u = cred.user;
+      if (u != null && (cred.additionalUserInfo?.isNewUser ?? false)) {
+        final n = (Prefs.name?.trim().isNotEmpty ?? false) ? Prefs.name!.trim() : (u.displayName ?? 'Player').trim();
+        await GameService.ensureUser(n);
+        await GameService.setName(n);
+      } else if (u != null) {
+        await GameService.ensureUser((u.displayName ?? Prefs.name ?? 'Player').trim());
+      }
+    } on FirebaseAuthException catch (e) {
+      error = switch (e.code) {
+        'web-context-canceled' || 'canceled' || 'popup-closed-by-user' => null,
+        'operation-not-allowed' => 'Google sign-in is not switched on yet. Please use email for now.',
+        'account-exists-with-different-credential' =>
+          'This email already has a HUNT account. Log in with your email and password.',
+        'network-request-failed' => 'No internet. Try again.',
+        _ => e.message ?? e.code,
+      };
+    } catch (e) {
+      error = '$e';
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
   Future<void> forgot() async {
     if (email.text.trim().isEmpty) {
       setState(() => error = 'Enter your email first');
@@ -161,6 +194,33 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: TextStyle(
                             color: HuntColors.bg, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 3)),
                   ),
+                ),
+              ),
+            ),
+            SizedBox(height: 22),
+            Row(children: [
+              Expanded(child: Divider(color: HuntColors.line)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text('OR', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w800, letterSpacing: 2)),
+              ),
+              Expanded(child: Divider(color: HuntColors.line)),
+            ]),
+            SizedBox(height: 18),
+            SizedBox(
+              height: 56,
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: busy ? null : google,
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Image.asset('assets/brand/google_g.png', width: 24, height: 24),
+                    SizedBox(width: 12),
+                    Text('Continue with Google',
+                        style: TextStyle(color: Color(0xFF1F1F1F), fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  ]),
                 ),
               ),
             ),

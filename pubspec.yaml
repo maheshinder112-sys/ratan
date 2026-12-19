@@ -58,6 +58,7 @@ flutter:
           weight: 900
   assets:
     - assets/logo.png
+    - assets/brand/
     - assets/avatars/
     - assets/modes/
     - assets/shapes/
