@@ -113,8 +113,106 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
 
-  @override
-  Widget build(BuildContext context) {
+  bool emailMode = false;
+
+  Widget googleBtn() =>
+            SizedBox(
+              height: 56,
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: busy ? null : google,
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Image.asset('assets/brand/google_g.png', width: 24, height: 24),
+                    SizedBox(width: 12),
+                    Text('Continue with Google',
+                        style: TextStyle(color: Color(0xFF1F1F1F), fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+              ),
+            );
+
+  Widget facebookBtn() =>
+            SizedBox(
+              height: 56,
+              child: Material(
+                color: Color(0xFF1877F2),
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: busy
+                      ? null
+                      : () => setState(() => error = 'Facebook login is coming soon. Please use Google or email for now.'),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.bottomCenter,
+                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: Text('f',
+                          style: TextStyle(
+                              color: Color(0xFF1877F2), fontSize: 22, height: 1.05, fontWeight: FontWeight.w900)),
+                    ),
+                    SizedBox(width: 12),
+                    Text('Continue with Facebook',
+                        style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+              ),
+            );
+
+  Widget emailBtn() => SizedBox(
+        height: 56,
+        child: Material(
+          color: HuntColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: busy ? null : () => setState(() {
+                  emailMode = true;
+                  error = null;
+                }),
+            child: Container(
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18), border: Border.all(color: HuntColors.line, width: 1.5)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.mail_outline_rounded, size: 24, color: HuntColors.text),
+                SizedBox(width: 12),
+                Text('Continue with Email',
+                    style: TextStyle(color: HuntColors.text, fontSize: 16.5, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  /// Play without an account. Progress lives on this phone only.
+  Future<void> guest() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await FirebaseAuth.instance.signInAnonymously();
+      final n = (Prefs.name?.trim().isNotEmpty ?? false) ? Prefs.name!.trim() : 'Guest';
+      await GameService.ensureUser(n);
+      await GameService.setName(n);
+    } on FirebaseAuthException catch (e) {
+      error = switch (e.code) {
+        'operation-not-allowed' => 'Guest play is not switched on yet. Please use Google or email for now.',
+        'network-request-failed' => 'No internet. Try again.',
+        _ => e.message ?? e.code,
+      };
+    } catch (e) {
+      error = '$e';
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  /// First screen: pick how to continue.
+  Widget picker(BuildContext context) {
     return Scaffold(
       backgroundColor: HuntColors.bg,
       body: SafeArea(
@@ -122,6 +220,99 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: EdgeInsets.fromLTRB(24, 20, 24, 24),
           children: [
             Text('HUNT', style: display(16, color: HuntColors.muted, letterSpacing: 6, weight: FontWeight.w900)),
+            SizedBox(height: 36),
+            Center(
+              child: Container(
+                padding: EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: HuntColors.surface,
+                  border: Border.all(color: HuntColors.line),
+                  boxShadow: [BoxShadow(color: Colors.white.withOpacity(0.12), blurRadius: 40, spreadRadius: 2)],
+                ),
+                child: SeasonLogo(height: 86),
+              ),
+            ),
+            SizedBox(height: 30),
+            Text('JOIN THE\nHUNT',
+                textAlign: TextAlign.center,
+                style: display(32, weight: FontWeight.w900, letterSpacing: 2, height: 1.15)),
+            SizedBox(height: 10),
+            Text('Pick how you want to play. Your crew is waiting.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: HuntColors.muted, fontSize: 16, fontWeight: FontWeight.w600)),
+            SizedBox(height: 34),
+            googleBtn(),
+            SizedBox(height: 12),
+            facebookBtn(),
+            SizedBox(height: 12),
+            emailBtn(),
+            if (error != null)
+              Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(error!, textAlign: TextAlign.center, style: TextStyle(color: HuntColors.danger)),
+              ),
+            SizedBox(height: 22),
+            Row(children: [
+              Expanded(child: Divider(color: HuntColors.line)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text('OR', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w800, letterSpacing: 2)),
+              ),
+              Expanded(child: Divider(color: HuntColors.line)),
+            ]),
+            SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: busy ? null : guest,
+                icon: Icon(Icons.person_outline_rounded),
+                label: Text(busy ? 'Please wait...' : 'Continue as Guest',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            Text('Guest progress is saved on this phone only.',
+                textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+            SizedBox(height: 22),
+            Text(
+              'Your location is shared only during a game you join, and stops as soon as the game ends.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: HuntColors.muted, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => emailMode
+      ? PopScope(
+          canPop: false,
+          onPopInvoked: (_) => setState(() {
+            emailMode = false;
+            error = null;
+          }),
+          child: emailForm(context),
+        )
+      : picker(context);
+
+  Widget emailForm(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HuntColors.bg,
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(24, 20, 24, 24),
+          children: [
+            Row(children: [
+              IconButton(
+                onPressed: () => setState(() {
+                  emailMode = false;
+                  error = null;
+                }),
+                icon: Icon(Icons.arrow_back),
+              ),
+              Text('HUNT', style: display(16, color: HuntColors.muted, letterSpacing: 6, weight: FontWeight.w900)),
+            ]),
             SizedBox(height: 28),
             Center(
               child: Container(
@@ -194,61 +385,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: TextStyle(
                             color: HuntColors.bg, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 3)),
                   ),
-                ),
-              ),
-            ),
-            SizedBox(height: 22),
-            Row(children: [
-              Expanded(child: Divider(color: HuntColors.line)),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text('OR', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w800, letterSpacing: 2)),
-              ),
-              Expanded(child: Divider(color: HuntColors.line)),
-            ]),
-            SizedBox(height: 18),
-            SizedBox(
-              height: 56,
-              child: Material(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: busy ? null : google,
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Image.asset('assets/brand/google_g.png', width: 24, height: 24),
-                    SizedBox(width: 12),
-                    Text('Continue with Google',
-                        style: TextStyle(color: Color(0xFF1F1F1F), fontSize: 16.5, fontWeight: FontWeight.w800)),
-                  ]),
-                ),
-              ),
-            ),
-            SizedBox(height: 12),
-            SizedBox(
-              height: 56,
-              child: Material(
-                color: Color(0xFF1877F2),
-                borderRadius: BorderRadius.circular(18),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: busy
-                      ? null
-                      : () => setState(() => error = 'Facebook login is coming soon. Please use Google or email for now.'),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      alignment: Alignment.bottomCenter,
-                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: Text('f',
-                          style: TextStyle(
-                              color: Color(0xFF1877F2), fontSize: 22, height: 1.05, fontWeight: FontWeight.w900)),
-                    ),
-                    SizedBox(width: 12),
-                    Text('Continue with Facebook',
-                        style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w800)),
-                  ]),
                 ),
               ),
             ),
