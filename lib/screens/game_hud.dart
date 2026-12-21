@@ -171,8 +171,8 @@ class GameHud extends StatelessWidget {
   }
 }
 
-/// Full-screen ping moment in HUNT style: a blue sonar sweep with rings
-/// rushing out from the middle and a glowing PING.
+/// The ping moment: a calm, classic card in the middle with a small radar,
+/// over a soft dim and one thin ring rolling out.
 class PingFlash extends StatelessWidget {
   final double t; // seconds since the ping, 0..1.8
   final bool hunter;
@@ -180,8 +180,8 @@ class PingFlash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final a = t < 0.15 ? t / 0.15 : (t > 1.35 ? (1 - (t - 1.35) / 0.45).clamp(0.0, 1.0) : 1.0);
-    final pop = Curves.easeOutBack.transform((t / 0.45).clamp(0.0, 1.0));
+    final a = t < 0.18 ? t / 0.18 : (t > 1.35 ? (1 - (t - 1.35) / 0.45).clamp(0.0, 1.0) : 1.0);
+    final pop = Curves.easeOutCubic.transform((t / 0.35).clamp(0.0, 1.0));
     const blue = Color(0xFF5CC8FF);
     return IgnorePointer(
       child: Material(
@@ -189,44 +189,34 @@ class PingFlash extends StatelessWidget {
         child: Opacity(
           opacity: a,
           child: CustomPaint(
-            painter: _SonarPainter(t),
+            painter: _RingPainter(t),
             child: Center(
               child: Transform.scale(
-                scale: 0.8 + 0.2 * pop,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: blue.withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: blue.withOpacity(0.6)),
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.radar, size: 16, color: blue),
-                      SizedBox(width: 6),
-                      Text(hunter ? 'RUNNERS REVEALED' : 'YOUR SPOT WAS SENT',
-                          style: TextStyle(color: blue, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 2.2)),
-                    ]),
+                scale: 0.92 + 0.08 * pop,
+                child: Container(
+                  width: 250,
+                  padding: EdgeInsets.fromLTRB(22, 22, 22, 20),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF20F1217),
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: Colors.white.withOpacity(0.10)),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 30, offset: Offset(0, 10))],
                   ),
-                  SizedBox(height: 10),
-                  FittedBox(
-                    child: ShaderMask(
-                    shaderCallback: (r) => LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.white, blue],
-                    ).createShader(r),
-                    child: Text('PING',
-                        style: display(96, weight: FontWeight.w900, color: Colors.white, letterSpacing: 6, shadows: [
-                          Shadow(color: blue.withOpacity(0.9), blurRadius: 30),
-                          Shadow(color: blue.withOpacity(0.6), blurRadius: 60),
-                        ])),
-                  ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(hunter ? 'Check the map. Go get them.' : 'Hunters saw where you were. Move!',
-                      style: TextStyle(color: Colors.white.withOpacity(0.9), fontWeight: FontWeight.w700, fontSize: 16)),
-                ]),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    SizedBox(width: 74, height: 74, child: CustomPaint(painter: _MiniRadar(t))),
+                    SizedBox(height: 14),
+                    Text('PING', style: display(38, weight: FontWeight.w900, color: Colors.white, letterSpacing: 10)),
+                    SizedBox(height: 6),
+                    Container(width: 36, height: 2, color: blue),
+                    SizedBox(height: 10),
+                    Text(hunter ? 'Runners revealed' : 'Your spot was sent',
+                        style: TextStyle(color: blue, fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    SizedBox(height: 3),
+                    Text(hunter ? 'Check the map.' : 'Hunters saw where you were. Move.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white.withOpacity(0.7), fontWeight: FontWeight.w600, fontSize: 13)),
+                  ]),
+                ),
               ),
             ),
           ),
@@ -236,75 +226,64 @@ class PingFlash extends StatelessWidget {
   }
 }
 
-class _SonarPainter extends CustomPainter {
+class _RingPainter extends CustomPainter {
   final double t;
-  _SonarPainter(this.t);
-
+  _RingPainter(this.t);
   @override
   void paint(Canvas c, Size s) {
-    const blue = Color(0xFF5CC8FF);
+    c.drawRect(Offset.zero & s, Paint()..color = Colors.black.withOpacity(0.45));
     final o = s.center(Offset.zero);
-    final maxR = s.longestSide * 0.75;
-    // dark glass behind
-    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF05080D).withOpacity(0.80));
-    c.drawCircle(
-        o,
-        maxR,
-        Paint()
-          ..shader = RadialGradient(colors: [blue.withOpacity(0.28), blue.withOpacity(0.0)], stops: const [0, 0.6])
-              .createShader(Rect.fromCircle(center: o, radius: maxR)));
-    // fixed radar grid
-    final grid = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = blue.withOpacity(0.16);
-    for (var k = 1; k <= 4; k++) {
-      c.drawCircle(o, s.shortestSide * 0.16 * k, grid);
-    }
-    c.drawLine(Offset(o.dx, 0), Offset(o.dx, s.height), grid);
-    c.drawLine(Offset(0, o.dy), Offset(s.width, o.dy), grid);
-    // rotating sweep
-    final ang = t * 4.2 - pi / 2;
-    final sweepR = s.shortestSide * 0.64;
-    c.drawArc(
-        Rect.fromCircle(center: o, radius: sweepR),
-        ang - 0.9,
-        0.9,
-        true,
-        Paint()
-          ..shader = SweepGradient(
-            startAngle: ang - 0.9,
-            endAngle: ang,
-            colors: [blue.withOpacity(0.0), blue.withOpacity(0.35)],
-            transform: GradientRotation(0),
-          ).createShader(Rect.fromCircle(center: o, radius: sweepR)));
-    c.drawLine(o, o + Offset(cos(ang), sin(ang)) * sweepR,
-        Paint()
-          ..strokeWidth = 2
-          ..color = blue.withOpacity(0.8));
-    // rings rushing out
-    for (var k = 0; k < 4; k++) {
-      final u = (t - k * 0.16) / 1.3;
-      if (u <= 0 || u >= 1) continue;
+    final u = (t / 1.5).clamp(0.0, 1.0);
+    if (u < 1) {
       c.drawCircle(
           o,
-          maxR * Curves.easeOutCubic.transform(u),
+          130 + s.longestSide * 0.6 * Curves.easeOutCubic.transform(u),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 3 * (1 - u) + 1
-            ..color = blue.withOpacity(0.85 * (1 - u)));
-    }
-    // blips
-    final rnd = Random(7);
-    for (var i = 0; i < 6; i++) {
-      final ba = rnd.nextDouble() * 2 * pi, br = s.shortestSide * (0.18 + rnd.nextDouble() * 0.42);
-      final p = o + Offset(cos(ba), sin(ba)) * br;
-      final lit = ((t * 4.2 - pi / 2 - ba) % (2 * pi)) < 1.2 ? 1.0 : 0.35;
-      c.drawCircle(p, 4, Paint()..color = Colors.white.withOpacity(0.9 * lit));
-      c.drawCircle(p, 10, Paint()..color = blue.withOpacity(0.35 * lit));
+            ..strokeWidth = 1.5
+            ..color = const Color(0xFF5CC8FF).withOpacity(0.6 * (1 - u)));
     }
   }
 
   @override
-  bool shouldRepaint(_SonarPainter o) => o.t != t;
+  bool shouldRepaint(_RingPainter o) => o.t != t;
+}
+
+class _MiniRadar extends CustomPainter {
+  final double t;
+  _MiniRadar(this.t);
+  @override
+  void paint(Canvas c, Size s) {
+    const blue = Color(0xFF5CC8FF);
+    final o = s.center(Offset.zero);
+    final r = s.shortestSide / 2;
+    c.drawCircle(o, r, Paint()..color = blue.withOpacity(0.10));
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = blue.withOpacity(0.45);
+    c.drawCircle(o, r - 1, line);
+    c.drawCircle(o, r * 0.62, line);
+    c.drawCircle(o, r * 0.25, line);
+    final ang = t * 4 - pi / 2;
+    c.drawArc(
+        Rect.fromCircle(center: o, radius: r - 1),
+        ang - 1.0,
+        1.0,
+        true,
+        Paint()
+          ..shader = SweepGradient(startAngle: ang - 1.0, endAngle: ang, colors: [blue.withOpacity(0), blue.withOpacity(0.55)])
+              .createShader(Rect.fromCircle(center: o, radius: r)));
+    c.drawLine(o, o + Offset(cos(ang), sin(ang)) * (r - 1), Paint()
+      ..strokeWidth = 2
+      ..color = blue);
+    for (final (a, d) in [(0.8, 0.55), (2.6, 0.78), (4.4, 0.4)]) {
+      final p = o + Offset(cos(a), sin(a)) * r * d;
+      final lit = ((ang - a) % (2 * pi)) < 1.4;
+      c.drawCircle(p, 3, Paint()..color = Colors.white.withOpacity(lit ? 1 : 0.35));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MiniRadar o) => o.t != t;
 }
