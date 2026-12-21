@@ -446,6 +446,14 @@ void main() {
     await snap(tester, 'ping_flash_hider');
   });
 
+  testWidgets('location intro', (tester) async {
+    phone(tester);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(LocationIntroScreen(onDone: () {})));
+    await tester.pump(const Duration(milliseconds: 500));
+    await snap(tester, 'onboard_location');
+  });
+
   testWidgets('city zones', (tester) async {
     final f = File('roads_overpass.json');
     if (!f.existsSync()) return;

@@ -7,6 +7,7 @@ import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../ui/fx.dart';
 
 /// Thin progress bar + step label used across the first-run screens.
 class StepBar extends StatelessWidget {
@@ -238,78 +239,245 @@ class _UsernameScreenState extends State<UsernameScreen> {
 
 // -------------------------------------------------------------- LOCATION
 
-class LocationIntroScreen extends StatelessWidget {
+class LocationIntroScreen extends StatefulWidget {
   final VoidCallback onDone;
   const LocationIntroScreen({super.key, required this.onDone});
+  @override
+  State<LocationIntroScreen> createState() => _LocationIntroScreenState();
+}
 
-  Widget point(IconData i, String t, String s) => Container(
-        margin: EdgeInsets.only(bottom: 12),
-        padding: EdgeInsets.all(16),
-        decoration: card(),
+class _LocationIntroScreenState extends State<LocationIntroScreen> with TickerProviderStateMixin {
+  late final AnimationController drift = AnimationController(vsync: this, duration: Duration(seconds: 40))..repeat();
+  late final AnimationController pulse = AnimationController(vsync: this, duration: Duration(milliseconds: 2200))..repeat();
+  bool asking = false;
+
+  @override
+  void dispose() {
+    drift.dispose();
+    pulse.dispose();
+    super.dispose();
+  }
+
+  Widget point(IconData i, String t, String s) => Padding(
+        padding: EdgeInsets.only(bottom: 12),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(i, color: HuntColors.hunter),
-          SizedBox(width: 14),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: HuntColors.hunter.withOpacity(0.14),
+              shape: BoxShape.circle,
+              border: Border.all(color: HuntColors.hunter.withOpacity(0.45)),
+            ),
+            child: Icon(i, color: HuntColors.hunter, size: 19),
+          ),
+          SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-              SizedBox(height: 4),
-              Text(s, style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w600, height: 1.4)),
+              Text(t, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+              SizedBox(height: 2),
+              Text(s, style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w600, fontSize: 13, height: 1.35)),
             ]),
           ),
         ]),
       );
 
+  Future<void> allow() async {
+    if (asking) return;
+    setState(() => asking = true);
+    await LocationService.instance.ensurePermission();
+    await Prefs.setFlag('locSeen', true);
+    if (mounted) setState(() => asking = false);
+    widget.onDone();
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              StepBar(3, 4),
-              SizedBox(height: 24),
-              _title('Your location, your rules'),
-              _sub('HUNT is played on real streets. Here is exactly who sees you, and when. No surprises.'),
-              SizedBox(height: 18),
-              Container(
-                height: 120,
-                decoration: BoxDecoration(color: HuntColors.surface, borderRadius: BorderRadius.circular(20)),
-                child: Stack(alignment: Alignment.center, children: [
-                  for (var k = 1; k <= 3; k++)
-                    Container(
-                      width: 40.0 * k,
-                      height: 40.0 * k,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: HuntColors.hunter.withOpacity(0.5 / k)),
-                      ),
-                    ),
-                  MapPin(name: Prefs.name ?? 'You', ring: HuntColors.hunter, glow: true, size: 36),
-                ]),
-              ),
-              SizedBox(height: 14),
-              Expanded(
-                child: ListView(children: [
-                  point(Icons.radar, 'Hunters only see pings',
-                      'Your own team sees you live. Hunters get a snapshot on the host\'s timer, or see you live only if you leave the zone.'),
-                  point(Icons.timer_outlined, 'Only while a round is on',
-                      'Sharing starts when the host starts the round and stops the moment it ends.'),
-                  point(Icons.lock_outline, 'Private games only',
-                      'Only people with your game code can join, and old games are deleted after 7 days.'),
-                ]),
-              ),
-              SizedBox(
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    await LocationService.instance.ensurePermission();
-                    await Prefs.setFlag('locSeen', true);
-                    onDone();
-                  },
-                  child: Text('Continue'),
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final wallH = size.height * 0.56;
+    final bg = HuntColors.bg;
+    return Scaffold(
+      backgroundColor: bg,
+      body: Stack(children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: wallH,
+          child: AnimatedBuilder(animation: drift, builder: (_, __) => _PhotoWall(t: drift.value)),
+        ),
+        // fade the photos into the page, darker at the top for the step bar
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: wallH + 2,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [bg.withOpacity(0.85), bg.withOpacity(0.15), bg.withOpacity(0.35), bg],
+                  stops: const [0, 0.25, 0.62, 1],
                 ),
               ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: wallH * 0.5 - 70,
+          left: 0,
+          right: 0,
+          child: Center(child: AnimatedBuilder(animation: pulse, builder: (_, __) => _RadarPin(t: pulse.value))),
+        ),
+        SafeArea(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(padding: EdgeInsets.fromLTRB(16, 10, 16, 0), child: StepBar(3, 4)),
+            Spacer(),
+            Padding(
+              padding: EdgeInsets.fromLTRB(22, 0, 22, 18),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: HuntColors.hunter.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.shield_rounded, size: 14, color: HuntColors.hunter),
+                    SizedBox(width: 6),
+                    Text('PRIVACY FIRST',
+                        style: TextStyle(color: HuntColors.hunter, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 1.6)),
+                  ]),
+                ),
+                SizedBox(height: 12),
+                Text('Your location,\nyour rules.', style: display(32, weight: FontWeight.w900, height: 1.08)),
+                SizedBox(height: 10),
+                Text('HUNT is played on real streets with your crew. Here is exactly who sees you, and when.',
+                    style: TextStyle(color: HuntColors.muted, fontSize: 15, fontWeight: FontWeight.w600, height: 1.4)),
+                SizedBox(height: 18),
+                point(Icons.radar, 'Hunters only see pings',
+                    'Your team sees you live. Hunters only get a snapshot on the ping timer.'),
+                point(Icons.timer_outlined, 'Only while a round is on', 'Sharing starts with the round and stops when it ends.'),
+                point(Icons.lock_outline_rounded, 'Private games only', 'Only people with your game code can join.'),
+                SizedBox(height: 8),
+                GlowButton(label: asking ? 'Just a sec...' : 'Allow location', icon: Icons.near_me_rounded, onTap: asking ? null : allow),
+                SizedBox(height: 10),
+                Center(
+                  child: Text('You can change this anytime in your phone settings.',
+                      style: TextStyle(color: HuntColors.muted, fontSize: 12)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Three columns of street photos drifting up and down, slightly tilted.
+class _PhotoWall extends StatelessWidget {
+  final double t; // 0..1, loops
+  const _PhotoWall({required this.t});
+
+  static const cols = [
+    ['phonedelhi', 'bmxnight', 'alleykids'],
+    ['running', 'darkstreet', 'phonedelhi'],
+    ['alleykids', 'darkstreet', 'running'],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth + 90;
+      final colW = (w - 2 * 10) / 3;
+      final tileH = colW * 4 / 3;
+      final loop = 3 * (tileH + 10);
+      return ClipRect(
+        child: OverflowBox(
+          maxWidth: w,
+          maxHeight: box.maxHeight + 200,
+          child: Transform.rotate(
+            angle: -0.07,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (var c = 0; c < 3; c++) ...[
+                SizedBox(
+                  width: colW,
+                  height: box.maxHeight + 200,
+                  child: Stack(clipBehavior: Clip.hardEdge, children: [
+                    for (var i = 0; i < 7; i++)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: i * (tileH + 10) - ((c.isEven ? t : 1 - t) * loop + c * tileH * 0.45) % loop - tileH * 0.3,
+                        height: tileH,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: ColorFiltered(
+                            colorFilter: const ColorFilter.matrix([
+                              0.78, 0.05, 0.05, 0, -6,
+                              0.04, 0.80, 0.06, 0, -4,
+                              0.06, 0.08, 0.92, 0, 8,
+                              0, 0, 0, 1, 0,
+                            ]),
+                            child: Image.asset('assets/photos/${cols[c][i % 3]}.jpg', fit: BoxFit.cover),
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+                if (c < 2) SizedBox(width: 10),
+              ],
             ]),
           ),
         ),
       );
+    });
+  }
+}
+
+/// Your pin with radar rings, over the photo wall.
+class _RadarPin extends StatelessWidget {
+  final double t;
+  const _RadarPin({required this.t});
+
+  @override
+  Widget build(BuildContext context) {
+    final blue = HuntColors.hunter;
+    return SizedBox(
+      width: 220,
+      height: 140,
+      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+        for (var k = 0; k < 3; k++)
+          Builder(builder: (_) {
+            final u = (t + k / 3) % 1.0;
+            return Container(
+              width: 40 + 180 * u,
+              height: 40 + 180 * u,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: blue.withOpacity(0.8 * (1 - u)), width: 2),
+                color: blue.withOpacity(0.06 * (1 - u)),
+              ),
+            );
+          }),
+        Container(
+          padding: EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: HuntColors.bg,
+            boxShadow: [BoxShadow(color: blue.withOpacity(0.7), blurRadius: 24, spreadRadius: 2)],
+          ),
+          child: Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: blue),
+            child: Icon(Icons.near_me_rounded, color: HuntColors.onHunter, size: 28),
+          ),
+        ),
+      ]),
+    );
+  }
 }

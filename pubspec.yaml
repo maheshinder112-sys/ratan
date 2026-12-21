@@ -60,6 +60,7 @@ flutter:
   assets:
     - assets/logo.png
     - assets/brand/
+    - assets/photos/
     - assets/avatars/
     - assets/modes/
     - assets/shapes/
