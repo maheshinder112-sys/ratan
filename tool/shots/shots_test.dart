@@ -16,6 +16,7 @@ import 'package:hunt/screens/start_countdown.dart';
 import 'package:hunt/screens/age_screen.dart';
 import 'package:hunt/screens/onboard_flow.dart';
 import 'package:hunt/zones.dart';
+import 'package:hunt/screens/game_hud.dart';
 
 final rootKey = GlobalKey();
 
@@ -152,6 +153,39 @@ void main() {
       });
     }
   }
+
+  testWidgets('game hud', (tester) async {
+    phone(tester);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(Scaffold(
+      backgroundColor: const Color(0xFF2A2D33),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 40, 14, 0),
+        child: Column(children: [
+          GameHud(
+              headStart: true, bigMs: 161000, nextPingMs: 161000, pingProgress: 0.1, zoneAcrossM: 1200,
+              nextShrinkMs: 461000, runnersLeft: 4, runnersTotal: 4, accent: const Color(0xFF5CC8FF), onExit: () {}),
+          const SizedBox(height: 16),
+          GameHud(
+              headStart: false, bigMs: 1738000, nextPingMs: 58000, pingProgress: 0.7, zoneAcrossM: 840,
+              nextShrinkMs: 42000, runnersLeft: 2, runnersTotal: 4, accent: const Color(0xFF5CC8FF), tag: '20×', onExit: () {}),
+        ]),
+      ),
+    )));
+    await tester.pump();
+    await snap(tester, 'game_hud');
+  });
+
+  testWidgets('ping flash', (tester) async {
+    phone(tester);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(Stack(children: const [
+      Positioned.fill(child: ColoredBox(color: Color(0xFF1A1D24))),
+      Positioned.fill(child: PingFlash(t: 0.6, hunter: true)),
+    ])));
+    await tester.pump();
+    await snap(tester, 'ping_flash');
+  });
 
   testWidgets('pins', (tester) async {
     phone(tester);
