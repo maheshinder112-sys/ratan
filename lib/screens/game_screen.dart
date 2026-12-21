@@ -20,6 +20,7 @@ import '../services/notify.dart';
 import '../services/route_service.dart';
 import '../services/radio_service.dart';
 import 'start_countdown.dart';
+import 'game_hud.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'chat_sheet.dart';
@@ -62,6 +63,9 @@ class _GameScreenState extends State<GameScreen> {
   bool outside = false;
   bool headStartAlerted = false;
   int shrinkStep = 0;
+  int shrinkWarned = 0;
+  int flashSlot = -2; // last ping slot we flashed for
+  int flashAt = 0;
   final seenPings = <String, int>{};
   final seenCaught = <String>{};
   String radioTried = '';
@@ -226,11 +230,23 @@ class _GameScreenState extends State<GameScreen> {
     } else if (t >= g.firstPingAt) {
       headStartAlerted = true;
     }
-    if (g.hasZone && g.shrink > 0 && g.startedAt > 0) {
-      final step = ((t - g.startedAt) * 4 ~/ max(1, g.endsAt - g.startedAt)).clamp(0, 4);
+    if (g.hasZone && g.startedAt > 0) {
+      final next = g.nextShrinkAt(t);
+      if (next > 0 && next - t < 60000 && shrinkWarned != next) {
+        shrinkWarned = next;
+        final r = g.radiusAfter(g.shrinkProgress(t).floorToDouble() + 1);
+        Notify.show('Zone shrinks in 1 min', 'New size ${distText(r * 2)} across. Get inside.');
+        HapticFeedback.mediumImpact();
+        if (mounted) toast(context, 'Zone shrinks to ${distText(r * 2)} in 1 min');
+      }
+      final step = g.shrinkingStep(t);
       if (step > shrinkStep) {
-        if (shrinkStep > 0 || step > 1) Notify.show('Zone is shrinking', 'Check the map and stay inside');
         shrinkStep = step;
+        HapticFeedback.heavyImpact();
+        Notify.show('Zone is shrinking', 'Check the map and stay inside');
+        if (mounted) {
+          showFx(context, 'ZONE SHRINKING', icon: Icons.radar, color: HuntColors.danger, sub: 'Get inside the new circle');
+        }
       }
     }
 
@@ -407,6 +423,15 @@ class _GameScreenState extends State<GameScreen> {
             ? HunterView(game: g, players: players, me: m, onExit: exitGame, spectator: !m.isHunter)
             : HiderView(game: g, players: players, me: m, onExit: exitGame));
     final cdLeft = countdownEnd - nowMs();
+    final slotNow = g.slotAt(nowMs());
+    if (flashSlot == -2) {
+      flashSlot = slotNow; // joined mid-game: no flash for the ping already out
+    } else if (slotNow > flashSlot && g.modeId != 'imposter') {
+      flashSlot = slotNow;
+      flashAt = nowMs();
+      HapticFeedback.heavyImpact();
+    }
+    final flashT = (nowMs() - flashAt) / 1000.0;
     return PopScope(
       canPop: false,
       child: Material(
@@ -415,7 +440,7 @@ class _GameScreenState extends State<GameScreen> {
         view,
         Positioned(
           right: 16,
-          top: MediaQuery.of(context).padding.top + 124,
+          top: MediaQuery.of(context).padding.top + 184,
           child: Column(children: [
             FloatingActionButton.small(
               heroTag: 'sos',
@@ -450,7 +475,7 @@ class _GameScreenState extends State<GameScreen> {
         if (g.modeId != 'imposter')
           Positioned(
             right: 70,
-            top: MediaQuery.of(context).padding.top + 124 + 3 * 46 + 18,
+            top: MediaQuery.of(context).padding.top + 184 + 3 * 46 + 18,
             child: ValueListenableBuilder<Set<int>>(
               valueListenable: TeamRadio.instance.talking,
               builder: (_, ids, __) => AnimatedSwitcher(
@@ -480,7 +505,7 @@ class _GameScreenState extends State<GameScreen> {
           Positioned(
             left: 16,
             right: 76,
-            top: MediaQuery.of(context).padding.top + 124,
+            top: MediaQuery.of(context).padding.top + 184,
             child: Glass(
               padding: EdgeInsets.all(12),
               radius: BorderRadius.circular(16),
@@ -490,6 +515,15 @@ class _GameScreenState extends State<GameScreen> {
               child: Text(
                   m.exposed ? 'Out of zone: hunters can see you LIVE. Go back!' : 'Out of zone! Go back before hunters see you',
                   style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
+        if (flashAt > 0 && flashT < 2)
+          Positioned.fill(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(flashAt),
+              tween: Tween(begin: 0, end: 1.8),
+              duration: Duration(milliseconds: 1800),
+              builder: (_, v, __) => v >= 1.8 ? SizedBox.shrink() : PingFlash(t: v, hunter: m.isHunter || m.caught),
             ),
           ),
         if (cdLeft > -1700)
@@ -511,54 +545,11 @@ class _TopBar extends StatelessWidget {
   final Game game;
   final Color color;
   final VoidCallback onExit;
-  const _TopBar({required this.game, required this.color, required this.onExit});
+  final List<Player> players;
+  const _TopBar({required this.game, required this.color, required this.onExit, this.players = const []});
 
   @override
-  Widget build(BuildContext context) {
-    final t = nowMs();
-    final headStart = t < game.firstPingAt;
-    return Row(children: [
-      Glass(
-        radius: BorderRadius.circular(14),
-        child: IconButton(
-          tooltip: 'Exit / SOS',
-          onPressed: onExit,
-          icon: Icon(Icons.logout, color: HuntColors.danger),
-        ),
-      ),
-      SizedBox(width: 10),
-      Expanded(
-        child: Glass(
-          height: 56,
-          padding: EdgeInsets.symmetric(horizontal: 14),
-          radius: BorderRadius.circular(14),
-          child: Row(children: [
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(headStart ? 'Head start ends in' : (game.pingsOff ? 'Location pings' : 'Next location ping'),
-                      style: TextStyle(fontSize: 11, color: HuntColors.muted)),
-                  Text(!headStart && game.pingsOff ? 'OFF' : mmss(game.nextPingAt(t) - t),
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
-                ],
-              ),
-            ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('Game ends in', style: TextStyle(fontSize: 11, color: HuntColors.muted)),
-                Text(mmss(game.endsAt - t),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              ],
-            ),
-          ]),
-        ),
-      ),
-    ]);
-  }
+  Widget build(BuildContext context) => GameHud.of(game, players, accent: color, onExit: onExit);
 }
 
 // ---------------------------------------------------------------- HUNTER
@@ -814,11 +805,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
           mapController: map,
           options: MapOptions(initialCenter: startCenter, initialZoom: 15),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.learnandearn.hunt',
-              tileBuilder: mapTileBuilder,
-            ),
+            mapTiles(),
             CircleLayer(circles: waveCircles()),
             CircleLayer(circles: [
               if (g.centerLat != null && g.hasZone)
@@ -921,7 +908,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
           Positioned(
             left: 16,
             right: 76,
-            top: MediaQuery.of(context).padding.top + 124,
+            top: MediaQuery.of(context).padding.top + 184,
             child: Glass(
               padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
               radius: BorderRadius.circular(14),
@@ -965,7 +952,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
           child: Padding(
             padding: EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _TopBar(game: g, color: HuntColors.hider, onExit: widget.onExit),
+              _TopBar(game: g, color: HuntColors.hunter, onExit: widget.onExit, players: widget.players),
               SizedBox(height: 10),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1197,7 +1184,7 @@ class HiderView extends StatelessWidget {
       backgroundColor: HuntColors.bg,
       body: SafeArea(
         child: ListView(padding: EdgeInsets.all(16), children: [
-          _TopBar(game: game, color: HuntColors.hider, onExit: onExit),
+          _TopBar(game: game, color: HuntColors.hider, onExit: onExit, players: players),
           SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
@@ -1268,7 +1255,6 @@ class HiderView extends StatelessWidget {
           SizedBox(height: 16),
           _HiderMap(game: game, players: players, me: me),
           SizedBox(height: 16),
-          ProximityBuzz(near: me.caught ? null : near, alertM: alertM.toDouble()),
           if (near != null && near < alertM)
             Container(
               padding: EdgeInsets.all(14),
@@ -1412,11 +1398,7 @@ class _HiderMap extends StatelessWidget {
         child: FlutterMap(
           options: MapOptions(initialCenter: center, initialZoom: 15.5),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.learnandearn.hunt',
-              tileBuilder: mapTileBuilder,
-            ),
+            mapTiles(),
             if (game.hasZone && game.centerLat != null)
               CircleLayer(circles: [
                 CircleMarker(
@@ -1491,11 +1473,7 @@ class _ImposterViewState extends State<ImposterView> {
       FlutterMap(
         options: MapOptions(initialCenter: centre, initialZoom: 15.6),
         children: [
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'com.learnandearn.hunt',
-            tileBuilder: mapTileBuilder,
-          ),
+          mapTiles(),
           if (g.hasZone && g.centerLat != null)
             CircleLayer(circles: [
               CircleMarker(
@@ -1533,7 +1511,7 @@ class _ImposterViewState extends State<ImposterView> {
         child: Padding(
           padding: EdgeInsets.all(12),
           child: Column(children: [
-            _TopBar(game: g, color: iAmImp ? HuntColors.danger : HuntColors.hunter, onExit: widget.onExit),
+            _TopBar(game: g, color: iAmImp ? HuntColors.danger : HuntColors.hunter, onExit: widget.onExit, players: widget.players),
             if (last != null && last['out'] != null) ...[
               SizedBox(height: 8),
               Container(

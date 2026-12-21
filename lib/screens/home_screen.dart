@@ -27,6 +27,7 @@ import 'daily_drop.dart';
 import '../ui/fx.dart';
 import '../live_ops.dart';
 import 'city_war.dart';
+import 'practice_screen.dart';
 import 'guest_upgrade.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -363,6 +364,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ),
                 ]),
+                TextButton(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PracticeScreen())),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.smart_toy_rounded, size: 17, color: HuntColors.hider),
+                    SizedBox(width: 6),
+                    Text('Practice round vs bots', style: TextStyle(color: HuntColors.hider, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
               ]),
             ))),
             ])));

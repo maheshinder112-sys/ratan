@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../fx.dart';
 import '../plans.dart';
+import '../prefs.dart';
 import '../services/game_service.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
@@ -84,18 +85,50 @@ class _ResultScreenState extends State<ResultScreen> {
         SafeArea(
         child: ListView(padding: EdgeInsets.all(24), children: [
           SizedBox(height: 24),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: Duration(milliseconds: 900),
-            curve: Curves.elasticOut,
-            builder: (_, v, child) => Transform.scale(scale: v, child: child),
-            child: Icon(hidersWin ? Icons.visibility_off : Icons.gps_fixed,
-                size: 72, color: hidersWin ? HuntColors.hider : HuntColors.hunter),
-          ),
-          SizedBox(height: 16),
-          Text(imp ? (hidersWin ? 'The crew wins!' : 'The imposter wins!') : (hidersWin ? 'Hiders win!' : 'Hunters win!'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1)),
+          Builder(builder: (_) {
+            final start = ((game['startedAt'] ?? 0) as num).toInt();
+            final end = ((game['endedAt'] ?? game['endsAt'] ?? nowMs()) as num).toInt();
+            final me = meList.isEmpty ? null : meList.first;
+            final dist = me == null
+                ? 0.0
+                : ((me.d['distM'] ?? (RoundStats.code == widget.code ? RoundStats.distM : 0)) as num).toDouble();
+            final hiders = players.where((p) => p.role == 'hider').length;
+            final String title, sub;
+            if (imp) {
+              title = hidersWin ? 'Crew wins.' : 'Imposter wins.';
+              sub = hidersWin ? 'The imposter was found out.' : 'Nobody saw it coming.';
+            } else if (!hidersWin) {
+              title = 'Clean sweep.';
+              sub = 'Every single runner was tagged. Hunters take it all.';
+            } else {
+              title = 'They got away.';
+              sub = '${survivors.length} of $hiders runner${hiders == 1 ? '' : 's'} made it to the end. Runners win.';
+            }
+            Widget chip(String t, Color c) => Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(color: c.withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
+                  child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                );
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                chip('Game over${start > 0 ? ' · ${mmss(max(0, end - start))}' : ''}', HuntColors.danger),
+                if (me != null) chip('You moved ${distText(dist)}', HuntColors.muted),
+              ]),
+              SizedBox(height: 18),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 700),
+                curve: Curves.easeOutBack,
+                builder: (_, v, child) => Opacity(
+                    opacity: v.clamp(0.0, 1.0),
+                    child: Transform.translate(offset: Offset(0, 24 * (1 - v)), child: child)),
+                child: Text(title, style: display(54, weight: FontWeight.w900, height: 1.0)),
+              ),
+              SizedBox(height: 12),
+              Text(sub, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: HuntColors.text.withOpacity(0.85))),
+              SizedBox(height: 18),
+            ]);
+          }),
           SizedBox(height: 8),
           if (earned != null)
             TweenAnimationBuilder<int>(

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Small on-device settings.
 class Prefs {
   static bool mapNight = true;
+  static String mapStyle = 'night'; // standard | night | satellite
   static bool useMiles = false;
   static int? birthYear;
   static String? name;
@@ -17,6 +18,7 @@ class Prefs {
     try {
       final p = await SharedPreferences.getInstance();
       mapNight = p.getBool('mapNight') ?? true;
+      mapStyle = p.getString('mapStyle') ?? (mapNight ? 'night' : 'standard');
       useMiles = p.getBool('useMiles') ?? false;
       birthYear = p.getInt('birthYear');
       name = p.getString('name');
@@ -28,9 +30,14 @@ class Prefs {
     } catch (_) {}
   }
 
-  static Future<void> setMapNight(bool v) async {
-    mapNight = v;
-    (await SharedPreferences.getInstance()).setBool('mapNight', v);
+  static Future<void> setMapNight(bool v) => setMapStyle(v ? 'night' : 'standard');
+
+  static Future<void> setMapStyle(String v) async {
+    mapStyle = v;
+    mapNight = v != 'standard';
+    final p = await SharedPreferences.getInstance();
+    p.setString('mapStyle', v);
+    p.setBool('mapNight', mapNight);
   }
 
   static Future<void> setBirthYear(int y) async {
@@ -58,7 +65,30 @@ class Prefs {
   }
 }
 
-TileBuilder? get mapTileBuilder => Prefs.mapNight ? darkModeTileBuilder : null;
+TileBuilder? get mapTileBuilder => Prefs.mapStyle == 'night' ? darkModeTileBuilder : null;
+
+/// Map tiles in the player's chosen style (Standard, Night or Satellite).
+TileLayer mapTiles([String? style]) {
+  final s = style ?? Prefs.mapStyle;
+  if (s == 'satellite') {
+    return TileLayer(
+      urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      userAgentPackageName: 'com.learnandearn.hunt',
+      maxNativeZoom: 18,
+    );
+  }
+  return TileLayer(
+    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    userAgentPackageName: 'com.learnandearn.hunt',
+    tileBuilder: s == 'night' ? darkModeTileBuilder : null,
+  );
+}
+
+const mapStyles = [
+  ('standard', 'Standard', 'Clear streets, easy to read.'),
+  ('night', 'Night', 'The dark map, day or night.'),
+  ('satellite', 'Satellite', 'Real rooftops, trees and walls.'),
+];
 
 /// Distance in metres as text in the chosen unit.
 String distText(double m) {

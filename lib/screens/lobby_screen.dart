@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
+import 'map_style_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
@@ -206,6 +208,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 style: TextStyle(color: HuntColors.onHunter, fontWeight: FontWeight.w900, fontSize: 13)),
                           )
                         : null,
+                  ),
+                  SizedBox(height: 10),
+                  MapStyleCard(
+                    center: g.centerLat == null ? null : LatLng(g.centerLat!, g.centerLng!),
+                    zoneM: g.hasZone ? g.zoneKm * 500 : 750,
                   ),
                   SizedBox(height: 18),
                   _HouseRules(game: g, host: g.isHost),

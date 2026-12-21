@@ -180,8 +180,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     setState(() {});
                   })),
               row('Map',
-                  trailing: pills(['Night', 'Day'], Prefs.mapNight ? 0 : 1, (i) async {
-                    await Prefs.setMapNight(i == 0);
+                  trailing: pills(['Standard', 'Night', 'Satellite'], ['standard', 'night', 'satellite'].indexOf(Prefs.mapStyle).clamp(0, 2), (i) async {
+                    await Prefs.setMapStyle(['standard', 'night', 'satellite'][i]);
                     setState(() {});
                   })),
               SwitchListTile(

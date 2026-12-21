@@ -116,7 +116,8 @@ class Game {
   int get pingMs => ((d['pingSec'] ?? 180) as num).toInt() * 1000;
   bool get pingsOff => pingMs <= 0;
   bool get hasZone => zoneKm > 0;
-  double get shrink => ((d['shrink'] ?? (modeId == 'zone' ? 0.5 : 0.0)) as num).toDouble();
+  /// How much of the zone is gone by the last shrink (0.4 = ends at 60 %).
+  double get shrink => modeId == 'zone' ? max(0.65, ((d['shrink'] ?? 0.65) as num).toDouble()) : 0.4;
   int get durationMin => ((d['durationMin'] ?? 60) as num).toInt();
   int get headStartMin => ((d['headStartMin'] ?? 5) as num).toInt();
   double get zoneKm => ((d['zoneKm'] ?? 1.5) as num).toDouble();
@@ -144,12 +145,51 @@ class Game {
     return firstPingAt + (slotAt(t) + 1) * pingMs;
   }
 
-  /// Current zone radius in metres (shrinks to half in Shrinking Zone mode).
-  double zoneRadiusM(int t) {
-    final full = zoneKm * 1000;
-    if (shrink <= 0 || startedAt == 0) return full;
-    final p = ((t - startedAt) / (endsAt - startedAt)).clamp(0.0, 1.0).toDouble();
-    return full * (1 - shrink * p);
+  // ---- Zone shrink: in steps after the head start; each step closes in over 1 minute.
+  static const shrinkMoveMs = 60000;
+  int get shrinkSteps => modeId == 'zone' ? 6 : 4;
+  int get shrinkEveryMs {
+    final playMs = endsAt - firstPingAt;
+    return max(120000, playMs ~/ (shrinkSteps + 1));
+  }
+
+  /// When shrink step k (1-based) starts closing in.
+  int shrinkStartAt(int k) => firstPingAt + k * shrinkEveryMs;
+
+  /// Steps that have fully finished, plus how far the current one has closed (0..1).
+  double shrinkProgress(int t) {
+    if (startedAt == 0 || !hasZone) return 0;
+    var done = 0.0;
+    for (var k = 1; k <= shrinkSteps; k++) {
+      final s = shrinkStartAt(k);
+      if (t <= s) break;
+      done += ((t - s) / shrinkMoveMs).clamp(0.0, 1.0);
+    }
+    return done;
+  }
+
+  /// Zone radius (metres) after [steps] shrinks.
+  double radiusAfter(double steps) => zoneKm * 1000 * (1 - shrink * steps / shrinkSteps);
+
+  /// Current zone radius in metres.
+  double zoneRadiusM(int t) => radiusAfter(shrinkProgress(t));
+
+  /// Next shrink start after [t], or 0 when there are no more.
+  int nextShrinkAt(int t) {
+    for (var k = 1; k <= shrinkSteps; k++) {
+      final s = shrinkStartAt(k);
+      if (s > t && s < endsAt) return s;
+    }
+    return 0;
+  }
+
+  /// The shrink step happening right now (1-based), or 0.
+  int shrinkingStep(int t) {
+    for (var k = 1; k <= shrinkSteps; k++) {
+      final s = shrinkStartAt(k);
+      if (t > s && t < s + shrinkMoveMs) return k;
+    }
+    return 0;
   }
 }
 
