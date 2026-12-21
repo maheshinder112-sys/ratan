@@ -310,7 +310,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               SizedBox(height: 14),
-              Text('Guest progress is saved on this phone only.',
+              Text('Guest ID is temporary. You can save it to Google or Email any time.',
                   textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted, fontSize: 12)),
             ]),
           ],

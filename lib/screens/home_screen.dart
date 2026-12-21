@@ -27,6 +27,7 @@ import 'daily_drop.dart';
 import '../ui/fx.dart';
 import '../live_ops.dart';
 import 'city_war.dart';
+import 'guest_upgrade.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -80,6 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // Account made before the user doc existed (or doc deleted): create it.
     final u = FirebaseAuth.instance.currentUser;
     GameService.ensureUser(u?.displayName ?? (u?.email ?? 'Player').split('@').first);
+    // Guests: now and then, offer to save the temporary ID as a real account.
+    WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowGuestUpgrade(context));
   }
 
   Future<void> openLobby(String code) async {
