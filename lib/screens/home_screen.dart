@@ -351,12 +351,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Text('·', style: TextStyle(color: HuntColors.muted)),
                   TextButton(
-                    onPressed: () async {
-                      final r = await Navigator.push<String>(
-                          context, MaterialPageRoute(builder: (_) => DemoScreen()));
-                      if (r == 'host') create();
-                      if (r == 'join') joinDialog();
-                    },
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PracticeScreen())),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.play_circle_rounded, size: 17, color: HuntColors.hunter),
                       SizedBox(width: 6),
@@ -364,14 +359,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ),
                 ]),
-                TextButton(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PracticeScreen())),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.smart_toy_rounded, size: 17, color: HuntColors.hider),
-                    SizedBox(width: 6),
-                    Text('Practice round vs bots', style: TextStyle(color: HuntColors.hider, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
               ]),
             ))),
             ])));

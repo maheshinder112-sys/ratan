@@ -114,7 +114,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
     for (final b in bots) {
       b.target = _randomIn(c, g.zoneRadiusM(simMs) * 0.85);
     }
-    say('', 'Practice round started. Runners have a 3 min head start.');
+    say('', 'Demo round started. Runners have a 3 min head start.');
     setState(() {});
   }
 
@@ -311,7 +311,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
           right: 14,
           top: pad.top + 10,
           child: GameHud.of(g, fakePlayers,
-              accent: HuntColors.hunter, at: simMs, tag: speed > 1 ? '$speed×' : 'PRACTICE', onExit: () => Navigator.pop(context)),
+              accent: HuntColors.hunter, at: simMs, tag: speed > 1 ? '$speed×' : 'DEMO', onExit: () => Navigator.pop(context)),
         ),
         if (bannerOn)
           Positioned(
@@ -360,7 +360,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
               SizedBox(width: 10),
               GlassFab(
                 heroTag: 'practice_more',
-                tooltip: 'Practice controls',
+                tooltip: 'Demo controls',
                 backgroundColor: HuntColors.surface,
                 onPressed: openControls,
                 child: Icon(Icons.more_horiz_rounded, color: HuntColors.text),
@@ -421,9 +421,9 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Practice controls', style: display(26, weight: FontWeight.w900)),
+                  Text('Try a demo', style: display(26, weight: FontWeight.w900)),
                   SizedBox(height: 4),
-                  Text('A practice round. The runners are bots.', style: TextStyle(color: HuntColors.muted, fontSize: 15)),
+                  Text('A demo round. The runners are bots.', style: TextStyle(color: HuntColors.muted, fontSize: 15)),
                 ]),
               ),
               SizedBox(height: 10),
@@ -444,7 +444,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
               item('Tag the nearest runner', () => setState(tagNearest)),
               item('Skip 1 minute', () => setState(() => advance(60000))),
               item('End the round', () => setState(finish)),
-              item('Leave practice', () => Navigator.pop(context), color: HuntColors.danger),
+              item('Leave demo', () => Navigator.pop(context), color: HuntColors.danger),
             ]),
           ),
         );
@@ -452,54 +452,133 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
     );
   }
 
+  static const _quick = ['Spotted one!', 'Cover the market', 'Where are you?', 'On my way', 'Going left', 'Need backup'];
+  static const _replies = ['Copy that.', 'On it!', 'Heading there now.', 'Nice, keep going.', 'I\'m near the park.', 'Got it, boss.'];
+
+  void sendMine(String text, void Function() refresh) {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    say('You', t);
+    HapticFeedback.selectionClick();
+    refresh();
+    Future.delayed(Duration(milliseconds: 1500 + rnd.nextInt(2000)), () {
+      if (!mounted || over) return;
+      say('Leo', _replies[rnd.nextInt(_replies.length)]);
+      refresh();
+    });
+  }
+
   Future<void> openRadio() async {
+    final input = TextEditingController();
     await showModalBottomSheet(
       context: context,
       backgroundColor: HuntColors.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (ctx) => SizedBox(
-        height: MediaQuery.of(context).size.height * 0.7,
-        child: Column(children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
-            child: Row(children: [
-              Text('Radio', style: display(28, weight: FontWeight.w900)),
-              Spacer(),
-              Text('Hunters channel', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        void refresh() {
+          if (ctx.mounted) set(() {});
+        }
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.75,
+            child: Column(children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+                child: Row(children: [
+                  Text('Radio', style: display(28, weight: FontWeight.w900)),
+                  Spacer(),
+                  Text('Hunters channel · 2 on air', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+              Expanded(
+                child: ListView(
+                  reverse: true,
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  children: [
+                    for (final m in radio.reversed)
+                      m.who.isEmpty
+                          ? Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Text('${mmss(m.at)} · ${m.text}',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: HuntColors.danger, fontWeight: FontWeight.w800)),
+                            )
+                          : Align(
+                              alignment: m.who == 'You' ? Alignment.centerRight : Alignment.centerLeft,
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(vertical: 6),
+                                child: Column(
+                                    crossAxisAlignment: m.who == 'You' ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                                    children: [
+                                      Text('${m.who} · ${mmss(m.at)}',
+                                          style: TextStyle(
+                                              color: HuntColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                      SizedBox(height: 4),
+                                      Container(
+                                        constraints: BoxConstraints(maxWidth: 280),
+                                        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                        decoration: BoxDecoration(
+                                            color: m.who == 'You' ? HuntColors.hunter : HuntColors.raised,
+                                            borderRadius: BorderRadius.circular(18)),
+                                        child: Text(m.text,
+                                            style: TextStyle(
+                                                fontSize: 16,
+                                                color: m.who == 'You' ? HuntColors.onHunter : HuntColors.text)),
+                                      ),
+                                    ]),
+                              ),
+                            ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 46,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (final q in _quick)
+                      Padding(
+                        padding: EdgeInsets.only(right: 8),
+                        child: ActionChip(label: Text(q), onPressed: () => sendMine(q, refresh)),
+                      ),
+                  ],
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(12, 6, 12, 10),
+                  child: Row(children: [
+                    Expanded(
+                      child: TextField(
+                        controller: input,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (v) {
+                          sendMine(v, refresh);
+                          input.clear();
+                        },
+                        decoration: InputDecoration(hintText: 'Message your team'),
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: () {
+                        sendMine(input.text, refresh);
+                        input.clear();
+                      },
+                      icon: Icon(Icons.send_rounded),
+                    ),
+                  ]),
+                ),
+              ),
             ]),
           ),
-          Expanded(
-            child: ListView(
-              reverse: true,
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                for (final m in radio.reversed)
-                  m.who.isEmpty
-                      ? Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Text('${mmss(m.at)} · ${m.text}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: HuntColors.danger, fontWeight: FontWeight.w800)),
-                        )
-                      : Padding(
-                          padding: EdgeInsets.symmetric(vertical: 6),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${m.who} · ${mmss(m.at)}',
-                                style: TextStyle(color: HuntColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
-                            SizedBox(height: 4),
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(18)),
-                              child: Text(m.text, style: TextStyle(fontSize: 16)),
-                            ),
-                          ]),
-                        ),
-              ],
-            ),
-          ),
-        ]),
-      ),
+        );
+      }),
     );
   }
 
