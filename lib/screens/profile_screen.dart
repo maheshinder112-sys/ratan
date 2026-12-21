@@ -10,6 +10,7 @@ import '../seasons.dart';
 import '../services/game_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'game_history_screen.dart';
 import 'achievements_row.dart';
 import 'friends.dart';
 import 'safety.dart';
@@ -310,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             final hunter = h['role'] == 'hunter';
                             final dt = DateTime.fromMillisecondsSinceEpoch(((h['ms'] ?? 0) as num).toInt());
                             return ListTile(
-                              leading: Icon(hunter ? Icons.gps_fixed : Icons.visibility_off_outlined),
+                              leading: Icon(Icons.route_rounded, color: hunter ? HuntColors.hunter : HuntColors.text),
                               title: Text(
                                   (h['roomName'] ?? '').toString().isNotEmpty
                                       ? '${h['roomName']}'
@@ -318,7 +319,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   overflow: TextOverflow.ellipsis),
                               subtitle: Text('${hunter ? 'Hunter' : 'Hider'} · ${dt.day}/${dt.month} · ${h['result']}',
                                   style: TextStyle(color: HuntColors.muted, fontSize: 12)),
-                              trailing: Text('+${h['xp']} XP'),
+                              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                                Text('+${h['xp']} XP'),
+                                SizedBox(width: 4),
+                                Icon(Icons.chevron_right, color: HuntColors.muted),
+                              ]),
+                              onTap: () => Navigator.push(
+                                  context, MaterialPageRoute(builder: (_) => GameHistoryScreen(h: h))),
                             );
                           }),
                       ]),

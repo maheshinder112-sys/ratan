@@ -785,6 +785,8 @@ class GameService {
         'topKmh': double.parse(top.toStringAsFixed(1)),
         'timeMs': timeMs,
         'trail': snap.data()?['trail'] ?? const [],
+        if (RoundStats.code == code && RoundStats.path.isNotEmpty) 'path': List<num>.from(RoundStats.path),
+        'startedAt': g['startedAt'] ?? 0,
         'ms': nowMs(),
       });
     } catch (_) {}
