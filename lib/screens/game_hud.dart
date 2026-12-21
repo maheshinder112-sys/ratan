@@ -67,9 +67,9 @@ class GameHud extends StatelessWidget {
     final muted = TextStyle(color: HuntColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700);
     String zoneLine() {
       if (zoneAcrossM <= 0) return 'No play area';
-      final a = '${distText(zoneAcrossM)} across';
-      if (shrinkingNow) return '$a · shrinking now';
-      if (nextShrinkMs > 0) return '$a · shrinks in ${mmss(nextShrinkMs)}';
+      final a = 'Zone ${distText(zoneAcrossM)} across';
+      if (shrinkingNow) return '$a\nShrinking now!';
+      if (nextShrinkMs > 0) return '$a\nShrinks in ${mmss(nextShrinkMs)}';
       return a;
     }
 
@@ -118,18 +118,19 @@ class GameHud extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: nextPingMs == null ? 0 : pingProgress,
                       minHeight: 7,
-                      backgroundColor: HuntColors.raised,
+                      backgroundColor: HuntColors.line,
                       valueColor: AlwaysStoppedAnimation(accent),
                     ),
                   ),
                   SizedBox(height: 8),
                   Text(zoneLine(),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: shrinkingNow || (nextShrinkMs > 0 && nextShrinkMs < 60000) ? HuntColors.danger : HuntColors.muted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600)),
+                          fontSize: 12,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700)),
                 ]),
               ),
             ),
@@ -154,7 +155,7 @@ class GameHud extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: frac,
                   minHeight: 7,
-                  backgroundColor: HuntColors.raised,
+                  backgroundColor: HuntColors.line,
                   valueColor: AlwaysStoppedAnimation(HuntColors.hider),
                 ),
               ),
@@ -178,12 +179,14 @@ class PingFlash extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = t < 0.12 ? t / 0.12 : (t > 1.3 ? (1 - (t - 1.3) / 0.5).clamp(0.0, 1.0) : 1.0);
     final s = 0.85 + 0.15 * Curves.easeOutBack.transform((t / 0.4).clamp(0.0, 1.0));
-    final red = HuntColors.danger;
+    const red = Color(0xFFC81E1E);
     return IgnorePointer(
-      child: Opacity(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Opacity(
         opacity: a,
         child: Container(
-          color: Color.lerp(red, Colors.black, 0.25)!.withOpacity(0.94),
+          color: red.withOpacity(0.95),
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: 28),
           child: Transform.scale(
@@ -198,6 +201,7 @@ class PingFlash extends StatelessWidget {
             ]),
           ),
         ),
+      ),
       ),
     );
   }
