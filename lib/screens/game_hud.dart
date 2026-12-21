@@ -209,7 +209,8 @@ class PingFlash extends StatelessWidget {
                     ]),
                   ),
                   SizedBox(height: 10),
-                  ShaderMask(
+                  FittedBox(
+                    child: ShaderMask(
                     shaderCallback: (r) => LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -220,6 +221,7 @@ class PingFlash extends StatelessWidget {
                           Shadow(color: blue.withOpacity(0.9), blurRadius: 30),
                           Shadow(color: blue.withOpacity(0.6), blurRadius: 60),
                         ])),
+                  ),
                   ),
                   SizedBox(height: 8),
                   Text(hunter ? 'Check the map. Go get them.' : 'Hunters saw where you were. Move!',

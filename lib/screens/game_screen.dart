@@ -1127,7 +1127,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
                 }),
                 SizedBox(height: 10),
                 SizedBox(
-                  height: 70,
+                  height: 84,
                   child: hiders.isEmpty
                       ? Center(child: Text('Everyone is tagged!', style: TextStyle(fontWeight: FontWeight.w800)))
                       : ListView(scrollDirection: Axis.horizontal, children: [
@@ -1178,7 +1178,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           minimumSize: Size(0, 56),
-                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          padding: EdgeInsets.symmetric(horizontal: 14),
                           side: BorderSide(color: HuntColors.hunter.withOpacity(widget.me.power('radar') > 0 ? 0.9 : 0.3)),
                         ),
                         onPressed: widget.me.power('radar') <= 0
@@ -1194,7 +1194,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
                                 }
                               },
                         icon: Icon(Icons.radar, color: HuntColors.hunter),
-                        label: Text('Radar ×${widget.me.power('radar')}',
+                        label: Text('×${widget.me.power('radar')}',
                             style: TextStyle(fontWeight: FontWeight.w900, color: HuntColors.text)),
                       ),
                     ),
@@ -1205,7 +1205,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
                         child: ElevatedButton.icon(
                           onPressed: hiders.isEmpty ? null : () => catchFlow(hiders),
                           icon: Icon(Icons.back_hand_rounded),
-                          label: Text('I caught someone'),
+                          label: FittedBox(child: Text('I caught someone')),
                         ),
                       ),
                     ),
@@ -1360,7 +1360,9 @@ class HiderView extends StatelessWidget {
               SizedBox(height: 10),
               _RoleBadge(
                 label: 'RUNNER',
-                sub: team.isEmpty ? 'Stay hidden' : 'Team: ${team.map((p) => p.name).join(', ')}',
+                sub: team.where((p) => !p.isHunter).isEmpty
+                    ? 'Stay hidden'
+                    : 'Team: ${team.where((p) => !p.isHunter).map((p) => p.name).join(', ')}',
                 icon: Icons.directions_run_rounded,
                 color: HuntColors.hider,
               ),
@@ -1461,8 +1463,9 @@ class HiderView extends StatelessWidget {
                       height: 54,
                       child: OutlinedButton.icon(
                         onPressed: iGotTagged,
+                        style: OutlinedButton.styleFrom(minimumSize: Size(0, 54), padding: EdgeInsets.symmetric(horizontal: 12)),
                         icon: Icon(Icons.back_hand_outlined),
-                        label: Text('I got tagged'),
+                        label: FittedBox(child: Text('I got tagged')),
                       ),
                     ),
                   ),
@@ -1472,8 +1475,9 @@ class HiderView extends StatelessWidget {
                       height: 54,
                       child: ElevatedButton.icon(
                         onPressed: showCode,
+                        style: ElevatedButton.styleFrom(minimumSize: Size(0, 54), padding: EdgeInsets.symmetric(horizontal: 12)),
                         icon: Icon(Icons.qr_code_2_rounded),
-                        label: Text('My code ${me.catchCode}'),
+                        label: FittedBox(child: Text('My code ${me.catchCode}')),
                       ),
                     ),
                   ),

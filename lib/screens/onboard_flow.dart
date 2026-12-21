@@ -294,7 +294,7 @@ class _LocationIntroScreenState extends State<LocationIntroScreen> with TickerPr
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final wallH = size.height * 0.56;
+    final wallH = size.height * 0.45;
     final bg = HuntColors.bg;
     return Scaffold(
       backgroundColor: bg,
@@ -318,8 +318,8 @@ class _LocationIntroScreenState extends State<LocationIntroScreen> with TickerPr
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [bg.withOpacity(0.85), bg.withOpacity(0.15), bg.withOpacity(0.35), bg],
-                  stops: const [0, 0.25, 0.62, 1],
+                  colors: [bg.withOpacity(0.85), bg.withOpacity(0.1), bg.withOpacity(0.55), bg],
+                  stops: const [0, 0.22, 0.7, 1],
                 ),
               ),
             ),
