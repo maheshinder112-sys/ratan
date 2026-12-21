@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../prefs.dart';
@@ -169,7 +171,8 @@ class GameHud extends StatelessWidget {
   }
 }
 
-/// Full-screen flash when a ping goes out.
+/// Full-screen ping moment in HUNT style: a blue sonar sweep with rings
+/// rushing out from the middle and a glowing PING.
 class PingFlash extends StatelessWidget {
   final double t; // seconds since the ping, 0..1.8
   final bool hunter;
@@ -177,32 +180,129 @@ class PingFlash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final a = t < 0.12 ? t / 0.12 : (t > 1.3 ? (1 - (t - 1.3) / 0.5).clamp(0.0, 1.0) : 1.0);
-    final s = 0.85 + 0.15 * Curves.easeOutBack.transform((t / 0.4).clamp(0.0, 1.0));
-    const red = Color(0xFFC81E1E);
+    final a = t < 0.15 ? t / 0.15 : (t > 1.35 ? (1 - (t - 1.35) / 0.45).clamp(0.0, 1.0) : 1.0);
+    final pop = Curves.easeOutBack.transform((t / 0.45).clamp(0.0, 1.0));
+    const blue = Color(0xFF5CC8FF);
     return IgnorePointer(
       child: Material(
         type: MaterialType.transparency,
         child: Opacity(
-        opacity: a,
-        child: Container(
-          color: red.withOpacity(0.95),
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 28),
-          child: Transform.scale(
-            scale: s,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(hunter ? 'RUNNERS REVEALED' : 'YOUR SPOT WAS SENT',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 2.5)),
-              SizedBox(height: 4),
-              FittedBox(child: Text('Ping!', style: display(110, weight: FontWeight.w900, color: Colors.white))),
-              Text(hunter ? 'Check the map. Go get them.' : 'Hunters can see where you were. Move!',
-                  style: TextStyle(color: Colors.white.withOpacity(0.85), fontWeight: FontWeight.w700, fontSize: 15)),
-            ]),
+          opacity: a,
+          child: CustomPaint(
+            painter: _SonarPainter(t),
+            child: Center(
+              child: Transform.scale(
+                scale: 0.8 + 0.2 * pop,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: blue.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: blue.withOpacity(0.6)),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.radar, size: 16, color: blue),
+                      SizedBox(width: 6),
+                      Text(hunter ? 'RUNNERS REVEALED' : 'YOUR SPOT WAS SENT',
+                          style: TextStyle(color: blue, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 2.2)),
+                    ]),
+                  ),
+                  SizedBox(height: 10),
+                  ShaderMask(
+                    shaderCallback: (r) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.white, blue],
+                    ).createShader(r),
+                    child: Text('PING',
+                        style: display(96, weight: FontWeight.w900, color: Colors.white, letterSpacing: 6, shadows: [
+                          Shadow(color: blue.withOpacity(0.9), blurRadius: 30),
+                          Shadow(color: blue.withOpacity(0.6), blurRadius: 60),
+                        ])),
+                  ),
+                  SizedBox(height: 8),
+                  Text(hunter ? 'Check the map. Go get them.' : 'Hunters saw where you were. Move!',
+                      style: TextStyle(color: Colors.white.withOpacity(0.9), fontWeight: FontWeight.w700, fontSize: 16)),
+                ]),
+              ),
+            ),
           ),
         ),
       ),
-      ),
     );
   }
+}
+
+class _SonarPainter extends CustomPainter {
+  final double t;
+  _SonarPainter(this.t);
+
+  @override
+  void paint(Canvas c, Size s) {
+    const blue = Color(0xFF5CC8FF);
+    final o = s.center(Offset.zero);
+    final maxR = s.longestSide * 0.75;
+    // dark glass behind
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF05080D).withOpacity(0.80));
+    c.drawCircle(
+        o,
+        maxR,
+        Paint()
+          ..shader = RadialGradient(colors: [blue.withOpacity(0.28), blue.withOpacity(0.0)], stops: const [0, 0.6])
+              .createShader(Rect.fromCircle(center: o, radius: maxR)));
+    // fixed radar grid
+    final grid = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = blue.withOpacity(0.16);
+    for (var k = 1; k <= 4; k++) {
+      c.drawCircle(o, s.shortestSide * 0.16 * k, grid);
+    }
+    c.drawLine(Offset(o.dx, 0), Offset(o.dx, s.height), grid);
+    c.drawLine(Offset(0, o.dy), Offset(s.width, o.dy), grid);
+    // rotating sweep
+    final ang = t * 4.2 - pi / 2;
+    final sweepR = s.shortestSide * 0.64;
+    c.drawArc(
+        Rect.fromCircle(center: o, radius: sweepR),
+        ang - 0.9,
+        0.9,
+        true,
+        Paint()
+          ..shader = SweepGradient(
+            startAngle: ang - 0.9,
+            endAngle: ang,
+            colors: [blue.withOpacity(0.0), blue.withOpacity(0.35)],
+            transform: GradientRotation(0),
+          ).createShader(Rect.fromCircle(center: o, radius: sweepR)));
+    c.drawLine(o, o + Offset(cos(ang), sin(ang)) * sweepR,
+        Paint()
+          ..strokeWidth = 2
+          ..color = blue.withOpacity(0.8));
+    // rings rushing out
+    for (var k = 0; k < 4; k++) {
+      final u = (t - k * 0.16) / 1.3;
+      if (u <= 0 || u >= 1) continue;
+      c.drawCircle(
+          o,
+          maxR * Curves.easeOutCubic.transform(u),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3 * (1 - u) + 1
+            ..color = blue.withOpacity(0.85 * (1 - u)));
+    }
+    // blips
+    final rnd = Random(7);
+    for (var i = 0; i < 6; i++) {
+      final ba = rnd.nextDouble() * 2 * pi, br = s.shortestSide * (0.18 + rnd.nextDouble() * 0.42);
+      final p = o + Offset(cos(ba), sin(ba)) * br;
+      final lit = ((t * 4.2 - pi / 2 - ba) % (2 * pi)) < 1.2 ? 1.0 : 0.35;
+      c.drawCircle(p, 4, Paint()..color = Colors.white.withOpacity(0.9 * lit));
+      c.drawCircle(p, 10, Paint()..color = blue.withOpacity(0.35 * lit));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SonarPainter o) => o.t != t;
 }

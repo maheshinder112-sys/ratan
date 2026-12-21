@@ -11,6 +11,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import '../prefs.dart';
 import '../fx.dart';
+import '../ui/fx.dart' show display;
 import '../levels.dart';
 import '../plans.dart';
 import '../seasons.dart';
@@ -30,6 +31,7 @@ import 'safety.dart';
 import 'subscription_screen.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:vibration/vibration.dart';
+import 'package:torch_light/torch_light.dart';
 
 class GameScreen extends StatefulWidget {
   final String code;
@@ -65,6 +67,21 @@ class _GameScreenState extends State<GameScreen> {
   int shrinkStep = 0;
   int shrinkWarned = 0;
   int flashSlot = -2; // last ping slot we flashed for
+  bool torchOn = false;
+
+  Future<void> toggleTorch() async {
+    try {
+      if (torchOn) {
+        await TorchLight.disableTorch();
+      } else {
+        await TorchLight.enableTorch();
+      }
+      HapticFeedback.selectionClick();
+      if (mounted) setState(() => torchOn = !torchOn);
+    } catch (_) {
+      if (mounted) toast(context, 'This phone has no torch we can use');
+    }
+  }
   int flashAt = 0;
   final seenPings = <String, int>{};
   final seenCaught = <String>{};
@@ -288,7 +305,7 @@ class _GameScreenState extends State<GameScreen> {
     if (pos == null) return;
     final active = !m.caught || m.isHunter;
     if (!active) return;
-    if (g.startedAt > 0 && t >= g.startedAt) RoundStats.track(widget.code, pos.latitude, pos.longitude, t);
+    if (g.startedAt > 0 && t >= g.startedAt) RoundStats.track(widget.code, pos.latitude, pos.longitude, t, g.startedAt);
 
     // Live position for teammates (and for hunters if I leave the zone).
     if (t - lastLive > 10000) {
@@ -408,6 +425,7 @@ class _GameScreenState extends State<GameScreen> {
     _tick?.cancel();
     _shake?.cancel();
     TeamRadio.instance.leave();
+    if (torchOn) TorchLight.disableTorch().catchError((_) {});
     super.dispose();
   }
 
@@ -439,32 +457,38 @@ class _GameScreenState extends State<GameScreen> {
         child: Stack(children: [
         view,
         Positioned(
-          right: 16,
+          right: 14,
           top: MediaQuery.of(context).padding.top + 184,
           child: Column(children: [
-            FloatingActionButton.small(
-              heroTag: 'sos',
-              tooltip: 'Safety / SOS',
-              backgroundColor: HuntColors.danger,
-              onPressed: () => openSafetySheet(context, g, m),
-              child: Text('SOS',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+            GestureDetector(
+              onTap: () => openSafetySheet(context, g, m),
+              child: Container(
+                width: 50,
+                height: 50,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: HuntColors.danger,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withOpacity(0.85), width: 2),
+                  boxShadow: [BoxShadow(color: HuntColors.danger.withOpacity(0.55), blurRadius: 16)],
+                ),
+                child: Text('SOS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+              ),
             ),
-            SizedBox(height: 6),
-            GlassFab(
-              heroTag: 'chat',
-              tooltip: 'Team chat',
-              backgroundColor: HuntColors.surface,
-              onPressed: () => openTeamChat(context, widget.code, m),
-              child: Icon(Icons.forum_outlined, color: HuntColors.text),
-            ),
-            SizedBox(height: 6),
-            GlassFab(
-              heroTag: 'emote',
-              tooltip: 'Emotes',
-              backgroundColor: HuntColors.surface,
-              onPressed: openEmotes,
-              child: Icon(Icons.emoji_emotions_outlined, color: HuntColors.text),
+            SizedBox(height: 10),
+            Glass(
+              radius: BorderRadius.circular(28),
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _RailButton(icon: Icons.forum_rounded, tip: 'Team chat', onTap: () => openTeamChat(context, widget.code, m)),
+                _RailButton(icon: Icons.emoji_emotions_rounded, tip: 'Emotes', onTap: openEmotes),
+                _RailButton(
+                  icon: torchOn ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded,
+                  tip: torchOn ? 'Torch off' : 'Torch on',
+                  on: torchOn,
+                  onTap: toggleTorch,
+                ),
+              ]),
             ),
             if (g.modeId != 'imposter') ...[
               SizedBox(height: 10),
@@ -474,8 +498,8 @@ class _GameScreenState extends State<GameScreen> {
         ),
         if (g.modeId != 'imposter')
           Positioned(
-            right: 70,
-            top: MediaQuery.of(context).padding.top + 184 + 3 * 46 + 18,
+            right: 76,
+            top: MediaQuery.of(context).padding.top + 184 + 50 + 10 + 3 * 48 + 8 + 14,
             child: ValueListenableBuilder<Set<int>>(
               valueListenable: TeamRadio.instance.talking,
               builder: (_, ids, __) => AnimatedSwitcher(
@@ -539,6 +563,73 @@ String agoText(int pingAt) {
   final s = (nowMs() - pingAt) ~/ 1000;
   if (s < 60) return '${s}s ago';
   return '${s ~/ 60}m ago';
+}
+
+class _RailButton extends StatelessWidget {
+  final IconData icon;
+  final String tip;
+  final VoidCallback onTap;
+  final bool on;
+  const _RailButton({required this.icon, required this.tip, required this.onTap, this.on = false});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tip,
+        child: InkWell(
+          customBorder: CircleBorder(),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: Duration(milliseconds: 200),
+            width: 48,
+            height: 48,
+            margin: EdgeInsets.symmetric(horizontal: 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: on ? HuntColors.hunter : Colors.transparent,
+              boxShadow: on ? [BoxShadow(color: HuntColors.hunter.withOpacity(0.6), blurRadius: 14)] : null,
+            ),
+            child: Icon(icon, color: on ? HuntColors.onHunter : HuntColors.text, size: 23),
+          ),
+        ),
+      );
+}
+
+/// "HUNTER" / "RUNNER" badge under the HUD.
+class _RoleBadge extends StatelessWidget {
+  final String label, sub;
+  final IconData icon;
+  final Color color;
+  const _RoleBadge({required this.label, required this.sub, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        radius: BorderRadius.circular(99),
+        padding: EdgeInsets.fromLTRB(10, 7, 14, 7),
+        border: Border.all(color: color.withOpacity(0.7)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle, boxShadow: [
+              BoxShadow(color: color.withOpacity(0.6), blurRadius: 10),
+            ]),
+            child: Icon(icon, size: 14, color: HuntColors.bg),
+          ),
+          SizedBox(width: 8),
+          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 12.5, letterSpacing: 1.5)),
+          if (sub.isNotEmpty) ...[
+            SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 180),
+              child: Text(sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w700, fontSize: 12)),
+            ),
+          ],
+        ]),
+      );
 }
 
 class _TopBar extends StatelessWidget {
@@ -954,24 +1045,15 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _TopBar(game: g, color: HuntColors.hunter, onExit: widget.onExit, players: widget.players),
               SizedBox(height: 10),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: widget.spectator ? HuntColors.raised : HuntColors.hunter,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(widget.spectator ? 'YOU WERE CAUGHT · SPECTATOR' : 'YOU ARE A HUNTER',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
-                        color: widget.spectator ? HuntColors.text : HuntColors.bg)),
-              ),
+              widget.spectator
+                  ? _RoleBadge(label: 'SPECTATOR', sub: 'You were tagged', icon: Icons.visibility_rounded, color: HuntColors.muted)
+                  : _RoleBadge(label: 'HUNTER', sub: 'Find the runners', icon: Icons.gps_fixed_rounded, color: HuntColors.hunter),
             ]),
           ),
         ),
         Positioned(
           right: 16,
-          bottom: widget.spectator ? 176 : 306,
+          bottom: widget.spectator ? 216 : 290,
           child: GlassFab(
             heroTag: 'fit',
             tooltip: 'Show everyone',
@@ -982,7 +1064,7 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
         ),
         Positioned(
           right: 16,
-          bottom: widget.spectator ? 120 : 250,
+          bottom: widget.spectator ? 160 : 234,
           child: GlassFab(
             heroTag: 'me',
             backgroundColor: HuntColors.surface,
@@ -996,102 +1078,138 @@ class _HunterViewState extends State<HunterView> with SingleTickerProviderStateM
         Align(
           alignment: Alignment.bottomCenter,
           child: Glass(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 24),
-            radius: BorderRadius.vertical(top: Radius.circular(22)),
+            padding: EdgeInsets.fromLTRB(16, 14, 16, 16),
+            radius: BorderRadius.vertical(top: Radius.circular(26)),
             border: Border(top: BorderSide(color: HuntColors.line)),
             tint: HuntColors.bg,
-            opacity: 0.62,
+            opacity: 0.72,
             child: SafeArea(
               top: false,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  Expanded(
-                    child: Text('Hiders left: ${hiders.length}',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  ),
-                  Text('$caughtCount caught',
-                      style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-                ]),
                 Builder(builder: (_) {
-                  if (myPos == null) return SizedBox.shrink();
                   Player? best;
                   double bestD = double.infinity;
-                  for (final h in hiders) {
-                    final la = h.exposed ? h.liveLat : h.lat;
-                    final lo = h.exposed ? h.liveLng : h.lng;
-                    if (la == null || lo == null) continue;
-                    final d = Geolocator.distanceBetween(myPos.latitude, myPos.longitude, la, lo);
-                    if (d < bestD) {
-                      bestD = d;
-                      best = h;
+                  if (myPos != null) {
+                    for (final h in hiders) {
+                      final la = h.exposed ? h.liveLat : h.lat;
+                      final lo = h.exposed ? h.liveLng : h.lng;
+                      if (la == null || lo == null) continue;
+                      final d = Geolocator.distanceBetween(myPos.latitude, myPos.longitude, la, lo);
+                      if (d < bestD) {
+                        bestD = d;
+                        best = h;
+                      }
                     }
                   }
-                  if (best == null) return SizedBox.shrink();
-                  final dist = distText(bestD);
-                  return Padding(
-                    padding: EdgeInsets.only(top: 6),
-                    child: Row(children: [
-                      Icon(Icons.near_me_outlined, size: 16, color: HuntColors.hunter),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                            'Nearest: ${best.name} · $dist ${best.exposed ? '(live)' : '(${agoText(best.pingAt)})'}',
-                            style: TextStyle(fontSize: 13)),
-                      ),
-                    ]),
-                  );
-                }),
-                SizedBox(height: 8),
-                SizedBox(
-                  height: 34,
-                  child: ListView(scrollDirection: Axis.horizontal, children: [
-                    for (final h in hiders)
+                  final nb = best;
+                  return Row(children: [
+                    Text('RUNNERS', style: TextStyle(color: HuntColors.muted, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.6)),
+                    SizedBox(width: 8),
+                    Text('${hiders.length} left · $caughtCount tagged',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    Spacer(),
+                    if (nb != null)
                       GestureDetector(
-                        onTap: h.lat == null ? null : () => map.move(LatLng(h.lat!, h.lng!), 17),
+                        onTap: () => routeToHider(nb, LatLng(nb.exposed ? nb.liveLat! : nb.lat!, nb.exposed ? nb.liveLng! : nb.lng!)),
                         child: Container(
-                          margin: EdgeInsets.only(right: 8),
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          alignment: Alignment.center,
+                          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: HuntColors.text.withOpacity(h.lat == null ? 0.06 : 0.16),
-                            borderRadius: BorderRadius.circular(17),
-                            border: Border.all(color: HuntColors.text.withOpacity(h.lat == null ? 0.3 : 0.8)),
-                          ),
-                          child: Text(h.lat == null ? '${h.name} · waiting for GPS' : '${h.name} · ${agoText(h.pingAt)}',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              color: HuntColors.hunter.withOpacity(0.15), borderRadius: BorderRadius.circular(99)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.near_me_rounded, size: 14, color: HuntColors.hunter),
+                            SizedBox(width: 4),
+                            Text('${nb.name} ${distText(bestD)}',
+                                style: TextStyle(color: HuntColors.hunter, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                          ]),
                         ),
                       ),
-                  ]),
+                  ]);
+                }),
+                SizedBox(height: 10),
+                SizedBox(
+                  height: 70,
+                  child: hiders.isEmpty
+                      ? Center(child: Text('Everyone is tagged!', style: TextStyle(fontWeight: FontWeight.w800)))
+                      : ListView(scrollDirection: Axis.horizontal, children: [
+                          for (final h in hiders)
+                            GestureDetector(
+                              onTap: h.lat == null ? null : () => map.move(LatLng(h.lat!, h.lng!), 17),
+                              child: Container(
+                                width: 66,
+                                margin: EdgeInsets.only(right: 6),
+                                child: Column(children: [
+                                  Container(
+                                    padding: EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                          color: h.exposed
+                                              ? HuntColors.danger
+                                              : (h.lat == null ? HuntColors.line : HuntColors.text.withOpacity(0.8)),
+                                          width: 2),
+                                    ),
+                                    child: Opacity(
+                                      opacity: h.lat == null ? 0.5 : 1,
+                                      child: Avatar(h.initials,
+                                          photo: h.photo, color: HuntColors.text, bg: HuntColors.raised, size: 36),
+                                    ),
+                                  ),
+                                  SizedBox(height: 3),
+                                  Text(h.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                                  Text(h.exposed ? 'LIVE' : (h.lat == null ? 'no GPS' : agoText(h.pingAt)),
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: h.exposed ? HuntColors.danger : HuntColors.muted)),
+                                ]),
+                              ),
+                            ),
+                        ]),
                 ),
                 if (!widget.spectator) ...[
-                  SizedBox(height: 14),
+                  SizedBox(height: 12),
                   Row(children: [
+                    SizedBox(
+                      height: 56,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: Size(0, 56),
+                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          side: BorderSide(color: HuntColors.hunter.withOpacity(widget.me.power('radar') > 0 ? 0.9 : 0.3)),
+                        ),
+                        onPressed: widget.me.power('radar') <= 0
+                            ? null
+                            : () async {
+                                final ok = await GameService.usePower(g.code, widget.me, 'radar');
+                                if (context.mounted) {
+                                  if (ok) {
+                                    showFx(context, 'RADAR', icon: Icons.radar, color: HuntColors.hunter, sub: 'Runner spots incoming');
+                                  } else {
+                                    toast(context, 'No Radar left');
+                                  }
+                                }
+                              },
+                        icon: Icon(Icons.radar, color: HuntColors.hunter),
+                        label: Text('Radar ×${widget.me.power('radar')}',
+                            style: TextStyle(fontWeight: FontWeight.w900, color: HuntColors.text)),
+                      ),
+                    ),
+                    SizedBox(width: 10),
                     Expanded(
-                      child: PowerButton(
-                        icon: Icons.radar,
-                        label: 'Radar',
-                        sub: 'reveal everyone now',
-                        count: widget.me.power('radar'),
-                        color: HuntColors.hunter,
-                        onTap: () async {
-                          final ok =
-                              await GameService.usePower(g.code, widget.me, 'radar');
-                          if (context.mounted) {
-                            if (ok) {
-                              showFx(context, 'RADAR', icon: Icons.radar, color: HuntColors.hunter, sub: 'Hider locations incoming');
-                            } else {
-                              toast(context, 'No Radar left');
-                            }
-                          }
-                        },
+                      child: SizedBox(
+                        height: 56,
+                        child: ElevatedButton.icon(
+                          onPressed: hiders.isEmpty ? null : () => catchFlow(hiders),
+                          icon: Icon(Icons.back_hand_rounded),
+                          label: Text('I caught someone'),
+                        ),
                       ),
                     ),
                   ]),
-                  SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: hiders.isEmpty ? null : () => catchFlow(hiders),
-                    child: Text('I caught someone!'),
-                  ),
                 ],
               ]),
             ),
@@ -1180,206 +1298,237 @@ class HiderView extends StatelessWidget {
       }
     }
 
+    Future<void> iGotTagged() async {
+      final hunters = players.where((p) => p.isHunter).toList();
+      final h = await showGlassSheet<Player>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [
+            Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            SizedBox(height: 8),
+            for (final p in hunters)
+              ListTile(
+                leading: Avatar(p.initials, photo: p.photo, color: HuntColors.hunter, bg: HuntColors.hunterSoft),
+                title: Text(p.name),
+                onTap: () => Navigator.pop(ctx, p),
+              ),
+          ]),
+        ),
+      );
+      if (h == null || !context.mounted) return;
+      if (!await confirm(context, 'Tagged by ${h.name}?', 'You will be out of this round.')) return;
+      await GameService.selfTag(game.code, game, h.uid);
+    }
+
+    void showCode() => showGlassSheet<void>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('Got tagged?', style: display(24, weight: FontWeight.w900)),
+                SizedBox(height: 6),
+                Text('Show this QR to the hunter, or tell them the code.',
+                    textAlign: TextAlign.center, style: TextStyle(color: HuntColors.muted)),
+                SizedBox(height: 16),
+                Container(
+                  padding: EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                  child: QrImageView(data: 'HUNT|${game.code}|${me.uid}|${me.catchCode}', size: 190, padding: EdgeInsets.zero),
+                ),
+                SizedBox(height: 14),
+                Text(me.catchCode, style: display(34, weight: FontWeight.w900, letterSpacing: 8)),
+              ]),
+            ),
+          ),
+        );
+
+    final gps = LocationService.instance.last;
+    final danger = near != null && near < alertM;
+    final status = me.ghostNext
+        ? 'Ghost ON: your next ping is skipped'
+        : (me.decoyNext ? 'Decoy ON: next ping goes to a fake spot' : (headStart ? 'Run and hide before time runs out' : 'Keep moving, stay hidden'));
     return Scaffold(
       backgroundColor: HuntColors.bg,
-      body: SafeArea(
-        child: ListView(padding: EdgeInsets.all(16), children: [
-          _TopBar(game: game, color: HuntColors.hider, onExit: onExit, players: players),
-          SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                  color: HuntColors.hider, borderRadius: BorderRadius.circular(8)),
-              child: Text('YOU ARE A HIDER',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 12, color: HuntColors.bg)),
-            ),
-          ),
-          SizedBox(height: 20),
-          Center(
-            child: SizedBox(
-              width: 200,
-              height: 200,
-              child: Stack(alignment: Alignment.center, children: [
-                SizedBox(
-                  width: 180,
-                  height: 180,
-                  child: CircularProgressIndicator(
-                    value: progress,
-                    strokeWidth: 10,
-                    color: HuntColors.hider,
-                    backgroundColor: HuntColors.raised,
-                  ),
-                ),
-                Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(mmss(left),
-                      style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
-                  Text(headStart ? 'head start left' : 'until hunters see you',
-                      style: TextStyle(color: HuntColors.muted, fontSize: 12)),
-                ]),
-              ]),
-            ),
-          ),
-          SizedBox(height: 12),
-          Center(
-            child: Text(
-              me.ghostNext
-                  ? 'Ghost ON: next ping will be skipped'
-                  : (me.decoyNext ? 'Decoy ON: next ping goes to a fake spot' : 'Keep moving, stay hidden'),
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-          ),
-          SizedBox(height: 12),
-          Builder(builder: (_) {
-            final gps = LocationService.instance.last;
-            final ok = gps != null;
-            final c = ok ? HuntColors.text : HuntColors.danger;
-            return Container(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: card(color: c.withOpacity(0.08), border: c.withOpacity(0.6)),
-              child: Row(children: [
-                Icon(ok ? Icons.gps_fixed : Icons.gps_off, color: c, size: 20),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                      ok
-                          ? 'GPS OK · your last ping: ${agoText(me.pingAt)}'
-                          : 'Waiting for GPS... keep Location ON and HUNT open',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                ),
-              ]),
-            );
-          }),
-          SizedBox(height: 16),
-          _HiderMap(game: game, players: players, me: me),
-          SizedBox(height: 16),
-          if (near != null && near < alertM)
-            Container(
-              padding: EdgeInsets.all(14),
-              decoration: card(color: HuntColors.danger.withOpacity(0.1), border: HuntColors.danger.withOpacity(0.5)),
-              child: Row(children: [
-                Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text('A hunter is within ${distText(near)}. Move now!',
-                      style: TextStyle(fontSize: 14)),
-                ),
-              ]),
-            ),
-          SizedBox(height: 16),
-          Text('POWER-UPS',
-              style: TextStyle(
-                  color: HuntColors.muted, fontWeight: FontWeight.w700, letterSpacing: 1)),
-          SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: PowerButton(
-                icon: Icons.blur_on,
-                label: 'Ghost',
-                sub: '1 ping skip',
-                count: me.power('ghost'),
-                color: HuntColors.hider,
-                onTap: me.ghostNext ? null : () => use('ghost', 'Ghost ON — your next ping won\'t be sent'),
-              ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: PowerButton(
-                icon: Icons.scatter_plot,
-                label: 'Decoy',
-                sub: 'fake location',
-                count: me.power('decoy'),
-                color: HuntColors.hider,
-                onTap: me.decoyNext ? null : () => use('decoy', 'Decoy ON — hunters will go the wrong way'),
-              ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: PowerButton(
-                icon: Icons.ac_unit,
-                label: 'Freeze',
-                sub: '1 min map freeze',
-                count: me.power('freeze'),
-                color: HuntColors.hider,
-                onTap: () => use('freeze', 'Hunters\' map frozen for 1 min!'),
-              ),
-            ),
-          ]),
-          SizedBox(height: 16),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
-            onPressed: () async {
-              final hunters = players.where((p) => p.isHunter).toList();
-              final h = await showGlassSheet<Player>(
-                context: context,
-                builder: (ctx) => SafeArea(
-                  child: ListView(shrinkWrap: true, padding: EdgeInsets.all(16), children: [
-                    Text('Who tagged you?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                    SizedBox(height: 8),
-                    for (final p in hunters)
-                      ListTile(
-                        leading: Avatar(p.initials, photo: p.photo, color: HuntColors.hunter, bg: HuntColors.hunterSoft),
-                        title: Text(p.name),
-                        onTap: () => Navigator.pop(ctx, p),
-                      ),
-                  ]),
-                ),
-              );
-              if (h == null || !context.mounted) return;
-              if (!await confirm(context, 'Tagged by ${h.name}?', 'You will be out of this round.')) return;
-              await GameService.selfTag(game.code, game, h.uid);
-            },
-            icon: Icon(Icons.back_hand_outlined),
-            label: Text('I got tagged'),
-          ),
-          SizedBox(height: 12),
-          Container(
+      body: Stack(children: [
+        Positioned.fill(child: _HiderMap(game: game, players: players, me: me, full: true)),
+        SafeArea(
+          child: Padding(
             padding: EdgeInsets.all(16),
-            decoration: card(),
-            child: Row(children: [
-              Container(
-                padding: EdgeInsets.all(6),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                child: QrImageView(
-                  data: 'HUNT|${game.code}|${me.uid}|${me.catchCode}',
-                  size: 96,
-                  padding: EdgeInsets.zero,
-                ),
-              ),
-              SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Caught? Show this QR to the hunter, or tell them the code:',
-                      style: TextStyle(color: HuntColors.muted, fontSize: 13)),
-                  SizedBox(height: 6),
-                  Text(me.catchCode,
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 4)),
-                ]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _TopBar(game: game, color: HuntColors.hider, onExit: onExit, players: players),
+              SizedBox(height: 10),
+              _RoleBadge(
+                label: 'RUNNER',
+                sub: team.isEmpty ? 'Stay hidden' : 'Team: ${team.map((p) => p.name).join(', ')}',
+                icon: Icons.directions_run_rounded,
+                color: HuntColors.hider,
               ),
             ]),
           ),
-          SizedBox(height: 12),
-          Text(
-            team.isEmpty
-                ? 'No one else on your team'
-                : 'Team: ${team.map((p) => p.caught ? '${p.name} (caught)' : p.name).join(', ')}',
-            style: TextStyle(color: HuntColors.muted, fontSize: 13),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Glass(
+            padding: EdgeInsets.fromLTRB(16, 14, 16, 16),
+            radius: BorderRadius.vertical(top: Radius.circular(26)),
+            border: Border(top: BorderSide(color: danger ? HuntColors.danger : HuntColors.line)),
+            tint: HuntColors.bg,
+            opacity: 0.74,
+            child: SafeArea(
+              top: false,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (danger)
+                  Container(
+                    margin: EdgeInsets.only(bottom: 10),
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: HuntColors.danger.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: HuntColors.danger),
+                    ),
+                    child: Row(children: [
+                      Icon(Icons.warning_amber_rounded, color: HuntColors.danger),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text('A hunter is within ${distText(near ?? 0)}. Move now!',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                    ]),
+                  ),
+                Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(status, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 3),
+                      Row(children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: gps != null ? const Color(0xFF3DD68C) : HuntColors.danger,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            gps != null ? 'GPS on · last ping ${agoText(me.pingAt)}' : 'Waiting for GPS. Keep Location on',
+                            style: TextStyle(color: HuntColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                  SizedBox(width: 8),
+                  SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: Stack(alignment: Alignment.center, children: [
+                      CircularProgressIndicator(
+                        value: progress,
+                        strokeWidth: 5,
+                        backgroundColor: HuntColors.line,
+                        valueColor: AlwaysStoppedAnimation(HuntColors.hunter),
+                      ),
+                      Icon(Icons.radar, size: 22, color: HuntColors.hunter),
+                    ]),
+                  ),
+                ]),
+                SizedBox(height: 12),
+                Row(children: [
+                  for (final (key, icon, label, msg) in [
+                    ('ghost', Icons.blur_on, 'Ghost', 'Ghost ON: your next ping won\'t be sent'),
+                    ('decoy', Icons.scatter_plot, 'Decoy', 'Decoy ON: hunters will go the wrong way'),
+                    ('freeze', Icons.ac_unit, 'Freeze', 'Hunters\' map frozen for 1 min!'),
+                  ]) ...[
+                    Expanded(
+                      child: _PowerChip(
+                        icon: icon,
+                        label: label,
+                        count: me.power(key),
+                        armed: (key == 'ghost' && me.ghostNext) || (key == 'decoy' && me.decoyNext),
+                        onTap: () => use(key, msg),
+                      ),
+                    ),
+                    if (key != 'freeze') SizedBox(width: 8),
+                  ],
+                ]),
+                SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 54,
+                      child: OutlinedButton.icon(
+                        onPressed: iGotTagged,
+                        icon: Icon(Icons.back_hand_outlined),
+                        label: Text('I got tagged'),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 54,
+                      child: ElevatedButton.icon(
+                        onPressed: showCode,
+                        icon: Icon(Icons.qr_code_2_rounded),
+                        label: Text('My code ${me.catchCode}'),
+                      ),
+                    ),
+                  ),
+                ]),
+              ]),
+            ),
           ),
-        ]),
-      ),
+        ),
+      ]),
     );
   }
 }
 
+/// Small power-up button for the runner panel.
+class _PowerChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int count;
+  final bool armed;
+  final VoidCallback onTap;
+  const _PowerChip({required this.icon, required this.label, required this.count, required this.armed, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final on = count > 0 && !armed;
+    return Opacity(
+      opacity: on || armed ? 1 : 0.4,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: on ? onTap : null,
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            color: armed ? HuntColors.hunter.withOpacity(0.18) : HuntColors.raised,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: armed ? HuntColors.hunter : HuntColors.line),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 19, color: armed ? HuntColors.hunter : HuntColors.text),
+            SizedBox(width: 6),
+            Text(armed ? 'ON' : '$label ×$count', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
 
 /// Hider's own map: the zone, me, and my teammates live. Hunters never show.
 class _HiderMap extends StatelessWidget {
   final Game game;
   final List<Player> players;
   final Player me;
-  const _HiderMap({required this.game, required this.players, required this.me});
+  final bool full;
+  const _HiderMap({required this.game, required this.players, required this.me, this.full = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1392,11 +1541,11 @@ class _HiderMap extends StatelessWidget {
         .where((p) => p.uid != myUid && !p.isHunter && !p.caught && p.team == me.team && p.liveLat != null)
         .toList();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(full ? 0 : 18),
       child: SizedBox(
-        height: 240,
+        height: full ? double.infinity : 240,
         child: FlutterMap(
-          options: MapOptions(initialCenter: center, initialZoom: 15.5),
+          options: MapOptions(initialCenter: center, initialZoom: full ? 16 : 15.5),
           children: [
             mapTiles(),
             if (game.hasZone && game.centerLat != null)

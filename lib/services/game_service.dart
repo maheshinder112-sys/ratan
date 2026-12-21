@@ -10,7 +10,20 @@ import '../live_ops.dart';
 
 final _db = FirebaseFirestore.instance;
 
-String get myUid => FirebaseAuth.instance.currentUser!.uid;
+/// Set only by screenshot tests, which run without Firebase.
+String? debugMyUid;
+
+String get myUid => debugMyUid ?? FirebaseAuth.instance.currentUser!.uid;
+
+/// My uid, or '' when signed out.
+String get myUidOrEmpty {
+  if (debugMyUid != null) return debugMyUid!;
+  try {
+    return FirebaseAuth.instance.currentUser?.uid ?? '';
+  } catch (_) {
+    return '';
+  }
+}
 
 DocumentReference<Map<String, dynamic>> userRef([String? uid]) =>
     _db.collection('users').doc(uid ?? myUid);
@@ -70,6 +83,24 @@ class RoundStats {
   static double? _la, _lo;
   static int _t = 0;
 
+  /// My route this round: [seconds since start, lat, lng, ...], one point
+  /// every 15 m or 20 s. Saved with my result so the round history can
+  /// show where everyone went.
+  static final path = <num>[];
+  static int startMs = 0;
+  static int _pt = 0;
+  static double? _pla, _plo;
+
+  static void _sample(double la, double lo, int t) {
+    final moved = _pla == null ? 999.0 : metres(_pla!, _plo!, la, lo);
+    if (moved < 15 && t - _pt < 20000) return;
+    if (moved < 4 && _pla != null) return;
+    path.addAll([((t - startMs) / 1000).round(), double.parse(la.toStringAsFixed(5)), double.parse(lo.toStringAsFixed(5))]);
+    _pt = t;
+    _pla = la;
+    _plo = lo;
+  }
+
   static double metres(double la1, double lo1, double la2, double lo2) {
     const r = 6371000.0;
     final p1 = la1 * pi / 180, p2 = la2 * pi / 180;
@@ -78,13 +109,18 @@ class RoundStats {
     return 2 * r * atan2(sqrt(a), sqrt(1 - a));
   }
 
-  static void track(String c, double la, double lo, int t) {
+  static void track(String c, double la, double lo, int t, [int start = 0]) {
     if (c != code) {
       code = c;
       distM = 0;
       topKmh = 0;
       _la = null;
+      path.clear();
+      _pla = null;
+      _pt = 0;
+      startMs = start;
     }
+    if (path.length < 3 * 600) _sample(la, lo, t);
     if (_la != null) {
       final d = metres(_la!, _lo!, la, lo);
       final dt = (t - _t) / 1000;
@@ -677,7 +713,12 @@ class GameService {
       final ps = await playersRef(code).get();
       win = ps.docs.every((d) => d.data()['role'] != 'hider' || d.data()['caught'] == true);
     }
-    await ref.update({'awarded': true, 'distM': dist, 'topKmh': top});
+    await ref.update({
+      'awarded': true,
+      'distM': dist,
+      'topKmh': top,
+      if (RoundStats.code == code && RoundStats.path.isNotEmpty) 'path': List<num>.from(RoundStats.path),
+    });
     final caughtNow = snap.data()?['caught'] == true;
     final wasHider = me.role == 'hider' || snap.data()?['caughtBy'] != null;
     int xp;

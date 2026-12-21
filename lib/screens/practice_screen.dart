@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../ui/fx.dart';
 import '../widgets.dart';
 import 'game_hud.dart';
+import 'round_recap.dart';
 
 /// A practice round on your own: you hunt, the runners are bots. Has its own
 /// clock that you can speed up, skip, ping early and end.
@@ -31,6 +32,8 @@ class _Bot {
   int caughtAt = 0;
   LatLng? seen; // last ping position
   int seenAt = 0;
+  String? caughtBy;
+  final trail = <RecapPoint>[];
   _Bot(this.name, this.photo, this.pos) : target = pos;
 }
 
@@ -54,7 +57,8 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
   int speed = 1;
   final bots = <_Bot>[];
   final radio = <_Msg>[];
-  int flashAt = -1, lastSlot = -1, warned = 0, shrinkSeen = 0, nextLeoTag = 0, nextQuip = 0;
+  int flashAt = -1, lastSlot = -1, warned = 0, shrinkSeen = 0, nextLeoTag = 0, nextQuip = 0, lastRec = 0;
+  late _Bot leo; // the bot hunter
   bool over = false;
   String? banner;
   int bannerAt = 0;
@@ -113,7 +117,11 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
       ]);
     for (final b in bots) {
       b.target = _randomIn(c, g.zoneRadiusM(simMs) * 0.85);
+      b.trail.add(RecapPoint(simMs, b.pos));
     }
+    leo = _Bot('Leo', 'asset:tiger', _randomIn(c, 60));
+    leo.trail.add(RecapPoint(simMs, leo.pos));
+    lastRec = simMs;
     say('', 'Demo round started. Runners have a 3 min head start.');
     setState(() {});
   }
@@ -173,6 +181,24 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
       }
     }
 
+    if (simMs >= g.firstPingAt) {
+      final dT = _dist(leo.pos, leo.target);
+      if (dT < 10 || _dist(c, leo.target) > zr) {
+        final seen = runners.where((b) => b.seen != null).toList();
+        leo.target = seen.isNotEmpty && rnd.nextBool() ? seen[rnd.nextInt(seen.length)].seen! : _randomIn(c, zr * 0.8);
+      } else {
+        final f = min(1.0, 2.2 * sec / dT);
+        leo.pos = LatLng(leo.pos.latitude + (leo.target.latitude - leo.pos.latitude) * f,
+            leo.pos.longitude + (leo.target.longitude - leo.pos.longitude) * f);
+      }
+    }
+    if (simMs - lastRec >= 10000) {
+      lastRec = simMs;
+      for (final b in [...runners, leo]) {
+        b.trail.add(RecapPoint(simMs, b.pos));
+      }
+    }
+
     // pings
     final slot = g.slotAt(simMs);
     if (slot > lastSlot) {
@@ -223,6 +249,12 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
   void tag(_Bot b, {String by = 'You'}) {
     b.caught = true;
     b.caughtAt = simMs;
+    b.caughtBy = by;
+    b.trail.add(RecapPoint(simMs, b.pos));
+    if (by == 'Leo') {
+      leo.pos = b.pos;
+      leo.trail.add(RecapPoint(simMs, leo.pos));
+    }
     say('', '$by tagged ${b.name}.');
     showBanner(by == 'You' ? 'You got ${b.name}!' : '$by got ${b.name}!');
     HapticFeedback.mediumImpact();
@@ -296,6 +328,13 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
                       size: 40,
                     ),
                   ),
+              Marker(
+                point: leo.pos,
+                width: MapPin.width,
+                height: MapPin.h(38),
+                alignment: Alignment.topCenter,
+                child: MapPin(name: 'Leo', photo: leo.photo, sub: 'hunter', ring: const Color(0xFFFF8A65), size: 38),
+              ),
               Marker(
                 point: c,
                 width: MapPin.width,
@@ -582,60 +621,143 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
     );
   }
 
-  Future<void> showOver() async {
+  RoundRecap recap() {
+    final c = center!;
     final caught = bots.where((b) => b.caught).length;
-    final mine = radio.where((m) => m.text.startsWith('You tagged')).length;
     final clean = caught == bots.length;
-    final r = await showModalBottomSheet<String>(
-      context: context,
-      isDismissible: false,
-      enableDrag: false,
-      backgroundColor: HuntColors.surface,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(22, 22, 22, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Wrap(spacing: 8, children: [
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration:
-                    BoxDecoration(color: HuntColors.danger.withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
-                child: Text('Game over · ${mmss(simMs)}',
-                    style: TextStyle(color: HuntColors.danger, fontWeight: FontWeight.w800)),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(color: HuntColors.raised, borderRadius: BorderRadius.circular(99)),
-                child: Text('You tagged $mine', style: TextStyle(fontWeight: FontWeight.w800)),
-              ),
-            ]),
-            SizedBox(height: 18),
-            Text(clean ? 'Clean sweep.' : 'They got away.', style: display(50, weight: FontWeight.w900, height: 1)),
-            SizedBox(height: 12),
-            Text(
-                clean
-                    ? 'Every single runner was tagged. Bragging rights: unlimited.'
-                    : '${bots.length - caught} runner${bots.length - caught == 1 ? '' : 's'} made it to the end. Run it back?',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(onPressed: () => Navigator.pop(ctx, 'again'), child: Text('Play again')),
-            ),
-            SizedBox(height: 8),
-            Center(child: TextButton(onPressed: () => Navigator.pop(ctx, 'home'), child: Text('Back home'))),
-          ]),
+    RecapPlayer bot(_Bot b, {bool hunter = false}) => RecapPlayer(
+          uid: b.name,
+          name: b.name,
+          photo: b.photo,
+          hunter: hunter,
+          caught: b.caught,
+          caughtAt: b.caughtAt,
+          caughtBy: b.caughtBy,
+          color: hunter ? const Color(0xFFFF8A65) : Colors.white,
+          trail: List.of(b.trail),
+        );
+    final ev = <RecapEvent>[];
+    for (final m in radio.where((m) => m.who.isEmpty)) {
+      final t = m.text;
+      if (t.startsWith('Ping')) {
+        ev.add(RecapEvent(m.at, t, Icons.radar, HuntColors.hunter));
+      } else if (t.contains('tagged')) {
+        final who = bots.where((b) => t.endsWith('${b.name}.')).firstOrNull;
+        ev.add(RecapEvent(m.at, t, Icons.back_hand_rounded, HuntColors.danger, who?.trail.last.p));
+      } else if (t.startsWith('Zone shrinking')) {
+        ev.add(RecapEvent(m.at, 'Zone shrank', Icons.adjust_rounded, HuntColors.danger));
+      } else if (t.contains('started')) {
+        ev.add(RecapEvent(m.at, 'Round started', Icons.flag_rounded, HuntColors.hunter));
+      }
+    }
+    ev.add(RecapEvent(simMs, 'Round over', Icons.sports_score_rounded, HuntColors.text));
+    return RoundRecap(
+      modeName: 'Demo',
+      title: clean ? 'Clean sweep.' : 'They got away.',
+      sub: clean
+          ? 'Every single runner was tagged.'
+          : '${bots.length - caught} of ${bots.length} runners made it to the end.',
+      startMs: 1,
+      endMs: simMs,
+      center: c,
+      zoneAt: g.zoneRadiusM,
+      players: [
+        RecapPlayer(
+          uid: 'me',
+          name: 'You',
+          photo: 'asset:wolf',
+          hunter: true,
+          caught: false,
+          caughtAt: 0,
+          caughtBy: null,
+          color: HuntColors.hunter,
+          trail: [RecapPoint(1, c), RecapPoint(simMs, c)],
         ),
-      ),
+        bot(leo, hunter: true),
+        for (final b in bots) bot(b),
+      ],
+      events: ev,
+      meUid: 'me',
     );
+  }
+
+  Future<void> showOver() async {
+    final rc = recap();
+    final mine = bots.where((b) => b.caughtBy == 'You').length;
+    final r = await Navigator.push<String>(
+        context, MaterialPageRoute(builder: (_) => _DemoResult(recap: rc, tagged: mine)));
     if (!mounted) return;
     if (r == 'again') {
       reset();
     } else {
       Navigator.pop(context);
     }
+  }
+}
+
+/// End of the demo round: result, share banner, round history.
+class _DemoResult extends StatelessWidget {
+  final RoundRecap recap;
+  final int tagged;
+  const _DemoResult({required this.recap, required this.tagged});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String t, Color c) => Container(
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(color: c.withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
+          child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13.5)),
+        );
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (did) {
+        if (!did) Navigator.pop(context, 'home');
+      },
+      child: Scaffold(
+        backgroundColor: HuntColors.bg,
+        body: SafeArea(
+          child: ListView(padding: EdgeInsets.fromLTRB(20, 16, 20, 30), children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              chip('Game over · ${mmss(recap.endMs - recap.startMs)}', HuntColors.danger),
+              chip('You tagged $tagged', HuntColors.hunter),
+              chip('DEMO', HuntColors.muted),
+            ]),
+            SizedBox(height: 18),
+            Text(recap.title, style: display(52, weight: FontWeight.w900, height: 1)),
+            SizedBox(height: 10),
+            Text(recap.sub, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            SizedBox(height: 22),
+            SizedBox(
+              height: 56,
+              child: ElevatedButton.icon(
+                onPressed: () => openShareBanner(context, recap),
+                icon: Icon(Icons.ios_share_rounded),
+                label: Text('Share this round'),
+              ),
+            ),
+            SizedBox(height: 10),
+            SizedBox(
+              height: 52,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.pop(context, 'again'),
+                icon: Icon(Icons.replay_rounded),
+                label: Text('Play again'),
+              ),
+            ),
+            SizedBox(height: 28),
+            Text('Round history', style: display(22, weight: FontWeight.w900)),
+            SizedBox(height: 4),
+            Text('Where everyone went. Press play to watch the round again.',
+                style: TextStyle(color: HuntColors.muted, fontSize: 13.5)),
+            SizedBox(height: 12),
+            RoundHistory(r: recap),
+            SizedBox(height: 20),
+            Center(
+              child: TextButton(onPressed: () => Navigator.pop(context, 'home'), child: Text('Back home')),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }

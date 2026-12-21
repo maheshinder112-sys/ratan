@@ -3,7 +3,7 @@ name: Build Hunt APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['lightwars/**', '.github/workflows/lightwars.yml']
+    paths-ignore: ['lightwars/**', '.github/workflows/lightwars.yml', 'tool/photos/**', '.github/workflows/photos.yml']
   workflow_dispatch:
 
 permissions:

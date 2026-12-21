@@ -1,0 +1,30 @@
+name: Fetch photos (Unsplash License)
+
+on:
+  push:
+    branches: [main]
+    paths: ['tool/photos/list.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          mkdir -p tool/photos/raw
+          while read id; do
+            [ -z "$id" ] && continue
+            curl -sL -m 60 -o "tool/photos/raw/$id.jpg" "https://unsplash.com/photos/$id/download?force=true&w=1200" || true
+            file "tool/photos/raw/$id.jpg"
+          done < tool/photos/list.txt
+      - name: Commit
+        run: |
+          git config user.name "photos-bot"
+          git config user.email "photos-bot@users.noreply.github.com"
+          git add tool/photos/raw
+          git commit -m "Photos for the location screen (Unsplash License)" || exit 0
+          git push
