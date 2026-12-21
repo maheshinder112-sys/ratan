@@ -17,6 +17,10 @@ import 'package:hunt/screens/age_screen.dart';
 import 'package:hunt/screens/onboard_flow.dart';
 import 'package:hunt/zones.dart';
 import 'package:hunt/screens/game_hud.dart';
+import 'package:hunt/screens/round_recap.dart';
+import 'package:hunt/screens/game_screen.dart';
+import 'package:hunt/services/game_service.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
 final rootKey = GlobalKey();
 
@@ -71,8 +75,21 @@ Future<void> run(WidgetTester tester, double secs) async {
   }
 }
 
+Future<void> avatars(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    final ctx = tester.element(find.byKey(rootKey));
+    for (final a in ['wolf', 'fox', 'tiger', 'panda', 'owl', 'cat', 'lion', 'eagle']) {
+      try {
+        await precacheImage(AssetImage('assets/avatars/$a.png'), ctx);
+      } catch (_) {}
+    }
+  });
+  await tester.pump(const Duration(milliseconds: 16));
+}
+
 Future<void> snap(WidgetTester tester, String name) async {
   await images(tester);
+  await avatars(tester);
   await expectLater(find.byKey(rootKey), matchesGoldenFile('goldens/$name.png'));
 }
 
@@ -323,6 +340,110 @@ void main() {
     await tester.pumpWidget(app(NameScreen(onDone: () {})));
     await tester.pump();
     await snap(tester, 'onboard_name');
+  });
+
+  // ---- fake round for the recap / in-game screens
+  final c = LatLng(30.9010, 75.8573);
+  LatLng off(double n, double e) => LatLng(c.latitude + n / 111320, c.longitude + e / (111320 * 0.857));
+  List<RecapPoint> walk(int t0, List<(double, double)> pts) =>
+      [for (var i = 0; i < pts.length; i++) RecapPoint(t0 + i * 120000, off(pts[i].$1, pts[i].$2))];
+  RoundRecap fakeRecap() => RoundRecap(
+        modeName: 'Classic',
+        title: 'They got away.',
+        sub: '2 of 4 runners made it to the end.',
+        startMs: 0,
+        endMs: 25 * 60000,
+        center: c,
+        zoneAt: (t) => 600 - t / 60000 * 8,
+        players: [
+          RecapPlayer(uid: 'me', name: 'Priyanshu', photo: 'asset:wolf', hunter: true, caught: false, caughtAt: 0, caughtBy: null,
+              color: const Color(0xFF5CC8FF), trail: walk(0, [(0, 0), (90, 40), (160, 160), (120, 300), (-40, 330), (-160, 250), (-220, 80), (-150, -60)])),
+          RecapPlayer(uid: 'z', name: 'Zoya', photo: 'asset:tiger', hunter: true, caught: false, caughtAt: 0, caughtBy: null,
+              color: const Color(0xFFFF8A65), trail: walk(0, [(0, 10), (-60, -90), (-160, -200), (-240, -260), (-300, -180), (-260, -40)])),
+          RecapPlayer(uid: 'r', name: 'Riya', photo: 'asset:cat', hunter: false, caught: true, caughtAt: 14 * 60000, caughtBy: 'Zoya',
+              color: Colors.white, trail: walk(0, [(10, 0), (-120, -150), (-250, -300), (-300, -250)])),
+          RecapPlayer(uid: 'k', name: 'Kabir', photo: 'asset:owl', hunter: false, caught: false, caughtAt: 0, caughtBy: null,
+              color: Colors.white, trail: walk(0, [(0, -10), (150, -160), (280, -260), (360, -200), (330, -60)])),
+          RecapPlayer(uid: 'm', name: 'Meher', photo: 'asset:panda', hunter: false, caught: true, caughtAt: 21 * 60000, caughtBy: 'Priyanshu',
+              color: Colors.white, trail: walk(0, [(-10, 0), (40, 220), (-60, 360), (-160, 280)])),
+          RecapPlayer(uid: 'a', name: 'Arjun', photo: 'asset:fox', hunter: false, caught: false, caughtAt: 0, caughtBy: null,
+              color: Colors.white, trail: walk(0, [(0, 5), (260, 120), (380, 220), (300, 380)])),
+        ],
+        events: [
+          const RecapEvent(0, 'Round started', Icons.flag_rounded, Color(0xFF5CC8FF)),
+          const RecapEvent(180000, 'Head start over. The hunt is on', Icons.directions_run_rounded, Color(0xFF5CC8FF)),
+          const RecapEvent(360000, 'Ping 1: runners revealed', Icons.radar, Color(0xFF5CC8FF)),
+          RecapEvent(14 * 60000, 'Zoya tagged Riya', Icons.back_hand_rounded, const Color(0xFFFF5A66), off(-300, -250)),
+          RecapEvent(21 * 60000, 'Priyanshu tagged Meher', Icons.back_hand_rounded, const Color(0xFFFF5A66), off(-160, 280)),
+          const RecapEvent(25 * 60000, 'Round over', Icons.sports_score_rounded, Colors.white),
+        ],
+        meUid: 'me',
+        myDistM: 1830,
+      );
+
+  testWidgets('share banner', (tester) async {
+    phone(tester);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(Scaffold(
+      backgroundColor: const Color(0xFF2A2D33),
+      body: Center(child: ShareBanner(r: fakeRecap())),
+    )));
+    await tester.pump();
+    await snap(tester, 'share_banner');
+  });
+
+  Map<String, dynamic> fakeGame(int now) => {
+        'mode': 'classic',
+        'status': 'running',
+        'startedAt': now - 9 * 60000,
+        'endsAt': now + 21 * 60000,
+        'headStartMin': 3,
+        'durationMin': 30,
+        'pingSec': 180,
+        'zoneKm': 1.2,
+        'centerLat': c.latitude,
+        'centerLng': c.longitude,
+      };
+  List<Player> fakePlayers(int now) => [
+        Player({'uid': 'me', 'name': 'Priyanshu', 'role': 'hunter', 'photo': 'asset:wolf', 'p_radar': 1}),
+        Player({'uid': 'z', 'name': 'Zoya', 'role': 'hunter', 'photo': 'asset:tiger', 'liveLat': off(-200, -100).latitude, 'liveLng': off(-200, -100).longitude}),
+        Player({'uid': 'r', 'name': 'Riya', 'role': 'hider', 'photo': 'asset:cat', 'lat': off(150, 200).latitude, 'lng': off(150, 200).longitude, 'pingAt': now - 60000}),
+        Player({'uid': 'k', 'name': 'Kabir', 'role': 'hider', 'photo': 'asset:owl', 'lat': off(-250, 220).latitude, 'lng': off(-250, 220).longitude, 'pingAt': now - 60000}),
+        Player({'uid': 'm', 'name': 'Meher', 'role': 'hider', 'photo': 'asset:panda', 'caught': true}),
+        Player({'uid': 'a', 'name': 'Arjun', 'role': 'hider', 'photo': 'asset:fox'}),
+      ];
+
+  testWidgets('hunter view', (tester) async {
+    phone(tester);
+    addTearDown(tester.view.reset);
+    debugMyUid = 'me';
+    final now = nowMs();
+    final ps = fakePlayers(now);
+    await tester.pumpWidget(app(HunterView(game: Game('TEST', fakeGame(now)), players: ps, me: ps.first, onExit: () {})));
+    await tester.pump();
+    await snap(tester, 'game_hunter');
+  });
+
+  testWidgets('hider view', (tester) async {
+    phone(tester);
+    addTearDown(tester.view.reset);
+    debugMyUid = 'r';
+    final now = nowMs();
+    final ps = fakePlayers(now);
+    await tester.pumpWidget(app(HiderView(game: Game('TEST', fakeGame(now)), players: ps, me: ps[2], onExit: () {})));
+    await tester.pump();
+    await snap(tester, 'game_hider');
+  });
+
+  testWidgets('ping flash hider', (tester) async {
+    phone(tester);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(Stack(children: const [
+      Positioned.fill(child: ColoredBox(color: Color(0xFF1A1D24))),
+      Positioned.fill(child: PingFlash(t: 0.9, hunter: false)),
+    ])));
+    await tester.pump();
+    await snap(tester, 'ping_flash_hider');
   });
 
   testWidgets('city zones', (tester) async {

@@ -16,10 +16,10 @@ jobs:
       - name: Download
         run: |
           mkdir -p tool/photos/raw
-          while read id; do
-            [ -z "$id" ] && continue
-            curl -sL -m 60 -o "tool/photos/raw/$id.jpg" "https://unsplash.com/photos/$id/download?force=true&w=1200" || true
-            file "tool/photos/raw/$id.jpg"
+          while IFS='|' read name url; do
+            [ -z "$name" ] && continue
+            curl -sL -m 60 -A 'Mozilla/5.0 HUNT-game' -o "tool/photos/raw/$name.jpg" "$url" || true
+            file "tool/photos/raw/$name.jpg"
           done < tool/photos/list.txt
       - name: Commit
         run: |
